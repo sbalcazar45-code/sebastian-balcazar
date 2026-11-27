@@ -1,0 +1,162 @@
+// Construye data/world.json: canciones de todo el mundo con video de YouTube,
+// tomadas de Wikidata (CC0). Corre en el build de Vercel, que tiene internet.
+// Si Wikidata falla, el build falla y Vercel mantiene la versión anterior publicada.
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const UA = "GLOBOMUSIC/0.9 (https://globomusic-ten.vercel.app) data-build";
+const LANG_T = "mul,es,en,pt,fr,it,de,ja,ko,ru";
+const LANG_P = "es,en,mul";
+const TYPES = ["Q7366", "Q134556", "Q105543609"]; // canción, single, obra musical
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const val = (b, k) => (b[k] ? b[k].value : null);
+const qid = (u) => (u ? u.replace("http://www.wikidata.org/entity/", "") : null);
+const point = (s) => { const m = s && s.match(/Point\(([-\d.eE]+) ([-\d.eE]+)\)/); return m ? [+(+m[2]).toFixed(3), +(+m[1]).toFixed(3)] : null; };
+const isLabelId = (s, id) => !s || s === id || /^Q\d+$/.test(s);
+
+async function sparql(query, tries = 5) {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      const r = await fetch("https://query.wikidata.org/sparql", {
+        method: "POST",
+        headers: { "User-Agent": UA, Accept: "application/sparql-results+json", "Content-Type": "application/x-www-form-urlencoded" },
+        body: "query=" + encodeURIComponent(query),
+      });
+      if (r.status === 429 || r.status >= 500) throw new Error("HTTP " + r.status);
+      if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).slice(0, 200));
+      return (await r.json()).results.bindings;
+    } catch (e) {
+      if (i === tries) throw e;
+      console.log("  reintento", i, e.message);
+      await sleep(3000 * i);
+    }
+  }
+}
+async function pool(items, n, fn) {
+  const out = []; let k = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (k < items.length) { const i = k++; out[i] = await fn(items[i], i); } }));
+  return out;
+}
+
+const t0 = Date.now();
+// 1. obras con video de YouTube
+const songs = new Map();
+const parts = TYPES.flatMap((t) => [..."0123456789"].map((d) => [t, d]));
+await pool(parts, 3, async ([t, d]) => {
+  const rows = await sparql(`SELECT ?s ?sL ?yt ?a ?d ?g ?gL ?o WHERE {
+    ?s wdt:P31 wd:${t}; wdt:P1651 ?yt . FILTER(STRENDS(STR(?s), "${d}"))
+    OPTIONAL { ?s wdt:P175 ?a } OPTIONAL { ?s wdt:P577 ?d } OPTIONAL { ?s wdt:P495 ?o }
+    OPTIONAL { ?s wdt:P136 ?g . ?g rdfs:label ?gL . FILTER(LANG(?gL) = "es" || LANG(?gL) = "en") }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANG_T}". ?s rdfs:label ?sL. } }`);
+  for (const b of rows) {
+    const id = qid(val(b, "s")), yt = val(b, "yt");
+    if (!/^[\w-]{11}$/.test(yt || "")) continue;
+    let x = songs.get(id);
+    if (!x) songs.set(id, (x = { id, yt, t: val(b, "sL"), a: [], y: null, g: new Map(), o: null }));
+    const a = qid(val(b, "a")); if (a && !x.a.includes(a)) x.a.push(a);
+    const dd = val(b, "d"); const y = dd ? parseInt(dd.replace(/^\+/, "").slice(0, 4)) : null;
+    if (y && y > 1800 && y <= 2030 && (!x.y || y < x.y)) x.y = y;
+    const g = qid(val(b, "g")), gl = val(b, "gL");
+    if (g && gl) { const prev = x.g.get(g); if (!prev || b.gL["xml:lang"] === "es") x.g.set(g, gl); }
+    if (!x.o) x.o = qid(val(b, "o"));
+  }
+  console.log(`obras ${t} …${d}: ${rows.length} filas (${songs.size} obras)`);
+});
+for (const [id, x] of songs) if (isLabelId(x.t, id)) songs.delete(id);
+console.log("obras con título:", songs.size);
+
+// 2. artistas: lugar, país y género
+const artistIds = [...new Set([...songs.values()].map((x) => x.a[0]).filter(Boolean))];
+const artists = new Map();
+const batches = []; for (let i = 0; i < artistIds.length; i += 300) batches.push(artistIds.slice(i, i + 300));
+await pool(batches, 3, async (ids, i) => {
+  const rows = await sparql(`SELECT ?a ?aL ?f ?fc ?fco ?b ?bc ?bco ?o ?z ?g ?gL WHERE {
+    VALUES ?a { ${ids.map((x) => "wd:" + x).join(" ")} }
+    OPTIONAL { ?a wdt:P740 ?f . ?f wdt:P625 ?fc . OPTIONAL { ?f wdt:P17 ?fco } }
+    OPTIONAL { ?a wdt:P19 ?b . ?b wdt:P625 ?bc . OPTIONAL { ?b wdt:P17 ?bco } }
+    OPTIONAL { ?a wdt:P495 ?o } OPTIONAL { ?a wdt:P27 ?z }
+    OPTIONAL { ?a wdt:P136 ?g . ?g rdfs:label ?gL . FILTER(LANG(?gL) = "es" || LANG(?gL) = "en") }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANG_T}". ?a rdfs:label ?aL. } }`);
+  for (const b of rows) {
+    const id = qid(val(b, "a"));
+    let x = artists.get(id);
+    if (!x) artists.set(id, (x = { n: val(b, "aL"), pl: null, plc: null, plco: null, co: null, g: new Map() }));
+    if (!x.pl && val(b, "f")) { x.pl = qid(val(b, "f")); x.plc = point(val(b, "fc")); x.plco = qid(val(b, "fco")); }
+    if (!x.pl && val(b, "b")) { x.pl = qid(val(b, "b")); x.plc = point(val(b, "bc")); x.plco = qid(val(b, "bco")); }
+    if (!x.co) x.co = qid(val(b, "o")) || qid(val(b, "z"));
+    const g = qid(val(b, "g")), gl = val(b, "gL");
+    if (g && gl) { const prev = x.g.get(g); if (!prev || b.gL["xml:lang"] === "es") x.g.set(g, gl); }
+  }
+  if (i % 10 === 0) console.log(`artistas lote ${i + 1}/${batches.length}`);
+});
+
+// 3. nombres de lugares
+const placeIds = [...new Set([...artists.values()].map((a) => a.pl).filter(Boolean))];
+const placeName = new Map();
+const pb = []; for (let i = 0; i < placeIds.length; i += 400) pb.push(placeIds.slice(i, i + 400));
+await pool(pb, 3, async (ids) => {
+  const rows = await sparql(`SELECT ?p ?pL WHERE { VALUES ?p { ${ids.map((x) => "wd:" + x).join(" ")} }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANG_P}". ?p rdfs:label ?pL. } }`);
+  for (const b of rows) placeName.set(qid(val(b, "p")), val(b, "pL"));
+});
+
+// 4. países (actuales e históricos con código)
+const countryRows = await sparql(`SELECT ?c ?cL ?a3 ?num ?coord WHERE {
+  ?c wdt:P298 ?a3 . OPTIONAL { ?c wdt:P299 ?num } OPTIONAL { ?c wdt:P625 ?coord }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANG_P}". ?c rdfs:label ?cL. } }`);
+const countryInfo = new Map();
+for (const b of countryRows) { const id = qid(val(b, "c")); if (!countryInfo.has(id)) countryInfo.set(id, { n: val(b, "cL"), a3: val(b, "a3"), num: val(b, "num"), c: point(val(b, "coord")) }); }
+
+// 5. familias de estilo
+const FAM = ["Folclor y canción", "Rock", "Pop", "Hip hop y urbano", "Funk, soul y afrobeat", "Electrónica", "Cumbia y tropical", "Tango", "Bolero, son y salsa", "Samba y MPB", "Reggae y ska", "Jazz y blues", "Clásica y ópera", "Country", "Otros estilos"];
+const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const RULES = [
+  [7, /tango/], [9, /funk carioca|baile funk|samba|bossa|mpb|forro|axe|sertanej|tropicalia|pagode|choro|baiao|frevo/],
+  [6, /cumbia|vallenato|merengue|bachata|champeta|porro|chicha|tropical|punta|soca|calypso|zouk|kompa/],
+  [8, /salsa|bolero|mambo|cha-cha|chachacha|timba|guaracha|\bson\b|son cubano|guajira|danzon|boogaloo|latin jazz/],
+  [10, /reggae|\bska\b|dancehall|\bdub\b|rocksteady|lovers rock/],
+  [3, /hip.?hop|\brap\b|trap|grime|drill|reggaet|regueton|urbano|crunk|horrorcore|boom bap/],
+  [11, /jazz|blues|swing|bebop|big band|ragtime|boogie-woogie/],
+  [12, /classical|clasica|opera|symphon|sinfon|baroque|barroc|chamber|camara|concert|sonata|\baria\b|oratorio|cantata|art song|lied|requiem|motete|motet|mass|misa|zarzuela|operetta|opereta/],
+  [13, /country|bluegrass|americana|honky|western swing|outlaw/],
+  [2, /dance.?pop|electropop|synth.?pop|teen pop|k-pop|j-pop|kpop|jpop|city pop|cantopop|mandopop|latin pop|pop latino/],
+  [1, /metal|punk|rock|grunge|emo\b|hardcore|shoegaze|garage|psicodel|psychedel|surf|britpop|new wave|post-punk|indie|alternativ|beat music|merseybeat/],
+  [5, /electr|house|techno|trance|\bedm\b|dance|disco|dubstep|drum and bass|ambient|\bidm\b|eurobeat|hi-nrg|breakbeat|jungle|hardstyle|gabber|vaporwave|synthwave/],
+  [4, /funk|soul|r&b|rhythm and blues|\brnb\b|motown|afrobeat|gospel|highlife|quiet storm|doo-wop|new jack/],
+  [2, /pop|ballad|balada|schlager|idol|bubblegum|easy listening|vocal music|crooner|exotica/],
+  [0, /folk|folclor|folklore|cueca|chacarera|zamba|huayno|flamenco|fado|cancion|chanson|singer-songwriter|cantautor|ranchera|mariachi|corrido|norteno|banda|tradicional|traditional|world|enka|rebetiko|trova|celtic|qawwali|bhangra|carnatic|hindustani|polka|klezmer|nueva cancion|copla|tonada|joropo|bambuco|marinera|vals|carnavalito|morna|mbalax|soukous|rumba|filmi|ghazal|dangdut|kayokyoku|trot|chalga|turbo|manele|sevdah|arabesque|rai\b|gnawa|griot|desert blues|maloya|sega/],
+];
+const famOf = (label) => { const n = norm(label); for (const [f, re] of RULES) if (re.test(n)) return f; return 14; };
+
+// 6. armar salida compacta
+const places = [], placeIdx = new Map(), countries = [], countryIdx = new Map(), artistsOut = [], artistIdx = new Map(), subs = [], subIdx = new Map();
+const cIdx = (cid) => { if (!cid || !countryInfo.has(cid)) return -1; if (!countryIdx.has(cid)) { const c = countryInfo.get(cid); countryIdx.set(cid, countries.length); countries.push([c.n, c.a3, c.num || ""]); } return countryIdx.get(cid); };
+const pIdx = (key, name, ci, ll) => { if (!placeIdx.has(key)) { placeIdx.set(key, places.length); places.push([name, ci, ll[0], ll[1]]); } return placeIdx.get(key); };
+const aIdx = (n) => { if (!artistIdx.has(n)) { artistIdx.set(n, artistsOut.length); artistsOut.push(n); } return artistIdx.get(n); };
+const sIdx = (n) => { if (!subIdx.has(n)) { subIdx.set(n, subs.length); subs.push(n); } return subIdx.get(n); };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const out = []; const seenYt = new Set(); let noPlace = 0, exact = 0;
+for (const x of songs.values()) {
+  if (seenYt.has(x.yt)) continue;
+  const aid = x.a[0], ar = aid && artists.get(aid);
+  const artName = ar && !isLabelId(ar.n, aid) ? ar.n : null;
+  if (!artName) continue;
+  let p = -1;
+  if (ar.pl && ar.plc && placeName.get(ar.pl) && !isLabelId(placeName.get(ar.pl), ar.pl)) { p = pIdx(ar.pl, placeName.get(ar.pl), cIdx(ar.plco), ar.plc); exact++; }
+  else {
+    const co = (x.o && countryInfo.has(x.o) && x.o) || (ar.co && countryInfo.has(ar.co) && ar.co);
+    if (co && countryInfo.get(co).c) p = pIdx("c" + co, countryInfo.get(co).n, cIdx(co), countryInfo.get(co).c);
+  }
+  if (p < 0) { noPlace++; continue; }
+  const gl = [...x.g.values(), ...(ar ? ar.g.values() : [])];
+  let fam = 14, sub = gl[0] || "";
+  for (const l of gl) { const f = famOf(l); if (f !== 14) { fam = f; sub = l; break; } }
+  seenYt.add(x.yt);
+  out.push([x.yt, x.t, aIdx(artName), x.y || 0, p, fam, sub ? sIdx(cap(sub)) : -1, x.id]);
+}
+out.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
+mkdirSync("data", { recursive: true });
+const json = JSON.stringify({ v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, songs: out });
+writeFileSync("data/world.json", json);
+const famCount = FAM.map((f, i) => f + " " + out.filter((s) => s[5] === i).length).join(", ");
+console.log(`LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${out.length} canciones, ${places.length} lugares, ${countries.length} países, ${artistsOut.length} artistas, ${(json.length / 1e6).toFixed(1)} MB. Lugar exacto: ${exact}. Sin lugar: ${noPlace}.`);
+console.log(famCount);
