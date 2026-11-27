@@ -1,13 +1,13 @@
 # GLOBOMUSIC
 
-Qué sonaba en este lugar, en esta época. Un globo para descubrir música por estilo, lugar y época, al estilo de Radio Garden pero con la música de cada lugar.
+Una biblioteca mundial de la música, ordenada en un globo por lugar, época y estilo. Cada canción suena dentro de la app con el reproductor oficial de YouTube.
 
-## Qué hay en esta versión (web 0.7)
+## Qué hay en esta versión (web 0.8)
 
 - Globo con países, siglas y nombres, día y noche en tiempo real y fondo de estrellas.
-- 75 fichas de ejemplo en 39 lugares, 11 géneros y 50 subgéneros.
-- Radio por lugar: lo que queda dentro de la mira se sintoniza.
-- Reproductor de YouTube dentro de la app para las fichas que tienen un enlace oficial de YouTube.
+- Biblioteca inicial de 75 canciones en 39 lugares, 11 géneros y 50 subgéneros, cada una con su video de YouTube verificado.
+- Reproductor dentro de la app: botón de play en cada canción, «Escuchar todo» para la selección o el lugar elegido, anterior, siguiente y pausa. El globo viaja al lugar de cada canción.
+- Si un video no permite reproducirse fuera de YouTube, la app avisa y pasa a la siguiente.
 - Buscador que entiende frases como «rock de Concepción años 90» y explica cada estilo.
 - Panel «Escuchar y descargar» con enlaces a Freesound y YouTube.
 - Membresía de US$5 al mes (pago con PayPal todavía no conectado).
@@ -23,7 +23,6 @@ Para publicar en Vercel: importar el repositorio con «Framework Preset: Other»
 
 ## Próximas etapas
 
-1. Enlaces oficiales verificados de YouTube para cada ficha, para que la radio suene sola.
-2. Next.js + Supabase: cuentas, base de miembros y fichas aportadas por la comunidad.
-3. Pago mensual con PayPal: plan de suscripción y aviso automático de pago.
-4. Cambiar Vercel a un plan comercial antes de cobrar: el plan Hobby es para uso personal no comercial.
+1. Next.js + Supabase: cuentas, base de miembros y fichas aportadas por la comunidad.
+2. Pago mensual con PayPal: plan de suscripción y aviso automático de pago.
+3. Cambiar Vercel a un plan comercial antes de cobrar: el plan Hobby es para uso personal no comercial.

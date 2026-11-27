@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GLOBOMUSIC prototipo</title>
+<title>GLOBOMUSIC, la música del mundo en un globo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
@@ -84,30 +84,43 @@ dialog.wide{max-width:min(1100px,96vw);width:100%;padding:0;max-height:92vh;over
 .plan b{font-size:18px}.plan .price{font-size:26px;font-weight:800;font-variation-settings:"wdth" 90}.plan .price small{font-size:13px;font-weight:600;color:var(--muted)}
 .plan ul{margin:0;padding-left:18px;font-size:14px}.plan .btn{margin-top:auto}
 .note{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
-.aim{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:1}
-.radio{position:absolute;left:12px;right:68px;bottom:12px;z-index:3;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#0b1352ee;color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px #0008}
-.rinfo{min-width:0;flex:1 1 180px}.rinfo b{display:block;font-size:19px;line-height:1.15}.rinfo small{color:#c9d2ff;font-size:13px}
-.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#9fffc7}
-.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px}.eq i{width:3px;background:#9fffc7;border-radius:1px;animation:eq .9s ease-in-out infinite}
+.playall{position:absolute;left:14px;bottom:14px;z-index:3;display:flex;align-items:center;gap:14px;border:0;border-radius:999px;background:var(--hot);color:#fff;padding:8px 22px 8px 8px;cursor:pointer;text-align:left;box-shadow:0 10px 30px #0008;max-width:calc(100% - 86px)}
+.playall:hover{background:#ff6f50}
+.playall .pa{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+.playall b{display:block;font-size:17px;line-height:1.15}.playall small{display:block;font-size:13px;color:#ffe6de}
+.playall[hidden]{display:none}
+.player{position:absolute;left:14px;bottom:14px;z-index:4;width:384px;max-width:calc(100% - 86px);background:#0b1352;color:#fff;border-radius:18px;padding:10px;box-shadow:0 14px 40px #000a}
+.player[hidden]{display:none}
+.pv{width:100%;aspect-ratio:16/9;min-height:200px;border-radius:10px;overflow:hidden;background:#000}
+.pv iframe,#ytplayer{width:100%;height:100%;display:block;border:0}
+.pmeta{display:flex;align-items:center;gap:10px;margin:10px 4px 6px}
+.pmeta>div{min-width:0}.pmeta b{display:block;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmeta small{display:block;color:#c9d2ff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px;flex:none}.eq i{width:3px;background:#9fffc7;border-radius:1px;height:4px}
+body.pnow .eq i{animation:eq .9s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}.eq i:nth-child(4){animation-delay:-.15s}
-@keyframes eq{0%,100%{height:3px}50%{height:12px}}
-.rnow{display:flex;align-items:center;gap:10px;min-width:0;flex:2 1 220px}.rnow b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnow small{display:block;color:#c9d2ff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnow>div{min-width:0}
-.rctl{display:flex;align-items:center;gap:6px}
-.rb{width:44px;height:44px;border-radius:50%;border:1.5px solid #6f80d8;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
-.rb[aria-pressed=true]{background:#ff5a36;border-color:#ff5a36}
-.rplay{width:54px;height:54px;border-radius:50%;background:#ff5a36;display:grid;place-items:center;flex:none}
-.rlist{position:absolute;left:12px;right:68px;bottom:calc(100% - 4px);max-height:260px;overflow:auto;background:var(--bg);color:var(--ink);border-radius:16px;box-shadow:0 10px 30px #0008;padding:6px 0;z-index:4}
-.rlist[hidden]{display:none}
-.rlist a{display:flex;gap:12px;align-items:center;padding:8px 14px;color:var(--ink);text-decoration:none}.rlist a:hover{background:var(--panel)}
-.rlist a small{display:block;color:var(--muted);font-size:13px}
-.idle{font-size:15px;color:#dfe5ff;flex:1 1 auto}
-.ytbox{position:absolute;right:68px;bottom:150px;z-index:4;background:#0b1352;border-radius:14px;padding:8px;box-shadow:0 10px 30px #0008;width:372px;max-width:calc(100% - 24px)}
-.ytbar{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#fff;font-size:13px;font-weight:600;margin-bottom:6px}
-.ytbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ytbar button{width:32px;height:32px;border-radius:50%;border:0;background:#ffffff22;color:#fff;font-size:18px;cursor:pointer;flex:none}
-#ytplayer{width:356px;height:200px;max-width:100%}
-@media(prefers-reduced-motion:reduce){.eq i{animation:none;height:8px}}
-@media(max-width:600px){.radio{right:12px;bottom:64px}.rlist{right:12px}.gtools{bottom:12px}}
+@keyframes eq{0%,100%{height:3px}50%{height:14px}}
+.pctl{display:flex;align-items:center;gap:6px;padding:0 4px 2px}
+.rb{width:44px;height:44px;border-radius:50%;border:1.5px solid #6f80d8;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.rb:hover{background:#ffffff1a}
+.rb.big{width:52px;height:52px;background:var(--hot);border-color:var(--hot)}
+.ppos{font-size:13px;color:#c9d2ff;margin-left:auto;flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pyt{margin-left:auto;margin-right:4px;color:#fff;font-size:14px;font-weight:600;white-space:nowrap}
+.perr{margin:0 4px 8px;font-size:13px;color:#ffd4c8}.perr a{color:#fff}
+.perr[hidden]{display:none}
+.trk{display:flex;align-items:center;border-bottom:1px solid var(--line);padding-left:14px}
+.trk .item{border-bottom:0;padding-left:8px}
+.trk.on{background:color-mix(in srgb,var(--hot) 10%,var(--bg))}
+.ip{width:44px;height:44px;border-radius:50%;border:0;background:var(--c);display:grid;place-items:center;cursor:pointer;flex:none}
+.ip:hover{filter:brightness(1.1)}
+.trk.on .ip{background:var(--hot)}
+.ip .eq i{background:#fff}
+.nowtag{display:inline-block;font-size:12px;font-weight:700;color:var(--hotink);margin-left:6px}
+button.tile{font:inherit;text-align:left;cursor:pointer;width:100%}
+.song{margin:0 0 14px;font-size:15px}
+@media(prefers-reduced-motion:reduce){body.pnow .eq i{animation:none;height:9px}}
+@media(max-width:900px){.player{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-width:none;z-index:30}.pv{aspect-ratio:auto;height:200px}
+ body.playing{padding-bottom:340px}.playall{position:fixed;left:8px;right:8px;bottom:8px;max-width:none;z-index:30}body{padding-bottom:84px}}
 .stepn{font-weight:800;font-size:15px;margin:18px 0 10px}.stepn:first-child{margin-top:0}
 .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .mode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:16px 18px;cursor:pointer;min-height:76px}
@@ -223,7 +236,7 @@ dialog ol,dialog p{font-size:15px}
   <button class="hbtn mem" id="openMember" type="button">Membresía US$5</button>
 </header>
 <main>
-  <section class="globe" id="globe" aria-label="Globo de fichas musicales. Arrastra para girar.">
+  <section class="globe" id="globe" aria-label="Globo de canciones. Arrastra para girar y toca un lugar.">
     <canvas id="sky" aria-hidden="true"></canvas>
     <canvas id="cv" aria-hidden="true"></canvas>
     <svg id="g" role="img" aria-label="Escenas musicales sobre el globo, con un color por género"></svg>
@@ -233,21 +246,18 @@ dialog ol,dialog p{font-size:15px}
       <div class="pill tour" id="tourPill" hidden><span id="tourTxt"></span><button type="button" id="stopTour">Detener</button></div>
     </div>
     <div class="sunpill" id="sunpill"></div>
-    <svg class="aim" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".9"/><circle cx="32" cy="32" r="22" fill="none" stroke="#0b1352" stroke-width="4" stroke-opacity=".35"/><path d="M32 2v12M32 50v12M2 32h12M50 32h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
-    <div class="ytbox" id="ytbox" hidden><div class="ytbar"><span id="ytTitle"></span><button type="button" id="ytClose" aria-label="Cerrar reproductor">×</button></div><div id="ytplayer"></div></div>
-    <div class="radio" id="radio" aria-live="polite">
-      <div class="rlist" id="rlist" hidden></div>
-      <div class="idle" id="rIdle">Gira el globo y deja un punto dentro de la mira: suena la música de ese lugar.</div>
-      <div class="rinfo" id="rInfo" hidden><span class="live"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Sintonizado</span><b id="rCity"></b><small id="rMeta"></small></div>
-      <div class="rnow" id="rNow" hidden><span class="av" id="rAv"></span><div><b id="rTrack"></b><small id="rArt"></small></div></div>
-      <div class="rctl" id="rCtl" hidden>
-        <button class="rb" type="button" id="rPrev" aria-label="Canción anterior"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M5 4v12M16 4L7 10l9 6z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
-        <a class="rplay" id="rPlay" target="_blank" rel="noopener" aria-label="Escuchar"><svg width="24" height="24" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z" fill="#fff"/></svg></a>
-        <button class="rb" type="button" id="rNext" aria-label="Canción siguiente"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M15 4v12M4 4l9 6-9 6z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
-        <button class="rb" type="button" id="rListBtn" aria-label="Ver la lista de este lugar" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-        <button class="rb" type="button" id="rFav" aria-label="Guardar este lugar en favoritos" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 17s-6-3.7-6-8.2A3.4 3.4 0 0110 7a3.4 3.4 0 016 1.8C16 13.3 10 17 10 17z" fill="none" stroke="#fff" stroke-width="2"/></svg></button>
+    <button class="playall" id="playAll" type="button"><span class="pa"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#ff5a36"/></svg></span><span><b id="paTitle">Escuchar todo el mapa</b><small id="paSub"></small></span></button>
+    <div class="player" id="player" hidden>
+      <div class="pv"><div id="ytplayer"></div></div>
+      <div class="pmeta" aria-live="polite"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><b id="pTitle"></b><small id="pSub"></small></div><span class="ppos" id="pPos"></span></div>
+      <p class="perr" id="pErr" hidden></p>
+      <div class="pctl">
+        <button class="rb" type="button" id="pPrev" aria-label="Canción anterior"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M16 4L7 10l9 6z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <button class="rb big" type="button" id="pToggle" aria-label="Pausar"></button>
+        <button class="rb" type="button" id="pNext" aria-label="Canción siguiente"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4v12M4 4l9 6-9 6z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <a class="pyt" id="pYt" target="_blank" rel="noopener">Ver en YouTube</a>
+        <button class="rb" type="button" id="pClose" aria-label="Cerrar el reproductor"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       </div>
-      <button class="rb" type="button" id="rRand" aria-label="Explorar un lugar al azar"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 6h3l8 8h3M3 14h3l2.5-2.5M11.5 8.5L14 6h3M15 4l2 2-2 2M15 12l2 2-2 2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="gtools"><button type="button" id="zin" aria-label="Acercar">+</button><button type="button" id="zout" aria-label="Alejar">−</button></div>
   </section>
@@ -272,7 +282,7 @@ dialog ol,dialog p{font-size:15px}
     <div class="learn" id="learn" hidden></div>
     <div class="pulse" id="pulse"></div>
     <div class="bar"><span><span class="count" id="count"></span> <span id="countTxt"></span></span>
-      <span><button class="linkbtn" id="startTour" type="button">Viaje guiado</button> &nbsp; <button class="linkbtn" id="reset" type="button">Limpiar filtros</button></span></div>
+      <span><button class="linkbtn" id="reset" type="button">Limpiar filtros</button></span></div>
     <div class="list" id="list"></div>
     <div class="card" id="card" hidden></div>
     <p class="tag" id="stats" style="padding:12px 20px 0;color:var(--muted);font-size:13px;margin:0"></p>
@@ -424,7 +434,7 @@ const RAW=[
 ["Chancho en Piedra","Peor es mascar lauchas",1995,"stgo",4,"Funk rock","Funk rock chileno"],
 ["Los Tetas","Mama funk",1995,"stgo",4,"Funk","Funk santiaguino"],
 ["Tiro de Gracia","Ser humano!!",1997,"stgo",3,"Hip hop chileno","Hip hop chileno de los 90"],
-["Makiza","Vida salvaje",1999,"stgo",3,"Hip hop chileno","Hip hop chileno de los 90"],
+["Makiza","Vida salvaje",1998,"stgo",3,"Hip hop chileno","Hip hop chileno de los 90"],
 ["Ricardo Villalobos","Alcachofa",2003,"stgo",5,"Minimal techno","Minimal de Fráncfort, nacido en Santiago"],
 ["Los Bunkers","Vida de perros",2005,"conce",1,"Rock alternativo","Rock penquista"],
 ["Ana Tijoux","1977",2009,"stgo",3,"Hip hop chileno","Hip hop chileno"],
@@ -483,13 +493,14 @@ const RAW=[
 ["Ali Farka Touré y Ry Cooder","Talking Timbuktu",1994,"niaf",0,"Blues maliense","Blues del norte de Malí"],
 ["Yellow Magic Orchestra","Solid State Survivor",1979,"tok",5,"Synth-pop","Synth-pop japonés"],
 ["Tatsuro Yamashita","For You",1982,"tok",2,"City pop","City pop japonés"]];
+const TRK=[["-27we1Z8l-A", "Gracias a la vida"], ["6D61Xc-sWDY", "Te recuerdo Amanda"], ["kTLrFjYt8tA", "El pueblo unido jamás será vencido"], ["EtBzy4t_qwc", "Porque te quiero"], ["bknOI67EuuQ", "F.M. y Cía."], ["3CNuE4tPPt4", "Los momentos"], ["fYmIYsZJ-F8", "Mírate al espejo"], ["K4bQ4GkrnbU", "Sube a nacer conmigo hermano"], ["3IloSnGxBpY", "La voz de los '80"], ["pP6jnYTV0nU", "Yo la quería"], ["kNRgZXHUnhk", "Esperando nada"], ["5BOg99B5alY", "Déjate caer"], ["toPSjLibKgw", "Vete"], ["oXtoyyQUFfo", "Peor es mascar lauchas"], ["xc4QxkmSXac", "Los Tetas"], ["C005_zx3KaA", "El juego verdadero"], ["UUDZ3MfVypc", "Vida salvaje"], ["GUDS0GhDE2U", "Easy Lee"], ["1q5SJzBxrr8", "Llueve sobre la ciudad"], ["NjVOnxKLYPE", "1977"], ["e10G6tyda0g", "Hasta la verdad"], ["tdcGTGvos0s", "Por la ventana"], ["OVPooT4GXMk", "La cosecha de mujeres"], ["woSVK6qpB24", "Rebeldes"], ["53hsFyX4Hh8", "Tu falta de querer"], ["hM8qB3l0Q7g", "Por una cabeza"], ["gLOzJ0SSGSA", "La balsa"], ["znK_KQT2vek", "Muchacha (ojos de papel)"], ["s27c05uHTQQ", "Alfonsina y el mar"], ["_XPE_5L-Pls", "Por"], ["f6KSQ0wlxxY", "Confesiones de invierno"], ["QCwvnyh03Ss", "Libertango"], ["Qk4N8GVIcI8", "Wadu Wadu"], ["p8w2IeeADAI", "Nos siguen pegando abajo"], ["T-JcurmwZpQ", "La rubia tarada"], ["Jv9BqBjlUzs", "Ji ji ji"], ["HjKbpiofA-g", "De música ligera"], ["vXSFXIWMmVU", "Carnaval toda la vida"], ["nGmmOzogoAQ", "Abarajame"], ["Srsxjpc_LBs", "Puente"], ["OHmW7zNeD-g", "Los calientes"], ["33wY7XQfLpY", "Montserrat"], ["lttyJg4kh9E", "Rompan todo"], ["4JMHCg1uEnY", "Brindis por Pierrot"], ["Btdrr2VCXw8", "Todo se transforma"], ["cU5QKG5a9sM", "Yendo a la casa de Damián"], ["mWiMJd0aTmY", "La flor de la canela"], ["eDI613pbcJU", "Demolición"], ["kAap4MCq6WY", "La danza de los mirlos"], ["xKau76yc4HE", "Llorando se fue"], ["ebsXxRqznx4", "La candela viva"], ["Nmb80HXWsFQ", "La gota fría"], ["2LdMMk8V3V8", "Estoy aquí"], ["Y0a0QuLEC8A", "Chega de saudade"], ["ETqMNQw-a9M", "Panis et circenses"], ["A9kTV-wpiWk", "Azul da cor do mar"], ["RZWl7CMRmMc", "Os alquimistas estão chegando"], ["peNre2ZC1Gg", "La ingrata"], ["ph9oLz6Qr-g", "Cumbia sobre el río"], ["FlfHCsIiRKo", "Hasta la raíz"], ["V0FoYUcq9FQ", "Chan Chan"], ["BTu2IIRN4Gk", "Permiso que llegó Van Van"], ["1hwL3S3Gtzs", "Stir It Up"], ["h4DbFB_K1Ko", "El malo"], ["PobrSpMwKk4", "The Message"], ["Unc8kDUzbU8", "Clear"], ["To_eBuNn0b4", "Your Love"], ["i_85fUIRlmU", "Trans-Europe Express"], ["5BIElTtN6Fs", "Disorder"], ["dwDns8x3Jb4", "Around the World"], ["B9vgipLTYJQ", "Pata Pata"], ["-3j0nugz1Pw", "Zombie"], ["JNHYDHcNQik", "Diaraby"], ["-BUZ_zRAmf0", "Rydeen"], ["pqobRu9aR3M", "Sparkle"]];
 const OK_HOSTS=/^(www\.|m\.)?(youtube\.com|youtu\.be|music\.youtube\.com|[a-z0-9-]+\.bandcamp\.com|bandcamp\.com|soundcloud\.com|audius\.co|open\.spotify\.com)$/i;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const links=store.get("gm2-links",{}),extra=store.get("gm2-extra",[]);
 let DATA=[];
-const build=()=>{DATA=RAW.map((r,i)=>({id:"f"+i,art:r[0],obra:r[1],year:r[2],city:r[3],gen:r[4],sub:r[5],esc:r[6],approx:!!r[7],pend:false})).concat(extra.filter(e=>CITIES[e.city]&&GEN[e.gen]).map(e=>({...e,pend:true})))};
+const build=()=>{DATA=RAW.map((r,i)=>({id:"f"+i,art:r[0],obra:r[1],year:r[2],city:r[3],gen:r[4],sub:r[5],esc:r[6],approx:!!r[7],pend:false,yt:TRK[i][0],song:TRK[i][1]})).concat(extra.filter(e=>CITIES[e.city]&&GEN[e.gen]).map(e=>({...e,pend:true})))};
 build();
 const Y0=1930,Y1=2025;
 const state={gens:new Set(),subs:new Set(),y0:Y0,y1:Y1,country:"",sort:store.get("gm-sort","rel"),focus:"",open:""};
@@ -506,7 +517,7 @@ const fillSubs=()=>{$("sSub").innerHTML=GEN[+$("sGen").value].s.map(s=>`<option>
 $("sGen").onchange=fillSubs;fillSubs();
 $("sort").value=state.sort;
 const nSubs=GEN.reduce((a,g)=>a+g.s.length,0);
-$("stats").innerHTML=`<b>${RAW.length}</b> fichas en <b>${Object.keys(CITIES).length}</b> lugares, <b>${GEN.length}</b> géneros y <b>${nSubs}</b> subgéneros. Versión web 0.7`;
+$("stats").innerHTML=`<b>${RAW.length}</b> fichas en <b>${Object.keys(CITIES).length}</b> lugares, <b>${GEN.length}</b> géneros y <b>${nSubs}</b> subgéneros. Versión web 0.8`;
 
 /* filtering */
 const baseMatch=d=>d.year>=state.y0&&d.year<=state.y1&&(!state.country||countryOf(d)===state.country);
@@ -538,7 +549,8 @@ const render=()=>{
   $("focus").hidden=!state.focus;if(state.focus)$("focusName").textContent=CITIES[state.focus][0];
   const top=d3.rollups(all,v=>v.length,d=>d.sub).sort((a,b)=>b[1]-a[1]).slice(0,5);
   $("pulse").innerHTML=top.length?`<p>Escenas con más fichas en este cruce</p><div class="chips">${top.map(([s,n])=>{const gi=GEN.findIndex(g=>g.s.includes(s));return chipHTML(s,GEN[gi].c,`data-ps="${esc(s)}" data-pg="${gi}"`,state.subs.has(s),n)}).join("")}</div>`:"";
-  $("list").innerHTML=shown.length?shown.map(d=>{const g=GEN[d.gen];return `<button class="item" type="button" data-id="${d.id}"><span class="yr" style="color:${g.c}">${d.approx?"c."+d.year:d.year}</span><span><p class="it">${esc(d.obra)}${d.pend?'<span class="pend">Pendiente</span>':''}</p><p class="is">${esc(d.art)}, ${esc(CITIES[d.city][0])}</p><span class="gt" style="--c:${g.c}"><i></i>${esc(d.sub)}</span>${filtered()?`<p class="why">${esc(why(d))}</p>`:""}</span></button>`}).join(""):
+  lastShown=shown.map(d=>d.id);drawPlayAll(shown);
+  $("list").innerHTML=shown.length?shown.map(d=>{const g=GEN[d.gen],v=vid(d),on=d.id===nowId;return `<div class="trk ${on?"on":""}" data-id="${d.id}" style="--c:${g.c}">${v?`<button class="ip" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song||d.obra)}, de ${esc(d.art)}">${on?EQ:PLAY}</button>`:""}<button class="item" type="button" data-id="${d.id}"><span class="yr" style="color:${g.c}">${d.approx?"c."+d.year:d.year}</span><span><p class="it">${esc(d.song||d.obra)}${on?'<span class="nowtag">Sonando</span>':''}${d.pend?'<span class="pend">Pendiente</span>':''}</p><p class="is">${esc(d.art)}, ${esc(CITIES[d.city][0])}${d.song&&d.song!==d.obra?`. Del disco ${esc(d.obra)}`:""}</p><span class="gt" style="--c:${g.c}"><i></i>${esc(d.sub)}</span>${filtered()?`<p class="why">${esc(why(d))}</p>`:""}</span></button></div>`}).join(""):
    `<div class="empty"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
   const es=$("emptySuggest");if(es)es.onclick=openSuggest;
   setData(all);
@@ -553,7 +565,8 @@ const LO=mk(TOPO110);let HI=null;
 fetch("countries-50m.json").then(r=>r.ok?r.json():null).then(t=>{if(t){HI=mk(t);paint()}}).catch(()=>{});
 const SHADES=["#f3dfb0","#efd7a2","#eacf98","#f1dbab"];
 let W=0,H=0,base=1,zoom=1.3,auto=false,moving=false,lastAll=[],activeC=new Set(),settle=0;
-const size=()=>{const el=$("globe"),dpr=Math.min(2,devicePixelRatio||1);W=el.clientWidth;H=el.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);sky.width=W*dpr;sky.height=H*dpr;buildSky();svg.attr("viewBox",`0 0 ${W} ${H}`);base=Math.min(W,H)*.43;proj.translate([W/2,H/2]).scale(base*zoom);paint()};
+const yOff=()=>{const pl=document.getElementById("player");return pl&&!pl.hidden&&innerWidth>900?Math.round(H*.17):0};
+const size=()=>{const el=$("globe"),dpr=Math.min(2,devicePixelRatio||1);W=el.clientWidth;H=el.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);sky.width=W*dpr;sky.height=H*dpr;buildSky();svg.attr("viewBox",`0 0 ${W} ${H}`);base=Math.min(W,H)*.43;proj.translate([W/2,H/2-yOff()]).scale(base*zoom);paint()};
 function paintGlobe(){
   const [cx,cy]=proj.translate(),R=proj.scale(),L=(moving&&!HI?LO:(moving?LO:(HI||LO)));
   ctx.clearRect(0,0,W,H);
@@ -607,7 +620,7 @@ function paintLabels(){const [cx,cy]=proj.translate(),ctr=proj.invert([cx,cy]);i
     ctx.lineWidth=3;ctx.strokeStyle="rgba(255,246,226,.9)";ctx.strokeText(txt,p[0],p[1]);ctx.fillStyle=a?"#8a2c06":"#5f4a2a";ctx.fillText(txt,p[0],p[1])}}
 const arc=d3.arc(),pie=d3.pie().sort(null).value(d=>d[1]);
 const hash=s=>{let x=0;for(const c of s)x=(x*31+c.charCodeAt(0))%997;return x};
-let cityAgg=[],route=[];
+let cityAgg=[],route=[],nowId="",nowCity="",lastShown=[];
 function setData(all){
   lastAll=all;activeC=new Set(all.map(countryOf));
   cityAgg=d3.rollups(all,v=>{const by=d3.rollups(v,w=>w.length,d=>d.gen).sort((a,b)=>b[1]-a[1]);return{n:v.length,by}},d=>d.city).map(([k,o])=>({k,...o,ll:[CITIES[k][3],CITIES[k][2]]}));
@@ -617,7 +630,6 @@ function setData(all){
   $("routePill").hidden=cities.size<2;
   if(cities.size>=2)$("routeTxt").textContent=`Ruta en el tiempo: ${route[0].year} a ${route.at(-1).year}, ${cities.size} lugares`;
   paint();
-  if(typeof tuned!=="undefined"&&tuned)drawRadio();
 }
 function paint(){paintSky();paintGlobe();paintLabels();paintPins()}
 function paintPins(){
@@ -640,19 +652,18 @@ function paintPins(){
   const m=en.merge(sel).attr("transform",p=>`translate(${p.xy[0]},${p.xy[1]})`).attr("aria-label",p=>`${CITIES[p.k][0]}: ${p.n} fichas`);
   const R=p=>6+Math.sqrt(p.n)*3.2;
   m.select(".sonar").attr("r",R).attr("stroke",p=>GEN[p.by[0][0]].c);
-  m.select(".bg").attr("r",p=>R(p)+(p.k===tuned?7:2.5)).attr("fill",p=>p.k===tuned?"#ffffff":"#0b1352").attr("opacity",p=>p.k===tuned?.95:.55);
+  m.select(".bg").attr("r",p=>R(p)+(p.k===nowCity?7:2.5)).attr("fill",p=>p.k===nowCity?"#ffffff":"#0b1352").attr("opacity",p=>p.k===nowCity?.95:.55);
   m.select(".core").attr("r",p=>p.n>1?R(p)*.5:R(p)*.32);
   m.select(".num").text(p=>p.n>1?p.n:"");
   m.select(".clabel").attr("x",p=>R(p)+6).attr("dy","0.35em").text(p=>showLbl||p.k===state.focus?CITIES[p.k][0]:"");
   m.select(".ring").each(function(p){const r=R(p);const s=d3.select(this).selectAll("path").data(pie(p.by));
     s.enter().append("path").merge(s).attr("fill",a=>GEN[a.data[0]].c).attr("d",a=>arc({innerRadius:r*.5,outerRadius:r,startAngle:a.startAngle,endAngle:a.endAngle}));s.exit().remove()});
   sel.exit().remove();
-  tune();
 }
 const ro=new ResizeObserver(size);ro.observe($("globe"));
 const motion=()=>{moving=true;clearTimeout(settle);settle=setTimeout(()=>{moving=false;paint()},140)};
 const stopAll=()=>{auto=false;stopTour();stopYears()};
-svg.call(d3.drag().on("start",stopAll).on("end",()=>{if(tuned)flyTo([CITIES[tuned][3],CITIES[tuned][2]])}).on("drag",e=>{const r=proj.rotate(),k=70/proj.scale();proj.rotate([r[0]+e.dx*k,Math.max(-80,Math.min(80,r[1]-e.dy*k))]);motion();paint()}));
+svg.call(d3.drag().on("start",stopAll).on("drag",e=>{const r=proj.rotate(),k=70/proj.scale();proj.rotate([r[0]+e.dx*k,Math.max(-80,Math.min(80,r[1]-e.dy*k))]);motion();paint()}));
 svg.on("click",e=>{const ll=proj.invert(d3.pointer(e));if(!ll)return;const L=HI||LO;const f=L.f.find(f=>d3.geoContains(f,ll));const es=f&&EN2ES[f.properties.name];
   if(es&&countries.includes(es)){stopAll();state.country=state.country===es?"":es;$("country").value=state.country;state.focus="";showList();render()}});
 const setZoom=z=>{zoom=Math.max(1,Math.min(6,z));proj.scale(base*zoom);motion();paint()};
@@ -663,46 +674,51 @@ const flyTo=(ll,z)=>{const from=proj.rotate(),to=[-ll[0],-ll[1]],z0=zoom,z1=z||z
   if(RM){proj.rotate(to);zoom=z1;proj.scale(base*zoom);paint();return}
   const it=d3.interpolate(from,to);d3.transition().duration(1000).tween("rot",()=>t=>{proj.rotate(it(t));zoom=z0+(z1-z0)*t;proj.scale(base*zoom);motion();paint()})};
 const pickCity=k=>{stopAll();state.focus=k;state.open="";showList();render();flyTo([CITIES[k][3],CITIES[k][2]],Math.max(zoom,2.2))};
-/* radio by place: whatever sits inside the aim is tuned */
-let tuned=null,tIdx=0;const favs=new Set(store.get("gm-favs",[]));
-function tracksOf(k){return DATA.filter(match).filter(d=>d.city===k).sort((a,b)=>a.year-b.year)}
-function tune(){const ctr=proj.invert(proj.translate());if(!ctr)return;let best=null,bd=1e9;
-  for(const p of cityAgg){const d=d3.geoDistance(p.ll,ctr);if(d<bd){bd=d;best=p.k}}
-  const lim=(6.5/zoom)*Math.PI/180;setTuned(bd<lim?best:null)}
-function setTuned(k){if(k===tuned){return}tuned=k;tIdx=0;$("rlist").hidden=true;$("rListBtn").setAttribute("aria-expanded","false");drawRadio();paintPinsOnly()}
-function drawRadio(){const on=!!tuned;$("rIdle").hidden=on;["rInfo","rNow","rCtl"].forEach(id=>$(id).hidden=!on);if(!on)return;
-  const c=CITIES[tuned],tr=tracksOf(tuned);if(!tr.length){setTuned(null);return}tIdx=(tIdx+tr.length)%tr.length;const d=tr[tIdx],g=GEN[d.gen];
-  $("rCity").textContent=c[0];$("rMeta").textContent=`${c[1]}, ${tr.length} ${tr.length===1?"canción":"canciones"} · ${tIdx+1} de ${tr.length}`;
-  $("rAv").textContent=ini(d.art);$("rAv").style.setProperty("--c",g.c);$("rTrack").textContent=d.obra;$("rArt").textContent=`${d.art}, ${d.year}. ${d.sub}`;
-  $("rPlay").href=links[d.id]||ytq(d.art+" "+d.obra);$("rPlay").setAttribute("aria-label",`Escuchar ${d.obra} de ${d.art}`);
-  $("rFav").setAttribute("aria-pressed",favs.has(tuned));
-  $("rlist").innerHTML=tr.map((x,i)=>`<a href="${esc(links[x.id]||ytq(x.art+" "+x.obra))}" target="_blank" rel="noopener" data-i="${i}"><span class="av" style="--c:${GEN[x.gen].c}">${esc(ini(x.art))}</span><span><b>${esc(x.obra)}</b><small>${esc(x.art)}, ${x.year}. ${esc(x.sub)}</small></span></a>`).join("")}
-const paintPinsOnly=()=>{if(W)paintPins.__busy||(paintPins.__busy=1,requestAnimationFrame(()=>{paintPins.__busy=0;gPins.selectAll("g.pin").select(".bg").attr("r",function(p){const r=6+Math.sqrt(p.n)*3.2;return r+(p.k===tuned?7:2.5)}).attr("fill",p=>p.k===tuned?"#ffffff":"#0b1352").attr("opacity",p=>p.k===tuned?.95:.55)}))};
-$("rPrev").onclick=()=>{tIdx--;drawRadio()};$("rNext").onclick=()=>{tIdx++;drawRadio()};
-$("rListBtn").onclick=()=>{const l=$("rlist");l.hidden=!l.hidden;$("rListBtn").setAttribute("aria-expanded",!l.hidden)};
-$("rlist").addEventListener("click",e=>{const a=e.target.closest("a");if(a){tIdx=+a.dataset.i;drawRadio()}});
-$("rFav").onclick=()=>{if(!tuned)return;favs.has(tuned)?favs.delete(tuned):favs.add(tuned);store.set("gm-favs",[...favs]);drawRadio()};
-
-/* in-app YouTube player (works on the real site, not inside the claude.ai preview) */
+/* reproductor: el reproductor oficial de YouTube, dentro de la app */
+const PLAY=`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#fff"/></svg>`;
+const PAUSE=`<svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4h3v12H6zM11 4h3v12h-3z" fill="#fff"/></svg>`;
+const EQ=`<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
 const ytId=u=>{try{const x=new URL(u);if(/(^|\.)youtu\.be$/.test(x.hostname))return x.pathname.slice(1).split("/")[0]||null;if(/youtube\.com$/.test(x.hostname)){if(x.searchParams.get("v"))return x.searchParams.get("v");const m=x.pathname.match(/\/(embed|shorts|live)\/([\w-]{6,})/);if(m)return m[2]}}catch(e){}return null};
-let ytP=null,ytReady=null,ytQueue=[];
-const loadYT=()=>ytReady||(ytReady=new Promise(res=>{if(window.YT&&YT.Player)return res();window.onYouTubeIframeAPIReady=res;const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s)}));
-async function playInline(d){const id=ytId(links[d.id]||d.url||"");if(!id)return false;
-  $("ytbox").hidden=false;$("ytTitle").textContent=`${d.obra}, ${d.art}`;await loadYT();
-  if(ytP){ytP.loadVideoById(id);return true}
-  ytP=new YT.Player("ytplayer",{width:356,height:200,videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},
-    events:{onStateChange:e=>{if(e.data===0)nextInline()}}});return true}
-function nextInline(){if(!tuned)return;const tr=tracksOf(tuned);for(let i=1;i<=tr.length;i++){const d=tr[(tIdx+i)%tr.length];if(ytId(links[d.id]||d.url||"")){tIdx=(tIdx+i)%tr.length;drawRadio();playInline(d);return}}}
-$("ytClose").onclick=()=>{if(ytP)ytP.stopVideo();$("ytbox").hidden=true};
-$("rPlay").addEventListener("click",e=>{if(!tuned)return;const tr=tracksOf(tuned),d=tr[(tIdx+tr.length)%tr.length];if(d&&ytId(links[d.id]||d.url||"")){e.preventDefault();playInline(d)}});
-
-$("rRand").onclick=()=>{stopAll();const pool=cityAgg.filter(p=>p.k!==tuned);if(!pool.length)return;const p=pool[Math.floor(Math.random()*pool.length)];flyTo(p.ll,Math.max(zoom,1.6))};
+const vid=d=>ytId(links[d.id]||"")||d.yt||ytId(d.url||"")||null;
+let ytP=null,ytReadyP=null,ytIsReady=false,pend=null,queue=[],qi=0,pState=-1,errT=0;
+const loadYT=()=>ytReadyP||(ytReadyP=new Promise(res=>{if(window.YT&&YT.Player)return res();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res()};const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";sc.onerror=()=>showErr("No se pudo cargar el reproductor de YouTube. Revisa tu conexión.");document.head.appendChild(sc)}));
+loadYT();
+const byId=id=>DATA.find(x=>x.id===id);
+function drawPlayAll(shown){const n=shown.filter(vid).length,b=$("playAll");if(!b)return;
+  $("paTitle").textContent=state.focus?`Escuchar ${CITIES[state.focus][0]}`:filtered()?"Escuchar esta selección":"Escuchar todo el mapa";
+  $("paSub").textContent=n?`${n} ${n===1?"canción":"canciones"}, una tras otra`:"No hay canciones para este cruce";b.disabled=!n}
+function playQueue(ids,start){queue=ids.filter(id=>{const d=byId(id);return d&&vid(d)});if(!queue.length)return;qi=Math.max(0,queue.indexOf(start));playAt(qi,true)}
+function playAt(i,fly){clearTimeout(errT);qi=(i+queue.length)%queue.length;const d=byId(queue[qi]);if(!d)return;const v=vid(d);
+  const wasHidden=$("player").hidden;nowId=d.id;nowCity=d.city;$("player").hidden=false;if(wasHidden)size();$("playAll").hidden=true;document.body.classList.add("playing");$("pErr").hidden=true;
+  drawPlayer();markList();paintPins();
+  const c=CITIES[d.city];if(fly!==false)flyTo([c[3],c[2]],Math.max(zoom,1.8));
+  const go=()=>{if(ytP&&ytIsReady){ytP.loadVideoById(v)}else if(ytP){pend=v}else{ytP=new YT.Player("ytplayer",{width:"100%",height:"100%",videoId:v,
+    playerVars:{autoplay:1,playsinline:1,rel:0},events:{onReady:e=>{ytIsReady=true;if(pend){e.target.loadVideoById(pend);pend=null}else e.target.playVideo()},onStateChange:onState,onError:onErr}})}};
+  if(window.YT&&YT.Player)go();else loadYT().then(go)}
+function onState(e){pState=e.data;if(e.data===0){if(queue.length>1)playAt(qi+1);return}drawToggle()}
+function onErr(){const d=byId(nowId);showErr(`Este video no se puede reproducir fuera de YouTube. <a href="https://www.youtube.com/watch?v=${d?vid(d):""}" target="_blank" rel="noopener">Ábrelo en YouTube</a>${queue.length>1?". Pasamos a la siguiente en 4 segundos.":"."}`);
+  if(queue.length>1)errT=setTimeout(()=>playAt(qi+1),4000)}
+function showErr(h){$("pErr").innerHTML=h;$("pErr").hidden=false}
+function drawToggle(){const on=pState===1||pState===3;$("pToggle").innerHTML=on?PAUSE:PLAY;$("pToggle").setAttribute("aria-label",on?"Pausar":"Reproducir");document.body.classList.toggle("pnow",pState===1)}
+function drawPlayer(){const d=byId(nowId);if(!d)return;const c=CITIES[d.city];
+  $("pTitle").textContent=d.song||d.obra;
+  $("pSub").textContent=`${d.art}, ${c[0]} ${d.year}${d.song&&d.song!==d.obra?`. Del disco ${d.obra}`:""}`;
+  $("pPos").textContent=queue.length>1?`${qi+1} de ${queue.length}`:"";
+  $("pYt").href="https://www.youtube.com/watch?v="+vid(d);drawToggle()}
+function markList(){document.querySelectorAll("#list .trk").forEach(r=>{const on=r.dataset.id===nowId;r.classList.toggle("on",on);const b=r.querySelector(".ip");if(b)b.innerHTML=on?EQ:PLAY;
+  const t=r.querySelector(".it");if(t){const tag=t.querySelector(".nowtag");if(on&&!tag)t.insertAdjacentHTML("beforeend",'<span class="nowtag">Sonando</span>');if(!on&&tag)tag.remove()}});
+  const cp=$("cardPlay");if(cp&&state.open)cp.textContent=state.open===nowId?"Sonando ahora":"Escuchar aquí"}
+$("pToggle").onclick=()=>{if(!ytP||!ytIsReady)return;if(pState===1)ytP.pauseVideo();else ytP.playVideo()};
+$("pNext").onclick=()=>playAt(qi+1);
+$("pPrev").onclick=()=>{if(ytP&&ytIsReady&&ytP.getCurrentTime&&ytP.getCurrentTime()>5){ytP.seekTo(0,true);return}playAt(qi-1)};
+$("pClose").onclick=()=>{clearTimeout(errT);if(ytP&&ytIsReady)ytP.stopVideo();$("player").hidden=true;$("playAll").hidden=false;document.body.classList.remove("playing","pnow");nowId="";nowCity="";size();markList();paintPins()};
+$("playAll").onclick=()=>{stopAll();playQueue(lastShown,lastShown[0])};
 
 /* ficha */
 const showList=()=>{$("card").hidden=true;$("list").hidden=false};
 const openCard=(id,fromTour)=>{
   const d=DATA.find(x=>x.id===id);if(!d)return;state.open=id;if(!fromTour)stopAll();
-  const c=CITIES[d.city],g=GEN[d.gen],url=links[d.id]||d.url||"",q=encodeURIComponent(d.art+" "+d.obra);
+  const c=CITIES[d.city],g=GEN[d.gen],url=links[d.id]||d.url||"",q=encodeURIComponent(d.art+" "+d.obra),v=vid(d);
   const rel=DATA.filter(x=>x.id!==d.id&&(x.sub===d.sub||(x.city===d.city&&x.gen===d.gen))).slice(0,4);
   $("card").style.setProperty("--c",g.c);
   $("card").innerHTML=`<button class="linkbtn" type="button" id="back">Volver a resultados</button>
@@ -710,9 +726,10 @@ const openCard=(id,fromTour)=>{
   <p class="photo">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
   ${DESC[d.sub]?`<p style="margin:0 0 14px;font-size:14px;border-left:4px solid ${g.c};padding-left:10px"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>`:""}
   <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx?" (dato aproximado)":""}</dd><dt>Lugar</dt><dd>${esc(c[0])}, ${esc(c[1])}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc||"Sin escena asignada")}</dd>${filtered()?`<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>`:""}</dl>
-  <div class="src ${url?"ok":""}">${url?`<p><b>Enlace aportado, pendiente de revisión.</b> Un curador confirmará que es una fuente oficial.</p><p style="overflow-wrap:anywhere">${esc(url)}</p>`:`<p><b>Sin enlace oficial verificado.</b> Si conoces el canal del artista o del sello, aporta el enlace.</p>`}</div>
-  <div class="acts">${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Escuchar en la fuente</a>`:""}<a class="btn ${url?"ghost":""}" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a></div>
-  <form class="inline" id="lform"><input type="url" id="lurl" placeholder="Pega el enlace oficial" aria-label="Enlace oficial" required><button class="btn ghost" type="submit">${url?"Cambiar enlace":"Aportar enlace"}</button></form>
+  ${v?`<p class="song">Suena <b>${esc(d.song||d.obra)}</b>${d.song&&d.song!==d.obra?`, del disco ${esc(d.obra)}`:""}.</p>`:""}
+  <div class="acts">${v?`<button class="btn" type="button" id="cardPlay">${d.id===nowId?"Sonando ahora":"Escuchar aquí"}</button><a class="btn ghost" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Ver en YouTube</a>`:`<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
+  <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
+  <form class="inline" id="lform" style="margin-top:10px"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn ghost" type="submit">${url?"Cambiar enlace":"Aportar enlace"}</button></form></details>
   <p class="msg" id="lmsg" role="status"></p>
   <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" id="cardSounds">Escuchar y descargar este estilo</button></div>
   ${rel.length?`<div class="rel"><p>Relacionadas por escena y lugar</p>${rel.map(x=>`<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c}">${x.year}</span><span><p class="it">${esc(x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>`:""}`;
@@ -720,19 +737,20 @@ const openCard=(id,fromTour)=>{
   $("back").onclick=()=>{state.open="";stopTour();showList()};
   $("card").querySelectorAll(".rel .item").forEach(b=>b.onclick=()=>openCard(b.dataset.id));
   $("cardSounds").onclick=openSounds;
+  if($("cardPlay"))$("cardPlay").onclick=()=>playQueue(lastShown.includes(d.id)?lastShown:[d.id,...rel.map(x=>x.id)],d.id);
   $("lform").onsubmit=e=>{e.preventDefault();let u;try{u=new URL($("lurl").value.trim())}catch(x){$("lmsg").textContent="Ese enlace no es válido. Copia la dirección completa, empezando por https://";return}
     if(!OK_HOSTS.test(u.hostname)){$("lmsg").textContent="Por ahora aceptamos enlaces de YouTube, Bandcamp, SoundCloud, Audius o Spotify.";return}
-    links[d.id]=u.href;store.set("gm2-links",links);openCard(d.id);$("lmsg").textContent="Enlace aportado. Queda pendiente de revisión."};
+    links[d.id]=u.href;store.set("gm2-links",links);openCard(d.id);$("lmsg").textContent=ytId(u.href)?"Enlace guardado: desde ahora esta ficha suena con ese video. Un curador lo revisará.":"Enlace guardado. Solo los enlaces de YouTube suenan dentro de la app; los demás abren la fuente."};
   flyTo([c[3],c[2]],Math.max(zoom,1.8));
   $("card").scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"});
 };
-$("list").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)openCard(b.dataset.id)});
+$("list").addEventListener("click",e=>{const p=e.target.closest(".ip");if(p){stopAll();playQueue(lastShown,p.dataset.id);return}const b=e.target.closest(".item");if(b)openCard(b.dataset.id)});
 
 /* living modes */
 let tourT=0,tourList=[],tourI=0,yearsT=0;
 function stopTour(){clearInterval(tourT);tourT=0;$("tourPill").hidden=true}
 const stepTour=()=>{if(tourI>=tourList.length){stopTour();return}const d=tourList[tourI++];$("tourTxt").textContent=`Viaje guiado ${tourI} de ${tourList.length}: ${CITIES[d.city][0]}, ${yearTxt(d)}`;openCard(d.id,true)};
-$("startTour").onclick=()=>{stopYears();auto=false;tourList=DATA.filter(match).sort((a,b)=>a.year-b.year).slice(0,20);if(!tourList.length)return;tourI=0;$("tourPill").hidden=false;stepTour();tourT=setInterval(stepTour,6000)};
+if($("startTour"))$("startTour").onclick=()=>{stopYears();auto=false;tourList=DATA.filter(match).sort((a,b)=>a.year-b.year).slice(0,20);if(!tourList.length)return;tourI=0;$("tourPill").hidden=false;stepTour();tourT=setInterval(stepTour,6000)};
 $("stopTour").onclick=stopTour;
 function stopYears(){clearInterval(yearsT);yearsT=0;$("playYears").setAttribute("aria-pressed","false");$("playYears").textContent="Recorrer décadas"}
 const setYears=(a,b)=>{state.y0=a;state.y1=b;$("y0").value=a;$("y1").value=b};
@@ -748,15 +766,15 @@ const sndCtx=()=>{const d=state.open&&DATA.find(x=>x.id===state.open);
   return{t:"las escenas con más fichas: "+top.map(t=>t[0]).join(", "),items:top.map(([s])=>({g:GEN.findIndex(g=>g.s.includes(s)),s}))}};
 const fsq=q=>"https://freesound.org/search/?q="+encodeURIComponent(q);
 const deacc=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-let sMode="music",sGen=0,sSub="";
-const PLAY=`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#fff"/></svg>`;
+let sMode="music",sGen=0,sSub="",sPool=[];
 const ytq=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
 function drawSounds(){document.querySelectorAll("#sounds .mode").forEach(b=>b.setAttribute("aria-selected",b.dataset.mode===sMode));
   $("gpick").innerHTML=GEN.map((g,i)=>`<button class="gbtn" type="button" style="--c:${g.c}" data-g="${i}" aria-pressed="${i===sGen}"><i></i>${esc(g.n)}</button>`).join("");
   const c=GEN[sGen].c;let tiles=[];
   if(sMode==="music"){const pool=DATA.filter(d=>d.gen===sGen).sort((a,b)=>(b.sub===sSub)-(a.sub===sSub)||a.year-b.year).slice(0,9);
-    tiles=pool.map(d=>`<a class="tile" style="--c:${c}" href="${links[d.id]||ytq(d.art+" "+d.obra)}" target="_blank" rel="noopener"><span class="pbtn">${PLAY}</span><span><b>${esc(d.obra)}</b><small>${esc(d.art)}, ${esc(CITIES[d.city][0])} ${d.year}</small></span></a>`);
-    $("hint").textContent="Cada tarjeta abre la canción en YouTube, en otra pestaña. Si la ficha tiene un enlace oficial aportado, abre ese.";}
+    sPool=pool.map(d=>d.id);
+    tiles=pool.map(d=>`<button class="tile" type="button" style="--c:${c}" data-play="${d.id}"><span class="pbtn">${PLAY}</span><span><b>${esc(d.song||d.obra)}</b><small>${esc(d.art)}, ${esc(CITIES[d.city][0])} ${d.year}</small></span></button>`);
+    $("hint").textContent="Toca una tarjeta y suena aquí mismo, en el reproductor de la app. Después siguen las demás de este estilo.";}
   else{const seen=new Set(),kw=[];[...(SND_SUB[sSub]||[]),...GEN[sGen].s.flatMap(s=>SND_SUB[s]||[]),...SND_GEN[sGen]].forEach(([es,en])=>{if(!seen.has(en)){seen.add(en);kw.push([es,en])}});
     tiles=kw.slice(0,9).map(([es,en])=>`<a class="tile" style="--c:${c}" href="${fsq(en)}" target="_blank" rel="noopener"><span class="pbtn">${PLAY}</span><span><b>${esc(es[0].toUpperCase()+es.slice(1))}</b><small>Escuchar y descargar gratis</small></span></a>`);
     $("hint").textContent="Cada tarjeta abre Freesound en otra pestaña: tocas play para oír y descargas gratis. Cada sonido indica si puedes usarlo en temas que vendas.";}
@@ -770,6 +788,7 @@ const openSounds=()=>{const d=state.open&&DATA.find(x=>x.id===state.open);
   drawSounds();$("sounds").showModal()};
 $("openSounds").onclick=openSounds;
 document.querySelector("#sounds .modes").addEventListener("click",e=>{const b=e.target.closest(".mode");if(!b)return;sMode=b.dataset.mode;drawSounds()});
+$("tiles").addEventListener("click",e=>{const b=e.target.closest("[data-play]");if(!b)return;$("sounds").close();stopAll();playQueue(sPool,b.dataset.play)});
 $("gpick").addEventListener("click",e=>{const b=e.target.closest(".gbtn");if(!b)return;sGen=+b.dataset.g;sSub="";drawSounds()});
 $("sndPlans").addEventListener("click",e=>{const b=e.target.closest("[data-plan]");if(!b)return;store.set("gm-plan",b.dataset.plan);openSounds()});
 
@@ -794,7 +813,7 @@ $("sform").onsubmit=e=>{e.preventDefault();const u=$("sUrl").value.trim();let hr
   const n={id:"u"+Date.now(),art:$("sArt").value.trim(),obra:$("sObra").value.trim(),year:+$("sYear").value,city:$("sCity").value,gen:+$("sGen").value,sub:$("sSub").value,esc:"",url:href};
   if(!n.art||!n.obra||!n.year){$("smsg").textContent="Completa artista, obra y año.";return}
   extra.push(n);store.set("gm2-extra",extra);build();$("sform").reset();fillSubs();$("suggest").close();render();openCard(n.id)};
-$("sample").firstChild.textContent=`Datos de ejemplo: ${RAW.length} fichas reales para probar el filtro. Escuchar abre YouTube en otra pestaña; en la app real, el reproductor oficial va dentro de la ficha.`;
+$("sample").firstChild.textContent=`Biblioteca inicial: ${RAW.length} canciones de ${new Set(RAW.map(r=>r[3])).size} lugares. Todas suenan dentro de la app con el reproductor oficial de YouTube; la música se queda en YouTube y nosotros la ordenamos por lugar, época y estilo.`;
 const DESC={
 "Folclor y canción":"Músicas de raíz tradicional y canción de autor, ligadas a un territorio y a sus instrumentos.",
 "Nueva canción":"Movimiento de los años 60 y 70 que unió el folclor latinoamericano con letras sociales y políticas.",
