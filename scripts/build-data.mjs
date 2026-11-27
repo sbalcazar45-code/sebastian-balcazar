@@ -9,7 +9,7 @@ const LANG_P = "es,en,mul";
 const TYPES = ["Q7366", "Q134556", "Q105543609"]; // canción, single, obra musical
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const val = (b, k) => (b[k] ? b[k].value : null);
-const qid = (u) => (u ? u.replace("http://www.wikidata.org/entity/", "") : null);
+const qid = (u) => { const m = u && u.match(/^http:\/\/www\.wikidata\.org\/entity\/(Q\d+)$/); return m ? m[1] : null; };
 const point = (s) => { const m = s && s.match(/Point\(([-\d.eE]+) ([-\d.eE]+)\)/); return m ? [+(+m[2]).toFixed(3), +(+m[1]).toFixed(3)] : null; };
 const isLabelId = (s, id) => !s || s === id || /^Q\d+$/.test(s);
 
@@ -22,7 +22,7 @@ async function sparql(query, tries = 5) {
         body: "query=" + encodeURIComponent(query),
       });
       if (r.status === 429 || r.status >= 500) throw new Error("HTTP " + r.status);
-      if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).slice(0, 200));
+      if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).slice(-300));
       return (await r.json()).results.bindings;
     } catch (e) {
       if (i === tries) throw e;
