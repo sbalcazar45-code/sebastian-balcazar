@@ -117,9 +117,20 @@ body.pnow .eq i{animation:eq .9s ease-in-out infinite}
 .ip .eq i{background:#fff}
 .nowtag{display:inline-block;font-size:12px;font-weight:700;color:var(--hotink);margin-left:6px}
 button.tile{font:inherit;text-align:left;cursor:pointer;width:100%}
+.trip{position:absolute;left:14px;bottom:88px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;border:0;border-radius:18px;background:#ffffffee;color:#14207c;padding:10px 18px;cursor:pointer;text-align:left;box-shadow:0 10px 30px #0006;max-width:calc(100% - 86px)}
+.trip b{font-size:15px}.trip small{font-size:12.5px;color:#4b558c}.trip:hover{background:#fff}
+body.playing .trip{display:none}
+.morebtn{display:block;width:calc(100% - 40px);margin:14px 20px 20px;min-height:46px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer}
+.morebtn:hover{border-color:var(--hot)}
+.conn{fill:none;stroke-width:1.5;stroke-dasharray:3 4;opacity:.8;pointer-events:none}
+.tripl{fill:none;stroke:#ff5a36;stroke-width:2.8;opacity:.95;pointer-events:none;stroke-linecap:round}
+.pconn{margin:0 4px 8px;font-size:13px;color:#ffd9cc}.pconn[hidden]{display:none}
+.rb[aria-pressed=true]{background:#ffffff;border-color:#fff}.rb[aria-pressed=true] path,.rb[aria-pressed=true] circle{stroke:#0b1352}
+.src{font-size:13px;color:var(--muted);margin:10px 0 0}.src a{color:var(--hotink)}
+.kind{display:inline-block;font-size:11.5px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;color:var(--muted);vertical-align:2px}
 .song{margin:0 0 14px;font-size:15px}
 @media(prefers-reduced-motion:reduce){body.pnow .eq i{animation:none;height:9px}}
-@media(max-width:900px){.player{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-width:none;z-index:30}.pv{aspect-ratio:auto;height:200px}
+@media(max-width:900px){.trip{position:fixed;left:8px;right:8px;bottom:84px;max-width:none;z-index:30}body:not(.playing){padding-bottom:160px}.player{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-width:none;z-index:30}.pv{aspect-ratio:auto;height:200px}
  body.playing{padding-bottom:340px}.playall{position:fixed;left:8px;right:8px;bottom:8px;max-width:none;z-index:30}body{padding-bottom:84px}}
 .stepn{font-weight:800;font-size:15px;margin:18px 0 10px}.stepn:first-child{margin-top:0}
 .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -152,7 +163,7 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);height:cal
 .gtools{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px}
 .gtools button{width:44px;height:44px;border-radius:50%;border:0;background:#ffffffeb;color:#14207c;font-size:22px;font-weight:700;cursor:pointer}
 .gnote{position:absolute;left:16px;bottom:14px;right:80px;color:#dfe5ff;font-size:13px;margin:0;pointer-events:none}
-.chipbar{position:absolute;left:14px;top:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chipbar{position:absolute;left:14px;top:14px;right:330px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
 .pill{pointer-events:auto;display:flex;align-items:center;gap:8px;background:#ffffffee;color:#14207c;border-radius:999px;padding:6px 6px 6px 14px;font-weight:600;font-size:14px}
 .pill button{border:0;background:#14207c;color:#fff;border-radius:999px;min-height:32px;padding:0 12px;cursor:pointer;font-size:13px}
 .pill[hidden]{display:none}
@@ -219,7 +230,7 @@ dialog ol,dialog p{font-size:15px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
 .full{grid-column:1/-1}
 .sample{font-size:13px;color:var(--muted);padding:12px 20px;margin:0;border-top:1px solid var(--line)}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);height:auto}.globe{height:64vh;min-height:380px}aside{overflow:visible;border-left:0}}
+@media(max-width:900px){.chipbar{right:14px;top:50px}.gtools{top:100px;bottom:auto}main{grid-template-columns:minmax(0,1fr);height:auto}.globe{height:64vh;min-height:380px}aside{overflow:visible;border-left:0}}
 @media(max-width:520px){.grid2,.row{grid-template-columns:minmax(0,1fr)}.mark{font-size:22px}.card h2{font-size:26px}.gnote{display:none}}
 @media(prefers-reduced-motion:reduce){.sonar,.route{animation:none}.sonar{opacity:0}}
 </style>
@@ -241,20 +252,24 @@ dialog ol,dialog p{font-size:15px}
     <canvas id="cv" aria-hidden="true"></canvas>
     <svg id="g" role="img" aria-label="Escenas musicales sobre el globo, con un color por género"></svg>
     <div class="chipbar">
+      <div class="pill" id="loadPill"><span id="loadTxt">Cargando la biblioteca mundial…</span></div>
       <div class="pill" id="focus" hidden><span id="focusName"></span><button type="button" id="clearFocus">Ver todo</button></div>
       <div class="pill" id="routePill" hidden><span id="routeTxt"></span></div>
       <div class="pill tour" id="tourPill" hidden><span id="tourTxt"></span><button type="button" id="stopTour">Detener</button></div>
     </div>
     <div class="sunpill" id="sunpill"></div>
     <button class="playall" id="playAll" type="button"><span class="pa"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#ff5a36"/></svg></span><span><b id="paTitle">Escuchar todo el mapa</b><small id="paSub"></small></span></button>
+    <button class="trip" id="tripBtn" type="button"><b>Viaje por el mundo</b><small>Una canción por país, conectadas por su estilo</small></button>
     <div class="player" id="player" hidden>
       <div class="pv"><div id="ytplayer"></div></div>
       <div class="pmeta" aria-live="polite"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><b id="pTitle"></b><small id="pSub"></small></div><span class="ppos" id="pPos"></span></div>
+      <p class="pconn" id="pConn" hidden></p>
       <p class="perr" id="pErr" hidden></p>
       <div class="pctl">
         <button class="rb" type="button" id="pPrev" aria-label="Canción anterior"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M16 4L7 10l9 6z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
         <button class="rb big" type="button" id="pToggle" aria-label="Pausar"></button>
         <button class="rb" type="button" id="pNext" aria-label="Canción siguiente"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4v12M4 4l9 6-9 6z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <button class="rb" type="button" id="pTrip" aria-pressed="false" aria-label="Viaje por el mundo: seguir con el mismo estilo en otros países"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M2.8 10h14.4M10 2.8c2.4 2.2 2.4 12.2 0 14.4M10 2.8c-2.4 2.2-2.4 12.2 0 14.4" fill="none" stroke="#fff" stroke-width="1.5"/></svg></button>
         <a class="pyt" id="pYt" target="_blank" rel="noopener">Ver en YouTube</a>
         <button class="rb" type="button" id="pClose" aria-label="Cerrar el reproductor"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       </div>
@@ -269,8 +284,8 @@ dialog ol,dialog p{font-size:15px}
       <p class="fl"><span>Años <output id="yrOut"></output></span><button class="play" type="button" id="playYears" aria-pressed="false">Recorrer décadas</button></p>
       <div class="years">
         <div class="track"><i id="trk"></i></div>
-        <input type="range" id="y0" min="1930" max="2025" step="1" value="1930" aria-label="Desde el año">
-        <input type="range" id="y1" min="1930" max="2025" step="1" value="2025" aria-label="Hasta el año">
+        <input type="range" id="y0" min="1900" max="2026" step="1" value="1900" aria-label="Desde el año">
+        <input type="range" id="y1" min="1900" max="2026" step="1" value="2026" aria-label="Hasta el año">
       </div>
       <div class="row">
         <label><span class="lbl">Lugar</span><select id="country"></select></label>
@@ -389,19 +404,24 @@ const CITIES={
  bronx:["El Bronx, Nueva York","Estados Unidos",40.84,-73.87],det:["Detroit","Estados Unidos",42.33,-83.05],chi:["Chicago","Estados Unidos",41.88,-87.63],
  man:["Mánchester","Reino Unido",53.48,-2.24],par:["París","Francia",48.86,2.35],dus:["Düsseldorf","Alemania",51.23,6.78],
  lagos:["Lagos","Nigeria",6.52,3.38],niaf:["Niafunké","Malí",15.93,-3.99],jhb:["Johannesburgo","Sudáfrica",-26.2,28.05],tok:["Tokio","Japón",35.68,139.69]};
+const NUM2ES={};
 const EN2ES={"Chile":"Chile","Argentina":"Argentina","Uruguay":"Uruguay","Peru":"Perú","Bolivia":"Bolivia","Colombia":"Colombia","Brazil":"Brasil","Mexico":"México","Cuba":"Cuba","Jamaica":"Jamaica","United States of America":"Estados Unidos","United Kingdom":"Reino Unido","France":"Francia","Germany":"Alemania","Nigeria":"Nigeria","Mali":"Malí","South Africa":"Sudáfrica","Japan":"Japón"};
 const GEN=[
  {n:"Folclor y canción",c:"#eab308",s:["Nueva canción","Folclore argentino","Folclore andino","Candombe y murga","Vals criollo","Canción de autor","Blues maliense"]},
  {n:"Rock",c:"#e11d48",s:["Beat y garage","Psicodelia","Rock progresivo","Rock nacional","Post-punk y new wave","Rock alternativo","Proto-punk"]},
  {n:"Pop",c:"#f472b6",s:["Pop rock","Electropop","Nuevo pop chileno","Pop latino","City pop"]},
- {n:"Hip hop",c:"#7c3aed",s:["Hip hop chileno","Rap fusión","Old school"]},
+ {n:"Hip hop y urbano",c:"#7c3aed",s:["Hip hop chileno","Rap fusión","Old school"]},
  {n:"Funk, soul y afrobeat",c:"#f97316",s:["Funk rock","Funk","Soul","Afrobeat","Afropop"]},
  {n:"Electrónica",c:"#0ea5e9",s:["Electrónica alemana","Synth-pop","Techno de Detroit","House","Minimal techno","French house"]},
  {n:"Cumbia y tropical",c:"#14b8a6",s:["Nueva cumbia chilena","Cumbia amazónica","Cumbia colombiana","Cumbia rebajada","Vallenato"]},
  {n:"Tango",c:"#9f1239",s:["Tango clásico","Tango nuevo","Electrotango"]},
  {n:"Bolero, son y salsa",c:"#c026d3",s:["Balada romántica","Son cubano","Timba","Salsa"]},
  {n:"Samba y MPB",c:"#2563eb",s:["Bossa nova","Tropicália","Samba rock"]},
- {n:"Reggae y ska",c:"#16a34a",s:["Reggae","Ska latino"]}];
+ {n:"Reggae y ska",c:"#16a34a",s:["Reggae","Ska latino"]},
+ {n:"Jazz y blues",c:"#b45309",s:[]},
+ {n:"Clásica y ópera",c:"#4f46e5",s:[]},
+ {n:"Country",c:"#84cc16",s:[]},
+ {n:"Otros estilos",c:"#94a3b8",s:[]}];
 const LABELS=[["RUS","Rusia",95.72,65.94,4169.6,"Russia"],["ATA","Antártida",83.15,-84.78,3014.6,"Antarctica"],["CAN","Canadá",-97.86,58.45,2459.8,"Canada"],["USA","Estados Unidos",-98.73,39.87,2339.1,"United States of America"],["CHN","China",103.42,36.75,2317.8,"China"],["BRA","Brasil",-53.17,-10.66,2104.2,"Brazil"],["AUS","Australia",134.23,-25.62,1897.6,"Australia"],["IND","India",79.54,22.82,776.2,"India"],["ARG","Argentina",-64.74,-34.57,686,"Argentina"],["KAZ","Kazajistán",67.24,48.41,670.6,"Kazakhstan"],["COD","R. D. del Congo",23.58,-2.84,574.9,"Dem. Rep. Congo"],["DZA","Argelia",2.61,28.09,571.4,"Algeria"],["GRL","Groenlandia",-41.96,73.15,539.5,"Greenland"],["MEX","México",-102.22,23.91,486.3,"Mexico"],["SAU","Arabia Saudita",44.64,24.09,474.2,"Saudi Arabia"],["SDN","Sudán",29.83,15.97,457.6,"Sudan"],["IDN","Indonesia",114.02,-0.25,450.2,"Indonesia"],["LBY","Libia",18.03,26.99,403.2,"Libya"],["IRN","Irán",54.45,32.47,398.8,"Iran"],["MNG","Mongolia",103.02,46.95,379.5,"Mongolia"],["PER","Perú",-74.43,-9.15,324,"Peru"],["TCD","Chad",18.57,15.28,314.4,"Chad"],["AGO","Angola",17.5,-12.27,308,"Angola"],["MLI","Malí",-3.59,17.24,305.4,"Mali"],["ZAF","Sudáfrica",25.16,-28.92,300.1,"South Africa"],["NER","Níger",9.27,17.34,292.2,"Niger"],["COL","Colombia",-73.07,3.92,285.1,"Colombia"],["ETH","Etiopía",39.56,8.65,280.1,"Ethiopia"],["BOL","Bolivia",-64.65,-16.7,268.3,"Bolivia"],["MRT","Mauritania",-10.35,20.18,260.5,"Mauritania"],["EGY","Egipto",29.86,26.47,245.9,"Egypt"],["TZA","Tanzania",34.74,-6.25,230.8,"Tanzania"],["VEN","Venezuela",-66.15,7.16,224.8,"Venezuela"],["NGA","Nigeria",7.99,9.54,223.9,"Nigeria"],["PAK","Pakistán",69.23,29.91,215.6,"Pakistan"],["NAM","Namibia",17.14,-22.04,203.8,"Namibia"],["CHL","Chile",-71.24,-35.88,200.7,"Chile"],["MOZ","Mozambique",35.54,-17.15,200.5,"Mozambique"],["TUR","Turquía",35.37,39.06,196.6,"Turkey"],["ZMB","Zambia",27.76,-13.39,186,"Zambia"],["MMR","Myanmar",96.51,20.94,167.9,"Myanmar"],["AFG","Afganistán",66,33.84,160.7,"Afghanistan"],["FRA","Francia",2.35,46.56,158.6,"France"],["SSD","Sudán del Sur",30.2,7.29,154.6,"S. Sudan"],["CAF","Rep. Centroafricana",20.37,6.55,153.9,"Central African Rep."],["KEN","Kenia",37.79,0.6,146.2,"Kenya"],["BWA","Botswana",23.78,-22.08,146.2,"Botswana"],["MAR","Marruecos",-8.69,29.82,145.9,"Morocco"],["MDG","Madagascar",46.73,-19.3,145.6,"Madagascar"],["UKR","Ucrania",31.29,49.19,140.6,"Ukraine"],["THA","Tailandia",101,14.98,126.1,"Thailand"],["ESP","España",-3.62,40.32,123.6,"Spain"],["SOM","Somalia",45.7,4.74,119.9,"Somalia"],["TKM","Turkmenistán",59.35,39.1,118.3,"Turkmenistan"],["PNG","Papua Nueva Guinea",144.32,-6.64,114.9,"Papua New Guinea"],["CMR","Camerún",12.61,5.65,113.9,"Cameroon"],["UZB","Uzbekistán",63.37,41.77,113.5,"Uzbekistan"],["YEM","Yemen",47.52,15.92,112.7,"Yemen"],["SWE","Suecia",16.11,62.42,110.3,"Sweden"],["IRQ","Iraq",43.79,33.01,107.7,"Iraq"],["JPN","Japón",136.71,36.01,99.6,"Japan"],["PRY","Paraguay",-58.43,-23.23,99.1,"Paraguay"],["NOR","Noruega",12.37,64.09,97.4,"Norway"],["ZWE","Zimbabue",29.79,-18.9,93,"Zimbabwe"],["DEU","Alemania",10.27,51.08,87.7,"Germany"],["COG","Congo",15.14,-0.84,84.1,"Congo"],["MYS","Malasia",114.67,3.55,83.7,"Malaysia"],["FIN","Finlandia",26.14,64.26,83.5,"Finland"],["VNM","Vietnam",106.33,16.56,83.1,"Vietnam"],["CIV","Costa de Marfil",-5.61,7.55,81.6,"Côte d'Ivoire"],["ITA","Italia",12.37,43.43,77.5,"Italy"],["OMN","Omán",56.07,20.56,76.4,"Oman"],["POL","Polonia",19.34,52.13,76.2,"Poland"],["PHL","Filipinas",121.55,15.74,72.2,"Philippines"],["NZL","Nueva Zelanda",170.6,-43.96,68.3,"New Zealand"],["BFA","Burkina Faso",-1.78,12.31,67.2,"Burkina Faso"],["GAB","Gabón",11.69,-0.65,66.7,"Gabon"],["ECU","Ecuador",-78.38,-1.45,62.1,"Ecuador"],["GBR","Reino Unido",-2.57,53.77,61.3,"United Kingdom"],["UGA","Uganda",32.36,1.3,60.8,"Uganda"],["GHA","Ghana",-1.24,7.92,60.2,"Ghana"],["GIN","Guinea",-11.06,10.45,59.3,"Guinea"],["ROU","Rumanía",24.95,45.85,58.6,"Romania"],["LAO","Laos",103.79,18.43,56.6,"Laos"],["GUY","Guyana",-58.97,4.79,51.9,"Guyana"],["BLR","Bielorrusia",27.96,53.5,51.3,"Belarus"],["KGZ","Kirguistán",74.59,41.52,48.2,"Kyrgyzstan"],["SEN","Senegal",-14.51,14.35,48.1,"Senegal"],["SYR","Siria",38.52,35.01,45.6,"Syria"],["KHM","Camboya",104.87,12.68,45.1,"Cambodia"],["URY","Uruguay",-56.01,-32.77,43.6,"Uruguay"],["TUN","Túnez",9.54,34.14,38.5,"Tunisia"],["NPL","Nepal",84.04,28.25,37.2,"Nepal"],["SUR","Suriname",-55.91,4.12,35.7,"Suriname"],["TJK","Tayikistán",71.05,38.59,34,"Tajikistan"],["BGD","Bangladesh",90.28,23.83,33,"Bangladesh"],["GRC","Grecia",22.55,39.32,32.5,"Greece"],["NIC","Nicaragua",-85.02,12.85,32,"Nicaragua"],["PRK","Corea del Norte",127.13,40.13,30.9,"North Korea"],["ERI","Eritrea",38.69,15.43,29.5,"Eritrea"],["BEN","Benin",2.34,9.64,28.9,"Benin"],["CUB","Cuba",-78.93,21.65,28.4,"Cuba"],["HND","Honduras",-86.59,14.83,28.1,"Honduras"],["MWI","Malaui",34.19,-13.16,27.5,"Malawi"],["GTM","Guatemala",-90.37,15.7,27.1,"Guatemala"],["BGR","Bulgaria",25.19,42.76,27.1,"Bulgaria"],["ISL","Islandia",-18.77,65.08,26.4,"Iceland"],["KOR","Corea del Sur",127.82,36.42,24.4,"South Korea"],["LBR","Liberia",-9.41,6.43,24.3,"Liberia"],["ESH","Sahara Occ.",-12.19,24.28,23.8,"W. Sahara"],["PRT","Portugal",-8.06,39.61,23,"Portugal"],["HUN","Hungría",19.34,47.2,22.7,"Hungary"],["AZE","Azerbaiyán",47.69,40.28,22.4,"Azerbaijan"],["JOR","Jordania",36.77,31.24,22,"Jordan"],["AUT","Austria",14.06,47.62,20.9,"Austria"],["CZE","Chequia",15.34,49.78,19.9,"Czechia"],["ARE","Emiratos Árabes Unidos",54.2,23.87,19.7,"United Arab Emirates"],["SLE","Sierra Leona",-11.8,8.53,18.8,"Sierra Leone"],["SRB","Serbia",20.84,44.22,18.8,"Serbia"],["PAN","Panamá",-80.11,8.53,18.6,"Panama"],["GEO","Georgia",43.5,42.17,17,"Georgia"],["LKA","Sri Lanka",80.67,7.7,16.2,"Sri Lanka"],["LTU","Lituania",23.89,55.28,15.7,"Lithuania"],["LVA","Letonia",24.84,56.82,15.7,"Latvia"],["TGO","Togo",1,8.43,15.1,"Togo"],["IRL","Irlanda",-8.02,53.17,14.4,"Ireland"],["HRV","Croacia",16.57,45.01,14.1,"Croatia"],["CRI","Costa Rica",-84.17,9.97,13.3,"Costa Rica"],["BIH","Bosnia",17.82,44.18,12.5,"Bosnia and Herz."],["DOM","Rep. Dominicana",-70.46,18.89,11.9,"Dominican Rep."],["SVK","Eslovaquia",19.5,48.73,11.6,"Slovakia"],["CHE","Suiza",8.12,46.79,11.3,"Switzerland"],["EST","Estonia",25.83,58.64,11,"Estonia"],["DNK","Dinamarca",9.3,56.21,10.5,"Denmark"],["NLD","Países Bajos",5.5,52.29,9.8,"Netherlands"],["BTN","Bután",90.47,27.43,9.7,"Bhutan"],["GNB","Guinea Bissau",-15.11,12.02,8.9,"Guinea-Bissau"],["TWN","Taiwán",120.97,23.74,8.5,"Taiwan"],["MDA","Moldavia",28.42,47.2,7.9,"Moldova"],["BEL","Bélgica",4.59,50.65,7.4,"Belgium"],["ALB","Albania",20.03,41.13,7.3,"Albania"],["HTI","Haití",-72.66,18.9,7.1,"Haiti"],["ARM","Armenia",45.01,40.21,7.1,"Armenia"],["LSO","Lesoto",28.17,-29.62,6.8,"Lesotho"],["GNQ","Guinea Ecuatorial",10.37,1.65,6.7,"Eq. Guinea"],["BDI","Burundi",29.91,-3.38,6.5,"Burundi"],["MKD","Macedonia del Norte",21.7,41.61,6.2,"Macedonia"],["SLB","Islas Salomón",159.1,-7.9,6.1,"Solomon Is."],["RWA","Ruanda",29.92,-2.01,5.8,"Rwanda"],["ISR","Israel",35,31.48,5.7,"Israel"],["NCL","Nueva Caledonia",165.53,-21.26,5.7,"New Caledonia"],["BLZ","Belice",-88.7,17.19,5.4,"Belize"],["DJI","Yibuti",42.5,11.77,5.4,"Djibouti"],["SLV","El Salvador",-88.87,13.73,5.2,"El Salvador"],["FJI","Fiji",178,-17.83,4.8,"Fiji"],["SVN","Eslovenia",14.93,46.13,4.7,"Slovenia"],["SWZ","Esuatini",31.4,-26.49,4.5,"eSwatini"],["KWT","Kuwait",47.6,29.31,4.1,"Kuwait"],["FLK","Malvinas",-59.42,-51.72,4,"Falkland Is."],["BHS","Bahamas",-77.91,24.51,3.8,"Bahamas"],["TLS","Timor Oriental",125.97,-8.77,3.6,"Timor-Leste"],["GMB","Gambia",-15.43,13.48,3.5,"Gambia"],["MNE","Montenegro",19.29,42.79,3.3,"Montenegro"],["JAM","Jamaica",-77.32,18.14,3.1,"Jamaica"],["ATF","Tierras Australes Francesas",69.53,-49.31,2.8,"Fr. S. Antarctic Lands"],["QAT","Catar",51.18,25.32,2.8,"Qatar"],["BRN","Brunéi",114.92,4.69,2.6,"Brunei"],["LBN","Líbano",35.87,33.91,2.5,"Lebanon"],["PRI","Puerto Rico",-66.48,18.24,2.3,"Puerto Rico"],["VUT","Vanuatu",166.91,-15.22,1.9,"Vanuatu"],["TTO","Trinidad y Tobago",-61.33,10.43,1.9,"Trinidad and Tobago"],["CYP","Chipre",33.04,34.91,1.5,"Cyprus"],["PSE","Palestina",35.27,31.94,1.2,"Palestine"],["LUX","Luxemburgo",5.97,49.76,0.6,"Luxembourg"]];
 const LIBS=[
  {n:"Freesound",t:"Gratis, Creative Commons",d:"Más de 700.000 sonidos y grabaciones de campo subidos por la comunidad.",l:"Cada sonido trae su licencia: CC0, CC BY o CC BY-NC. Las dos primeras permiten uso comercial.",h:"API gratuita para uso no comercial; para uso comercial se negocia una licencia con la Universitat Pompeu Fabra.",u:"https://freesound.org"},
@@ -415,7 +435,7 @@ const PLANS=[
  {n:"Explorador",p:"Gratis",f:["Búsquedas de sonidos por escena y lugar","Bibliotecas abiertas: Freesound, Jamendo y BBC","Licencia visible antes de descargar"]},
  {n:"Creador",p:"US$4 a 6",s:"al mes, en evaluación",hl:1,f:["Todo lo de Explorador","Packs curados por escena: Andes, Caribe, Río de la Plata","Alertas de sonidos nuevos de tus escenas","Búsqueda en varias bibliotecas desde un solo lugar"]},
  {n:"Estudio",p:"US$14,99",s:"al mes, en evaluación",f:["Todo lo de Creador","Catálogo de socios integrado, como Epidemic Sound","Grabaciones de campo de artistas de la red, con pago a quien graba","Licencia comercial clara en cada descarga"]}];
-const SND_GEN=[[["guitarra acústica","acoustic guitar"],["bombo","bass drum folk"],["voces corales","choir"]],[["riff de guitarra","guitar riff"],["batería en vivo","live drums"],["bajo eléctrico","electric bass"]],[["cortes de voz","vocal chop"],["sintetizador","synth pad"],["batería pop","pop drums"]],[["break de batería","drum break"],["crujido de vinilo","vinyl crackle"],["scratch","scratch"]],[["guitarra funk","funk guitar"],["metales","brass stab"],["percusión","percussion loop"]],[["caja de ritmos 808","808"],["arpegio de sintetizador","synth arpeggio"],["909","909"]],[["güiro","guiro"],["acordeón","accordion"],["timbales","timbales"]],[["bandoneón","bandoneon"],["violín","violin"],["contrabajo","double bass"]],[["congas","conga"],["bongó","bongo"],["clave","clave"]],[["pandeiro","pandeiro"],["cuíca","cuica"],["surdo","surdo"]],[["melódica","melodica"],["guitarra reggae","reggae guitar"],["metales ska","ska horns"]]];
+const SND_GEN=[[["guitarra acústica","acoustic guitar"],["bombo","bass drum folk"],["voces corales","choir"]],[["riff de guitarra","guitar riff"],["batería en vivo","live drums"],["bajo eléctrico","electric bass"]],[["cortes de voz","vocal chop"],["sintetizador","synth pad"],["batería pop","pop drums"]],[["break de batería","drum break"],["crujido de vinilo","vinyl crackle"],["scratch","scratch"]],[["guitarra funk","funk guitar"],["metales","brass stab"],["percusión","percussion loop"]],[["caja de ritmos 808","808"],["arpegio de sintetizador","synth arpeggio"],["909","909"]],[["güiro","guiro"],["acordeón","accordion"],["timbales","timbales"]],[["bandoneón","bandoneon"],["violín","violin"],["contrabajo","double bass"]],[["congas","conga"],["bongó","bongo"],["clave","clave"]],[["pandeiro","pandeiro"],["cuíca","cuica"],["surdo","surdo"]],[["melódica","melodica"],["guitarra reggae","reggae guitar"],["metales ska","ska horns"]],[["contrabajo","upright bass"],["batería con escobillas","jazz drums brushes"],["piano jazz","jazz piano"]],[["cuerdas","string ensemble"],["piano de cola","grand piano"],["coro","choir"]],[["guitarra slide","slide guitar"],["banjo","banjo"],["violín country","fiddle"]],[["percusión del mundo","world percussion"],["grabación de campo","field recording"],["voces","vocal"]]];
 const SND_SUB={"Folclore andino":[["charango","charango"],["quena","quena"],["zampoña","panpipe"]],"Nueva canción":[["charango","charango"],["bombo legüero","bombo leguero"]],"Folclore argentino":[["bombo legüero","bombo leguero"],["guitarra criolla","nylon guitar"]],"Candombe y murga":[["tambores de candombe","candombe"],["murga","murga"]],"Vals criollo":[["cajón peruano","cajon"],["guitarra criolla","nylon guitar"]],"Blues maliense":[["ngoni","ngoni"],["calabaza","calabash"]],"Psicodelia":[["guitarra fuzz","fuzz guitar"],["órgano vintage","vintage organ"]],"Post-punk y new wave":[["bajo con chorus","chorus bass"],["caja de ritmos","drum machine"]],"City pop":[["piano Rhodes","rhodes"],["bajo slap","slap bass"]],"Afrobeat":[["talking drum","talking drum"],["shekere","shekere"]],"House":[["piano house","house piano"]],"Techno de Detroit":[["909","909"],["sintetizador analógico","analog synth"]],"Vallenato":[["caja vallenata","caja vallenata"],["acordeón","accordion"]],"Cumbia amazónica":[["guitarra con eco","surf guitar"]],"Bossa nova":[["guitarra bossa","bossa nova guitar"]],"Son cubano":[["tres cubano","tres cubano"],["maracas","maracas"]],"Salsa":[["piano montuno","montuno"],["trombón","trombone"]],"Electrotango":[["bandoneón","bandoneon"],["glitch","glitch"]]};
 const RAW=[
 ["Violeta Parra","Gracias a la vida",1966,"stgo",0,"Nueva canción","Nueva canción chilena"],
@@ -499,60 +519,67 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const links=store.get("gm2-links",{}),extra=store.get("gm2-extra",[]);
-let DATA=[];
-const build=()=>{DATA=RAW.map((r,i)=>({id:"f"+i,art:r[0],obra:r[1],year:r[2],city:r[3],gen:r[4],sub:r[5],esc:r[6],approx:!!r[7],pend:false,yt:TRK[i][0],song:TRK[i][1]})).concat(extra.filter(e=>CITIES[e.city]&&GEN[e.gen]).map(e=>({...e,pend:true})))};
+let DATA=[],WORLD=[],IDX=new Map();
+const build=()=>{DATA=RAW.map((r,i)=>({id:"f"+i,art:r[0],obra:r[1],year:r[2],city:r[3],gen:r[4],sub:r[5],esc:r[6],approx:!!r[7],pend:false,yt:TRK[i][0],song:TRK[i][1],cur:true})).concat(extra.filter(e=>CITIES[e.city]&&GEN[e.gen]).map(e=>({...e,pend:true}))).concat(WORLD);IDX=new Map(DATA.map(d=>[d.id,d]))};
 build();
-const Y0=1930,Y1=2025;
+const Y0=1900,Y1=2026;
 const state={gens:new Set(),subs:new Set(),y0:Y0,y1:Y1,country:"",sort:store.get("gm-sort","rel"),focus:"",open:""};
 const $=id=>document.getElementById(id);
 const countryOf=d=>CITIES[d.city][1];
-const yearTxt=d=>(d.approx?"c. ":"")+d.year;
+const yearTxt=d=>d.year?(d.approx?"c. ":"")+d.year:"Sin fecha";
+const xtra=d=>d.ch?"Canal oficial del artista":d.pl?"Disco completo":(d.song&&d.song!==d.obra?`Del disco ${d.obra}`:"");
+const fmtN=n=>n.toLocaleString("es-CL");
 
 /* static UI */
-const countries=[...new Set(Object.values(CITIES).map(c=>c[1]))].sort((a,b)=>a.localeCompare(b,"es"));
-$("country").innerHTML=`<option value="">Todo el mundo</option>`+countries.map(c=>`<option>${esc(c)}</option>`).join("");
+let countries=[];
+const fillCountries=()=>{countries=[...new Set(Object.values(CITIES).map(c=>c[1]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));$("country").innerHTML=`<option value="">Todo el mundo</option>`+countries.map(c=>`<option>${esc(c)}</option>`).join("");$("country").value=state.country};
+fillCountries();
 $("sCity").innerHTML=Object.entries(CITIES).map(([k,c])=>`<option value="${k}">${esc(c[0])}, ${esc(c[1])}</option>`).join("");
 $("sGen").innerHTML=GEN.map((g,i)=>`<option value="${i}">${esc(g.n)}</option>`).join("");
 const fillSubs=()=>{$("sSub").innerHTML=GEN[+$("sGen").value].s.map(s=>`<option>${esc(s)}</option>`).join("")};
 $("sGen").onchange=fillSubs;fillSubs();
 $("sort").value=state.sort;
 const nSubs=GEN.reduce((a,g)=>a+g.s.length,0);
-$("stats").innerHTML=`<b>${RAW.length}</b> fichas en <b>${Object.keys(CITIES).length}</b> lugares, <b>${GEN.length}</b> géneros y <b>${nSubs}</b> subgéneros. Versión web 0.8`;
+const drawStats=w=>{const nP=new Set(DATA.map(d=>d.city)).size;$("stats").innerHTML=`<b>${fmtN(DATA.length)}</b> canciones, discos y canales en <b>${fmtN(nP)}</b> lugares de <b>${countries.length}</b> países. Versión web 0.9`+(w?`. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(w.built).toLocaleDateString("es-CL")}`:"")};
+drawStats();
 
 /* filtering */
-const baseMatch=d=>d.year>=state.y0&&d.year<=state.y1&&(!state.country||countryOf(d)===state.country);
+const baseMatch=d=>(d.year?(Math.max(Y0,d.year)>=state.y0&&d.year<=state.y1):(state.y0===Y0&&state.y1===Y1))&&(!state.country||countryOf(d)===state.country);
 const genMatch=d=>{if(!state.gens.size)return true;if(!state.gens.has(d.gen))return false;const own=GEN[d.gen].s.filter(s=>state.subs.has(s));return !own.length||own.includes(d.sub)};
 const match=d=>baseMatch(d)&&genMatch(d);
 const filtered=()=>state.gens.size||state.y0>Y0||state.y1<Y1||state.country;
 const why=d=>{const p=[];if(state.gens.size)p.push(state.subs.has(d.sub)?d.sub:GEN[d.gen].n);if(state.y0>Y0||state.y1<Y1)p.push(`${state.y0} a ${state.y1}`);if(state.country)p.push(state.country);return "Coincide: "+p.join(", ")};
 let rndSeed=Math.random();
-const order=arr=>{
-  if(state.sort==="old")return arr.sort((a,b)=>a.year-b.year);
-  if(state.sort==="new")return arr.sort((a,b)=>b.year-a.year);
+const order=arr=>{const ya=d=>d.year||9999;
+  if(state.sort==="old")return arr.sort((a,b)=>ya(a)-ya(b));
+  if(state.sort==="new")return arr.sort((a,b)=>(b.year||0)-(a.year||0));
   if(state.sort==="rnd"){const h=s=>{let x=0;for(const c of s)x=(x*31+c.charCodeAt(0)+rndSeed*1e6)%1e9;return x};return arr.sort((a,b)=>h(a.id)-h(b.id))}
-  const by={};arr.sort((a,b)=>a.year-b.year).forEach(d=>{(by[countryOf(d)]=by[countryOf(d)]||[]).push(d)});
-  const qs=Object.values(by).sort((a,b)=>b.length-a.length),out=[];
-  while(qs.some(q=>q.length))qs.forEach(q=>{if(q.length)out.push(q.shift())});return out};
+  const mix=list=>{const by=new Map();list.sort((a,b)=>ya(a)-ya(b)).forEach(d=>{const c=countryOf(d);if(!by.has(c))by.set(c,[]);by.get(c).push(d)});
+    const qs=[...by.values()].sort((a,b)=>b.length-a.length),out=[];let i=0,more=true;while(more){more=false;for(const q of qs)if(i<q.length){out.push(q[i]);more=true}i++}return out};
+  return mix(arr.filter(d=>d.cur)).concat(mix(arr.filter(d=>!d.cur)))};
 
 const chipHTML=(label,c,attrs,pressed,n,dis)=>`<button class="chip" type="button" style="--c:${c}" aria-pressed="${pressed}" ${attrs} ${dis?"disabled":""}><i></i>${esc(label)} <small>${n}</small></button>`;
 const renderChips=()=>{
   const pool=DATA.filter(baseMatch);
-  $("chips").innerHTML=GEN.map((g,i)=>{const n=pool.filter(d=>d.gen===i).length;return chipHTML(g.n,g.c,`data-g="${i}"`,state.gens.has(i),n,!n&&!state.gens.has(i))}).join("");
+  $("chips").innerHTML=GEN.map((g,i)=>{const n=pool.filter(d=>d.gen===i).length;return chipHTML(g.n,g.c,`data-g="${i}"`,state.gens.has(i),fmtN(n),!n&&!state.gens.has(i))}).join("");
   $("subs").innerHTML=[...state.gens].map(i=>{const g=GEN[i];return `<div class="subs" style="--c:${g.c}"><p>Subgéneros de ${esc(g.n)}</p><div class="chips">${g.s.map(s=>{const n=pool.filter(d=>d.sub===s).length;return chipHTML(s,g.c,`data-s="${esc(s)}"`,state.subs.has(s),n,!n&&!state.subs.has(s))}).join("")}</div></div>`}).join("");
 };
+let shownObjs=[],listLim=120;
+function drawList(){const shown=shownObjs,rows=shown.slice(0,listLim);
+  $("list").innerHTML=shown.length?rows.map(d=>{const g=GEN[d.gen],v=vid(d),on=d.id===nowId;return `<div class="trk ${on?"on":""}" data-id="${d.id}" style="--c:${g.c}">${v?`<button class="ip" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song||d.obra)}, de ${esc(d.art)}">${on?EQ:PLAY}</button>`:""}<button class="item" type="button" data-id="${d.id}"><span class="yr" style="color:${g.c}">${d.year?(d.approx?"c."+d.year:d.year):"s/f"}</span><span><p class="it">${esc(d.song||d.obra)}${on?'<span class="nowtag">Sonando</span>':''}${d.pend?'<span class="pend">Pendiente</span>':''}</p><p class="is">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d)?`. ${esc(xtra(d))}`:""}</p><span class="gt" style="--c:${g.c}"><i></i>${esc(d.sub)}</span>${filtered()?`<p class="why">${esc(why(d))}</p>`:""}</span></button></div>`}).join("")+(shown.length>listLim?`<button class="morebtn" type="button" id="moreRows">Mostrar ${fmtN(Math.min(150,shown.length-listLim))} más, quedan ${fmtN(shown.length-listLim)}</button>`:""):
+   `<div class="empty"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
+  const es=$("emptySuggest");if(es)es.onclick=openSuggest;markList()}
 const render=()=>{
   const all=DATA.filter(match),shown=order(state.focus?all.filter(d=>d.city===state.focus):all);
   renderChips();
-  $("count").textContent=shown.length;$("countTxt").textContent=shown.length===1?"ficha":"fichas";
+  $("count").textContent=fmtN(shown.length);$("countTxt").textContent=shown.length===1?"resultado":"resultados";
   $("yrOut").textContent=`${state.y0} a ${state.y1}`;
   $("trk").style.left=((state.y0-Y0)/(Y1-Y0)*100)+"%";$("trk").style.right=((Y1-state.y1)/(Y1-Y0)*100)+"%";
   $("focus").hidden=!state.focus;if(state.focus)$("focusName").textContent=CITIES[state.focus][0];
-  const top=d3.rollups(all,v=>v.length,d=>d.sub).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  $("pulse").innerHTML=top.length?`<p>Escenas con más fichas en este cruce</p><div class="chips">${top.map(([s,n])=>{const gi=GEN.findIndex(g=>g.s.includes(s));return chipHTML(s,GEN[gi].c,`data-ps="${esc(s)}" data-pg="${gi}"`,state.subs.has(s),n)}).join("")}</div>`:"";
+  const top=d3.rollups(all,v=>[v.length,v[0].gen],d=>d.sub).filter(([sb,[n,g]])=>sb!==GEN[g].n).sort((a,b)=>b[1][0]-a[1][0]).slice(0,6);
+  $("pulse").innerHTML=top.length?`<p>Escenas con más canciones aquí</p><div class="chips">${top.map(([sb,[n,gi]])=>chipHTML(sb,GEN[gi].c,`data-ps="${esc(sb)}" data-pg="${gi}"`,state.subs.has(sb),fmtN(n))).join("")}</div>`:"";
   lastShown=shown.map(d=>d.id);drawPlayAll(shown);
-  $("list").innerHTML=shown.length?shown.map(d=>{const g=GEN[d.gen],v=vid(d),on=d.id===nowId;return `<div class="trk ${on?"on":""}" data-id="${d.id}" style="--c:${g.c}">${v?`<button class="ip" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song||d.obra)}, de ${esc(d.art)}">${on?EQ:PLAY}</button>`:""}<button class="item" type="button" data-id="${d.id}"><span class="yr" style="color:${g.c}">${d.approx?"c."+d.year:d.year}</span><span><p class="it">${esc(d.song||d.obra)}${on?'<span class="nowtag">Sonando</span>':''}${d.pend?'<span class="pend">Pendiente</span>':''}</p><p class="is">${esc(d.art)}, ${esc(CITIES[d.city][0])}${d.song&&d.song!==d.obra?`. Del disco ${esc(d.obra)}`:""}</p><span class="gt" style="--c:${g.c}"><i></i>${esc(d.sub)}</span>${filtered()?`<p class="why">${esc(why(d))}</p>`:""}</span></button></div>`}).join(""):
-   `<div class="empty"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
-  const es=$("emptySuggest");if(es)es.onclick=openSuggest;
+  shownObjs=shown;listLim=120;drawList();
   setData(all);
 };
 
@@ -575,7 +602,7 @@ function paintGlobe(){
   g=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.05,cx,cy,R);g.addColorStop(0,"#4f70f2");g.addColorStop(.55,"#2238b8");g.addColorStop(1,"#101a6a");
   ctx.fillStyle=g;ctx.beginPath();pathC({type:"Sphere"});ctx.fill();
   ctx.strokeStyle="rgba(255,255,255,.09)";ctx.lineWidth=.7;ctx.beginPath();pathC(grat);ctx.stroke();
-  L.f.forEach((f,i)=>{const es=EN2ES[f.properties.name];ctx.fillStyle=es&&activeC.has(es)?"#fbc979":SHADES[i%4];ctx.beginPath();pathC(f);ctx.fill()});
+  L.f.forEach((f,i)=>{const es=NUM2ES[f.id]||EN2ES[f.properties.name];ctx.fillStyle=es&&activeC.has(es)?"#fbc979":SHADES[i%4];ctx.beginPath();pathC(f);ctx.fill()});
   ctx.strokeStyle="rgba(140,100,40,.45)";ctx.lineWidth=.6;ctx.beginPath();pathC(L.b);ctx.stroke();
   ctx.strokeStyle="#c79f55";ctx.lineWidth=.9;ctx.beginPath();pathC(L.c);ctx.stroke();
   const sun=sunPos(new Date()),anti=[sun[0]+180,-sun[1]];
@@ -584,7 +611,7 @@ function paintGlobe(){
   g=ctx.createRadialGradient(cx-R*.3,cy-R*.35,R*.2,cx,cy,R*1.02);g.addColorStop(0,"rgba(255,255,255,.10)");g.addColorStop(.6,"rgba(10,16,70,0)");g.addColorStop(1,"rgba(6,10,50,.5)");
   ctx.fillStyle=g;ctx.beginPath();pathC({type:"Sphere"});ctx.fill();
 }
-const gRoute=svg.append("g"),gPins=svg.append("g");
+const gRoute=svg.append("g"),gConn=svg.append("g"),gTrip=svg.append("g"),gPins=svg.append("g");
 /* sun position for the day and night line */
 function sunPos(dt){const rad=Math.PI/180,d=(dt.getTime()-Date.UTC(2000,0,1,12))/864e5,g=(357.529+.98560028*d)*rad,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,e=(23.439-.00000036*d)*rad;
   const dec=Math.asin(Math.sin(e)*Math.sin(L)),ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/rad,gmst=((18.697374558+24.06570982441908*d)%24+24)%24;
@@ -625,46 +652,65 @@ function setData(all){
   lastAll=all;activeC=new Set(all.map(countryOf));
   cityAgg=d3.rollups(all,v=>{const by=d3.rollups(v,w=>w.length,d=>d.gen).sort((a,b)=>b[1]-a[1]);return{n:v.length,by}},d=>d.city).map(([k,o])=>({k,...o,ll:[CITIES[k][3],CITIES[k][2]]}));
   route=[];
-  if(filtered()&&!state.focus){const seq=[...all].sort((a,b)=>a.year-b.year);seq.forEach(d=>{if(!route.length||route.at(-1).city!==d.city)route.push(d)});route=route.slice(0,30)}
+  if(filtered()&&!state.focus&&all.length<=80){const seq=all.filter(d=>d.year).sort((a,b)=>a.year-b.year);seq.forEach(d=>{if(!route.length||route.at(-1).city!==d.city)route.push(d)});route=route.slice(0,30)}
   const cities=new Set(route.map(d=>d.city));
   $("routePill").hidden=cities.size<2;
   if(cities.size>=2)$("routeTxt").textContent=`Ruta en el tiempo: ${route[0].year} a ${route.at(-1).year}, ${cities.size} lugares`;
   paint();
 }
 function paint(){paintSky();paintGlobe();paintLabels();paintPins()}
+const fmtK=n=>n<1000?String(n):(n/1000).toFixed(n<10000?1:0).replace(".",",")+"k";
 function paintPins(){
-  const ctr=proj.invert(proj.translate()),showLbl=zoom>=1.7;
-  const pts=cityAgg.filter(p=>ctr&&d3.geoDistance(p.ll,ctr)<1.5).map(p=>({...p,xy:proj(p.ll)}));
+  const ctr=proj.invert(proj.translate());if(!ctr)return;
   const segs=[];for(let i=1;i<route.length;i++)segs.push({k:i,a:route[i-1],b:route[i]});
   const rs=gRoute.selectAll("path").data(segs,s=>s.k);
   rs.enter().append("path").attr("class","route").merge(rs).attr("stroke",s=>GEN[s.b.gen].c)
     .attr("d",s=>pathS({type:"LineString",coordinates:[[CITIES[s.a.city][3],CITIES[s.a.city][2]],[CITIES[s.b.city][3],CITIES[s.b.city][2]]]}));
   rs.exit().remove();
-  const sel=gPins.selectAll("g.pin").data(pts,p=>p.k);
+  paintConn();
+  const vis=[];for(const p of cityAgg)if(d3.geoDistance(p.ll,ctr)<1.5)vis.push(p);
+  if(moving){gPins.attr("display","none");
+    for(const p of vis){const xy=proj(p.ll);ctx.fillStyle=GEN[p.by[0][0]].c;ctx.beginPath();ctx.arc(xy[0],xy[1],2+Math.min(5,Math.log2(p.n+1)*.8),0,7);ctx.fill()}return}
+  gPins.attr("display",null);
+  const cell=Math.max(22,40-zoom*3),cl=[];
+  vis.sort((a,b)=>(b.k===nowCity)-(a.k===nowCity)||(b.k===state.focus)-(a.k===state.focus)||b.n-a.n);
+  for(const p of vis){const xy=proj(p.ll);let c=null;for(const q of cl){const dx=q.xy[0]-xy[0],dy=q.xy[1]-xy[1];if(dx*dx+dy*dy<cell*cell){c=q;break}}
+    if(c){c.n+=p.n;c.places.push(p.k);for(const [g,n] of p.by)c.g.set(g,(c.g.get(g)||0)+n)}
+    else cl.push({k:p.k,xy,ll:p.ll,n:p.n,places:[p.k],g:new Map(p.by)})}
+  cl.forEach(c=>{c.by=[...c.g].sort((a,b)=>b[1]-a[1])});
+  const lbl=new Set([...cl].sort((a,b)=>b.n-a.n).slice(0,zoom>=2.4?40:zoom>=1.6?18:8).map(c=>c.k));
+  const hot=c=>c.places.includes(nowCity);
+  const sel=gPins.selectAll("g.pin").data(cl,c=>c.k);
   const en=sel.enter().append("g").attr("class","pin").attr("tabindex",0).attr("role","button");
-  en.append("circle").attr("class","sonar").style("animation-delay",p=>-(hash(p.k)%28)/10+"s");
-  en.append("circle").attr("class","bg").attr("fill","#0b1352").attr("opacity",.55);
+  en.append("circle").attr("class","sonar").style("animation-delay",c=>-(hash(c.k)%28)/10+"s");
+  en.append("circle").attr("class","bg");
   en.append("g").attr("class","ring");
   en.append("circle").attr("class","core").attr("fill","#fff");
-  en.append("text").attr("class","num").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",10).attr("font-weight",800).attr("fill","#0b1352").style("pointer-events","none");
+  en.append("text").attr("class","num").attr("text-anchor","middle").attr("dy","0.35em").attr("font-weight",800).attr("fill","#0b1352").style("pointer-events","none");
   en.append("text").attr("class","clabel");
-  en.on("click",(e,p)=>{e.stopPropagation();pickCity(p.k)}).on("keydown",(e,p)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pickCity(p.k)}});
-  const m=en.merge(sel).attr("transform",p=>`translate(${p.xy[0]},${p.xy[1]})`).attr("aria-label",p=>`${CITIES[p.k][0]}: ${p.n} fichas`);
-  const R=p=>6+Math.sqrt(p.n)*3.2;
-  m.select(".sonar").attr("r",R).attr("stroke",p=>GEN[p.by[0][0]].c);
-  m.select(".bg").attr("r",p=>R(p)+(p.k===nowCity?7:2.5)).attr("fill",p=>p.k===nowCity?"#ffffff":"#0b1352").attr("opacity",p=>p.k===nowCity?.95:.55);
-  m.select(".core").attr("r",p=>p.n>1?R(p)*.5:R(p)*.32);
-  m.select(".num").text(p=>p.n>1?p.n:"");
-  m.select(".clabel").attr("x",p=>R(p)+6).attr("dy","0.35em").text(p=>showLbl||p.k===state.focus?CITIES[p.k][0]:"");
-  m.select(".ring").each(function(p){const r=R(p);const s=d3.select(this).selectAll("path").data(pie(p.by));
-    s.enter().append("path").merge(s).attr("fill",a=>GEN[a.data[0]].c).attr("d",a=>arc({innerRadius:r*.5,outerRadius:r,startAngle:a.startAngle,endAngle:a.endAngle}));s.exit().remove()});
+  en.on("click",(e,c)=>{e.stopPropagation();pinClick(c)}).on("keydown",(e,c)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pinClick(c)}});
+  const m=en.merge(sel).attr("transform",c=>`translate(${c.xy[0]},${c.xy[1]})`).attr("aria-label",c=>`${CITIES[c.k][0]}${c.places.length>1?` y ${c.places.length-1} lugares cercanos`:""}: ${fmtN(c.n)} canciones`);
+  const R=c=>7+Math.log2(c.n+1)*2.6;
+  m.select(".sonar").attr("r",R).attr("stroke",c=>GEN[c.by[0][0]].c);
+  m.select(".bg").attr("r",c=>R(c)+(hot(c)?7:2.5)).attr("fill",c=>hot(c)?"#ffffff":"#0b1352").attr("opacity",c=>hot(c)?.95:.55);
+  m.select(".core").attr("r",c=>c.n>1?R(c)*.55:R(c)*.32);
+  m.select(".num").attr("font-size",c=>c.n>=1000?8.5:10).text(c=>c.n>1?fmtK(c.n):"");
+  m.select(".clabel").attr("x",c=>R(c)+6).attr("dy","0.35em").text(c=>lbl.has(c.k)||c.k===state.focus||hot(c)?CITIES[c.k][0]+(c.places.length>1?` +${c.places.length-1}`:""):"");
+  m.select(".ring").each(function(c){const r=R(c);const s=d3.select(this).selectAll("path").data(pie(c.by.slice(0,6)));
+    s.enter().append("path").merge(s).attr("fill",a=>GEN[a.data[0]].c).attr("d",a=>arc({innerRadius:r*.55,outerRadius:r,startAngle:a.startAngle,endAngle:a.endAngle}));s.exit().remove()});
   sel.exit().remove();
 }
+const pinClick=c=>{if(c.places.length===1||zoom>=4.5)pickCity(c.k);else{stopAll();flyTo(c.ll,Math.min(6,Math.max(zoom*2,2.4)))}};
+let connTo=[];
+function paintConn(){const s1=gConn.selectAll("path").data(nowCity?connTo:[],d=>d.k);
+  s1.enter().append("path").attr("class","conn").merge(s1).attr("stroke",d=>GEN[d.g].c).attr("d",d=>pathS({type:"LineString",coordinates:[d.a,d.b]}));s1.exit().remove();
+  const segs=[];if(mode==="viaje")for(let i=1;i<=qi&&i<queue.length;i++){const a=byId(queue[i-1]),b=byId(queue[i]);if(a&&b&&a.city!==b.city)segs.push({k:a.id+b.id,a:[CITIES[a.city][3],CITIES[a.city][2]],b:[CITIES[b.city][3],CITIES[b.city][2]]})}
+  const s2=gTrip.selectAll("path").data(segs,d=>d.k);s2.enter().append("path").attr("class","tripl").merge(s2).attr("d",d=>pathS({type:"LineString",coordinates:[d.a,d.b]}));s2.exit().remove()}
 const ro=new ResizeObserver(size);ro.observe($("globe"));
 const motion=()=>{moving=true;clearTimeout(settle);settle=setTimeout(()=>{moving=false;paint()},140)};
 const stopAll=()=>{auto=false;stopTour();stopYears()};
 svg.call(d3.drag().on("start",stopAll).on("drag",e=>{const r=proj.rotate(),k=70/proj.scale();proj.rotate([r[0]+e.dx*k,Math.max(-80,Math.min(80,r[1]-e.dy*k))]);motion();paint()}));
-svg.on("click",e=>{const ll=proj.invert(d3.pointer(e));if(!ll)return;const L=HI||LO;const f=L.f.find(f=>d3.geoContains(f,ll));const es=f&&EN2ES[f.properties.name];
+svg.on("click",e=>{const ll=proj.invert(d3.pointer(e));if(!ll)return;const L=HI||LO;const f=L.f.find(f=>d3.geoContains(f,ll));const es=f&&(NUM2ES[f.id]||EN2ES[f.properties.name]);
   if(es&&countries.includes(es)){stopAll();state.country=state.country===es?"":es;$("country").value=state.country;state.focus="";showList();render()}});
 const setZoom=z=>{zoom=Math.max(1,Math.min(6,z));proj.scale(base*zoom);motion();paint()};
 $("zin").onclick=()=>{auto=false;setZoom(zoom*1.5)};$("zout").onclick=()=>setZoom(zoom/1.5);
@@ -679,39 +725,66 @@ const PLAY=`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><
 const PAUSE=`<svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4h3v12H6zM11 4h3v12h-3z" fill="#fff"/></svg>`;
 const EQ=`<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
 const ytId=u=>{try{const x=new URL(u);if(/(^|\.)youtu\.be$/.test(x.hostname))return x.pathname.slice(1).split("/")[0]||null;if(/youtube\.com$/.test(x.hostname)){if(x.searchParams.get("v"))return x.searchParams.get("v");const m=x.pathname.match(/\/(embed|shorts|live)\/([\w-]{6,})/);if(m)return m[2]}}catch(e){}return null};
-const vid=d=>ytId(links[d.id]||"")||d.yt||ytId(d.url||"")||null;
-let ytP=null,ytReadyP=null,ytIsReady=false,pend=null,queue=[],qi=0,pState=-1,errT=0;
+const BAD=new Set(store.get("gm-bad",[]));
+const rawVid=d=>d.ch?"ch:"+d.ch:d.pl?"pl:"+d.pl:(ytId(links[d.id]||"")||d.yt||ytId(d.url||"")||null);
+const vid=d=>{const v=rawVid(d);return v&&!BAD.has(v)?v:null};
+const ytUrl=d=>{const v=rawVid(d)||"";return v.startsWith("ch:")?"https://www.youtube.com/channel/"+v.slice(3):v.startsWith("pl:")?"https://www.youtube.com/playlist?list="+v.slice(3):"https://www.youtube.com/watch?v="+v};
+const plOf=v=>v.startsWith("ch:")?"UU"+v.slice(5):v.startsWith("pl:")?v.slice(3):null;
+let ytP=null,ytReadyP=null,ytIsReady=false,pend=null,queue=[],qi=0,pState=-1,errT=0,mode="lista";
 const loadYT=()=>ytReadyP||(ytReadyP=new Promise(res=>{if(window.YT&&YT.Player)return res();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res()};const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";sc.onerror=()=>showErr("No se pudo cargar el reproductor de YouTube. Revisa tu conexión.");document.head.appendChild(sc)}));
 loadYT();
-const byId=id=>DATA.find(x=>x.id===id);
+const byId=id=>IDX.get(id);
 function drawPlayAll(shown){const n=shown.filter(vid).length,b=$("playAll");if(!b)return;
   $("paTitle").textContent=state.focus?`Escuchar ${CITIES[state.focus][0]}`:filtered()?"Escuchar esta selección":"Escuchar todo el mapa";
-  $("paSub").textContent=n?`${n} ${n===1?"canción":"canciones"}, una tras otra`:"No hay canciones para este cruce";b.disabled=!n}
-function playQueue(ids,start){queue=ids.filter(id=>{const d=byId(id);return d&&vid(d)});if(!queue.length)return;qi=Math.max(0,queue.indexOf(start));playAt(qi,true)}
+  $("paSub").textContent=n?`${fmtN(n)} ${n===1?"canción":"canciones"}, una tras otra`:"No hay canciones para este cruce";b.disabled=!n}
+function playQueue(ids,start){mode="lista";queue=ids.filter(id=>{const d=byId(id);return d&&vid(d)});if(!queue.length)return;qi=Math.max(0,queue.indexOf(start));playAt(qi,true)}
 function playAt(i,fly){clearTimeout(errT);qi=(i+queue.length)%queue.length;const d=byId(queue[qi]);if(!d)return;const v=vid(d);
-  const wasHidden=$("player").hidden;nowId=d.id;nowCity=d.city;$("player").hidden=false;if(wasHidden)size();$("playAll").hidden=true;document.body.classList.add("playing");$("pErr").hidden=true;
+  const wasHidden=$("player").hidden;nowId=d.id;nowCity=d.city;connTo=connsOf(d,10).map(x=>({k:x.id,g:x.gen,a:[CITIES[d.city][3],CITIES[d.city][2]],b:[CITIES[x.city][3],CITIES[x.city][2]]}));$("player").hidden=false;if(wasHidden)size();$("playAll").hidden=true;document.body.classList.add("playing");$("pErr").hidden=true;
   drawPlayer();markList();paintPins();
   const c=CITIES[d.city];if(fly!==false)flyTo([c[3],c[2]],Math.max(zoom,1.8));
-  const go=()=>{if(ytP&&ytIsReady){ytP.loadVideoById(v)}else if(ytP){pend=v}else{ytP=new YT.Player("ytplayer",{width:"100%",height:"100%",videoId:v,
-    playerVars:{autoplay:1,playsinline:1,rel:0},events:{onReady:e=>{ytIsReady=true;if(pend){e.target.loadVideoById(pend);pend=null}else e.target.playVideo()},onStateChange:onState,onError:onErr}})}};
+  const load=(p,x)=>{const l=plOf(x);if(l)p.loadPlaylist({list:l,listType:"playlist",index:0});else p.loadVideoById(x)};
+  const go=()=>{if(ytP&&ytIsReady){load(ytP,v)}else if(ytP){pend=v}else{const l=plOf(v);ytP=new YT.Player("ytplayer",{width:"100%",height:"100%",...(l?{}:{videoId:v}),
+    playerVars:{autoplay:1,playsinline:1,rel:0,...(l?{listType:"playlist",list:l}:{})},events:{onReady:e=>{ytIsReady=true;if(pend){load(e.target,pend);pend=null}else e.target.playVideo()},onStateChange:onState,onError:onErr}})}};
   if(window.YT&&YT.Player)go();else loadYT().then(go)}
-function onState(e){pState=e.data;if(e.data===0){if(queue.length>1)playAt(qi+1);return}drawToggle()}
-function onErr(){const d=byId(nowId);showErr(`Este video no se puede reproducir fuera de YouTube. <a href="https://www.youtube.com/watch?v=${d?vid(d):""}" target="_blank" rel="noopener">Ábrelo en YouTube</a>${queue.length>1?". Pasamos a la siguiente en 4 segundos.":"."}`);
-  if(queue.length>1)errT=setTimeout(()=>playAt(qi+1),4000)}
+const multi=()=>queue.length>1||mode==="viaje";
+function onState(e){pState=e.data;const d=byId(nowId);
+  if(e.data===0){if(multi())advance();return}
+  if(e.data===1&&d&&(d.ch||d.pl)&&multi()&&ytP.getPlaylistIndex&&ytP.getPlaylistIndex()>0){advance();return}
+  drawToggle()}
+function advance(){if(mode==="viaje"&&qi>=queue.length-1){const n=journeyNext();if(n)queue.push(n.id)}if(queue.length)playAt(qi+1)}
+function connsOf(d,lim){const out=[],seen=new Set([countryOf(d)]);
+  const take=pool=>{if(!pool||!pool.length)return;const st=Math.floor(Math.random()*pool.length);for(let i=0;i<pool.length&&out.length<lim;i++){const x=pool[(st+i)%pool.length],c=countryOf(x);if(!c||seen.has(c)||x.id===d.id||!vid(x))continue;seen.add(c);out.push(x)}};
+  if(d.sub&&d.sub!==GEN[d.gen].n)take(SUBIDX.get(d.sub));if(out.length<lim)take(SUBIDX.get("#"+d.gen));return out}
+function journeyNext(){const d=byId(queue[queue.length-1]);if(!d)return null;
+  const recent=new Set(queue.slice(-15).map(id=>{const x=byId(id);return x&&countryOf(x)}));
+  let c=connsOf(d,40).filter(x=>!recent.has(countryOf(x)));if(!c.length)c=connsOf(d,40);
+  if(!c.length)for(let i=0;i<80&&!c.length;i++){const x=DATA[Math.floor(Math.random()*DATA.length)];if(vid(x)&&countryOf(x)!==countryOf(d))c=[x]}
+  return c[0]||null}
+function startJourney(id){stopAll();const d=byId(id);if(!d||!vid(d))return;mode="viaje";queue=[id];qi=0;playAt(0,true)}
+function onErr(){const d=byId(nowId);showErr(`Este video no se puede reproducir fuera de YouTube. <a href="${d?ytUrl(d):"#"}" target="_blank" rel="noopener">Ábrelo en YouTube</a>${multi()?". Pasamos a la siguiente.":"."}`);
+  if(d){BAD.add(rawVid(d));store.set("gm-bad",[...BAD].slice(-3000))}
+  if(multi())errT=setTimeout(advance,1800)}
 function showErr(h){$("pErr").innerHTML=h;$("pErr").hidden=false}
 function drawToggle(){const on=pState===1||pState===3;$("pToggle").innerHTML=on?PAUSE:PLAY;$("pToggle").setAttribute("aria-label",on?"Pausar":"Reproducir");document.body.classList.toggle("pnow",pState===1)}
 function drawPlayer(){const d=byId(nowId);if(!d)return;const c=CITIES[d.city];
   $("pTitle").textContent=d.song||d.obra;
-  $("pSub").textContent=`${d.art}, ${c[0]} ${d.year}${d.song&&d.song!==d.obra?`. Del disco ${d.obra}`:""}`;
-  $("pPos").textContent=queue.length>1?`${qi+1} de ${queue.length}`:"";
-  $("pYt").href="https://www.youtube.com/watch?v="+vid(d);drawToggle()}
+  $("pSub").textContent=`${d.ch?"Canal oficial":d.art}, ${c[0]}${d.year?" "+d.year:""}${d.pl?". Disco completo":""}`;
+  $("pPos").textContent=mode==="viaje"?`Parada ${qi+1}`:queue.length>1?`${fmtN(qi+1)} de ${fmtN(queue.length)}`:"";
+  const prev=mode==="viaje"&&qi>0&&byId(queue[qi-1]);
+  if(prev){const via=prev.sub===d.sub&&d.sub!==GEN[d.gen].n?d.sub:GEN[d.gen].n;$("pConn").textContent=`Viaje: de ${countryOf(prev)} a ${countryOf(d)}, unidas por ${via}`;$("pConn").hidden=false}
+  else if(connTo.length){$("pConn").textContent=`${d.sub} también suena en ${connTo.slice(0,3).map(x=>countryOf(byId(x.k))).join(", ")}${connTo.length>3?" y más":""}. Las líneas del globo muestran esas conexiones.`;$("pConn").hidden=false}
+  else $("pConn").hidden=true;
+  $("pTrip").setAttribute("aria-pressed",mode==="viaje");
+  $("pYt").href=ytUrl(d);drawToggle()}
 function markList(){document.querySelectorAll("#list .trk").forEach(r=>{const on=r.dataset.id===nowId;r.classList.toggle("on",on);const b=r.querySelector(".ip");if(b)b.innerHTML=on?EQ:PLAY;
   const t=r.querySelector(".it");if(t){const tag=t.querySelector(".nowtag");if(on&&!tag)t.insertAdjacentHTML("beforeend",'<span class="nowtag">Sonando</span>');if(!on&&tag)tag.remove()}});
   const cp=$("cardPlay");if(cp&&state.open)cp.textContent=state.open===nowId?"Sonando ahora":"Escuchar aquí"}
 $("pToggle").onclick=()=>{if(!ytP||!ytIsReady)return;if(pState===1)ytP.pauseVideo();else ytP.playVideo()};
-$("pNext").onclick=()=>playAt(qi+1);
+$("pNext").onclick=advance;
+$("pTrip").onclick=()=>{if(mode==="viaje"){mode="lista";drawPlayer();paintPins();return}mode="viaje";queue=[nowId];qi=0;drawPlayer();paintPins()};
+$("tripBtn").onclick=()=>startJourney(nowId||lastShown[Math.floor(Math.random()*Math.min(lastShown.length,30))]);
 $("pPrev").onclick=()=>{if(ytP&&ytIsReady&&ytP.getCurrentTime&&ytP.getCurrentTime()>5){ytP.seekTo(0,true);return}playAt(qi-1)};
-$("pClose").onclick=()=>{clearTimeout(errT);if(ytP&&ytIsReady)ytP.stopVideo();$("player").hidden=true;$("playAll").hidden=false;document.body.classList.remove("playing","pnow");nowId="";nowCity="";size();markList();paintPins()};
+$("pClose").onclick=()=>{clearTimeout(errT);if(ytP&&ytIsReady)ytP.stopVideo();$("player").hidden=true;$("playAll").hidden=false;document.body.classList.remove("playing","pnow");nowId="";nowCity="";connTo=[];mode="lista";size();markList();paintPins()};
 $("playAll").onclick=()=>{stopAll();playQueue(lastShown,lastShown[0])};
 
 /* ficha */
@@ -719,32 +792,35 @@ const showList=()=>{$("card").hidden=true;$("list").hidden=false};
 const openCard=(id,fromTour)=>{
   const d=DATA.find(x=>x.id===id);if(!d)return;state.open=id;if(!fromTour)stopAll();
   const c=CITIES[d.city],g=GEN[d.gen],url=links[d.id]||d.url||"",q=encodeURIComponent(d.art+" "+d.obra),v=vid(d);
-  const rel=DATA.filter(x=>x.id!==d.id&&(x.sub===d.sub||(x.city===d.city&&x.gen===d.gen))).slice(0,4);
+  const rel=DATA.filter(x=>x.id!==d.id&&x.city===d.city).slice(0,4),conn=connsOf(d,6);
   $("card").style.setProperty("--c",g.c);
   $("card").innerHTML=`<button class="linkbtn" type="button" id="back">Volver a resultados</button>
   <div class="cardtop"><span class="av bigav" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2>${esc(d.obra)}</h2><p class="by" style="margin:2px 0 0">${esc(d.art)}</p></div></div>
   <p class="photo">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
   ${DESC[d.sub]?`<p style="margin:0 0 14px;font-size:14px;border-left:4px solid ${g.c};padding-left:10px"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>`:""}
   <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx?" (dato aproximado)":""}</dd><dt>Lugar</dt><dd>${esc(c[0])}, ${esc(c[1])}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc||"Sin escena asignada")}</dd>${filtered()?`<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>`:""}</dl>
-  ${v?`<p class="song">Suena <b>${esc(d.song||d.obra)}</b>${d.song&&d.song!==d.obra?`, del disco ${esc(d.obra)}`:""}.</p>`:""}
-  <div class="acts">${v?`<button class="btn" type="button" id="cardPlay">${d.id===nowId?"Sonando ahora":"Escuchar aquí"}</button><a class="btn ghost" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Ver en YouTube</a>`:`<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
+  ${v?`<p class="song">${d.ch?`Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.`:d.pl?`Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.`:`Suena <b>${esc(d.song||d.obra)}</b>${d.song&&d.song!==d.obra?`, del disco ${esc(d.obra)}`:""}.`}</p>`:""}
+  <div class="acts">${v?`<button class="btn" type="button" id="cardPlay">${d.id===nowId?"Sonando ahora":d.ch?"Escuchar su canal":d.pl?"Escuchar el disco completo":"Escuchar aquí"}</button><a class="btn ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn ghost" type="button" id="cardTrip">Viaje desde aquí</button>`:`<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
   <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
   <form class="inline" id="lform" style="margin-top:10px"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn ghost" type="submit">${url?"Cambiar enlace":"Aportar enlace"}</button></form></details>
   <p class="msg" id="lmsg" role="status"></p>
   <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" id="cardSounds">Escuchar y descargar este estilo</button></div>
-  ${rel.length?`<div class="rel"><p>Relacionadas por escena y lugar</p>${rel.map(x=>`<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c}">${x.year}</span><span><p class="it">${esc(x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>`:""}`;
+  ${rel.length?`<div class="rel"><p>Relacionadas por escena y lugar</p>${rel.map(x=>`<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c}">${x.year||"s/f"}</span><span><p class="it">${esc(x.song||x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>`:""}
+  ${conn.length?`<div class="rel"><p>Conexiones: ${esc(d.sub&&d.sub!==g.n?d.sub:g.n)} en otros países</p>${conn.map(x=>`<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c};font-size:15px">${esc(countryOf(x))}</span><span><p class="it">${esc(x.song||x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>`:""}
+  ${d.wd?`<p class="src">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>`:""}`;
   $("list").hidden=true;$("card").hidden=false;
   $("back").onclick=()=>{state.open="";stopTour();showList()};
   $("card").querySelectorAll(".rel .item").forEach(b=>b.onclick=()=>openCard(b.dataset.id));
   $("cardSounds").onclick=openSounds;
-  if($("cardPlay"))$("cardPlay").onclick=()=>playQueue(lastShown.includes(d.id)?lastShown:[d.id,...rel.map(x=>x.id)],d.id);
+  if($("cardTrip"))$("cardTrip").onclick=()=>startJourney(d.id);
+  if($("cardPlay"))$("cardPlay").onclick=()=>playQueue(d.ch||d.pl?[d.id]:lastShown.includes(d.id)?lastShown:[d.id,...rel.map(x=>x.id)],d.id);
   $("lform").onsubmit=e=>{e.preventDefault();let u;try{u=new URL($("lurl").value.trim())}catch(x){$("lmsg").textContent="Ese enlace no es válido. Copia la dirección completa, empezando por https://";return}
     if(!OK_HOSTS.test(u.hostname)){$("lmsg").textContent="Por ahora aceptamos enlaces de YouTube, Bandcamp, SoundCloud, Audius o Spotify.";return}
     links[d.id]=u.href;store.set("gm2-links",links);openCard(d.id);$("lmsg").textContent=ytId(u.href)?"Enlace guardado: desde ahora esta ficha suena con ese video. Un curador lo revisará.":"Enlace guardado. Solo los enlaces de YouTube suenan dentro de la app; los demás abren la fuente."};
   flyTo([c[3],c[2]],Math.max(zoom,1.8));
   $("card").scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"});
 };
-$("list").addEventListener("click",e=>{const p=e.target.closest(".ip");if(p){stopAll();playQueue(lastShown,p.dataset.id);return}const b=e.target.closest(".item");if(b)openCard(b.dataset.id)});
+$("list").addEventListener("click",e=>{if(e.target.closest("#moreRows")){listLim+=150;drawList();return}const p=e.target.closest(".ip");if(p){stopAll();playQueue(lastShown,p.dataset.id);return}const b=e.target.closest(".item");if(b)openCard(b.dataset.id)});
 
 /* living modes */
 let tourT=0,tourList=[],tourI=0,yearsT=0;
@@ -754,16 +830,16 @@ if($("startTour"))$("startTour").onclick=()=>{stopYears();auto=false;tourList=DA
 $("stopTour").onclick=stopTour;
 function stopYears(){clearInterval(yearsT);yearsT=0;$("playYears").setAttribute("aria-pressed","false");$("playYears").textContent="Recorrer décadas"}
 const setYears=(a,b)=>{state.y0=a;state.y1=b;$("y0").value=a;$("y1").value=b};
-$("playYears").onclick=()=>{if(yearsT){stopYears();return}stopTour();let y=1930;$("playYears").setAttribute("aria-pressed","true");$("playYears").textContent="Detener";
+$("playYears").onclick=()=>{if(yearsT){stopYears();return}stopTour();let y=1950;$("playYears").setAttribute("aria-pressed","true");$("playYears").textContent="Detener";
   const tick=()=>{if(y>2020){stopYears();setYears(Y0,Y1);showList();render();return}setYears(y,y+9);showList();render();y+=10};tick();yearsT=setInterval(tick,RM?2200:1400)};
 
 /* sounds universe */
 const sndCtx=()=>{const d=state.open&&DATA.find(x=>x.id===state.open);
   if(d)return{t:`${d.sub}, ${CITIES[d.city][0]}`,items:[{g:d.gen,s:d.sub,city:CITIES[d.city][0]}]};
-  if(state.subs.size)return{t:[...state.subs].join(", "),items:[...state.subs].map(s=>({g:GEN.findIndex(g=>g.s.includes(s)),s}))};
+  if(state.subs.size)return{t:[...state.subs].join(", "),items:[...state.subs].map(s=>({g:Math.max(0,GEN.findIndex(g=>g.s.includes(s))),s}))};
   if(state.gens.size)return{t:[...state.gens].map(g=>GEN[g].n).join(", "),items:[...state.gens].map(g=>({g}))};
   const top=d3.rollups(DATA.filter(match),v=>v.length,d=>d.sub).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  return{t:"las escenas con más fichas: "+top.map(t=>t[0]).join(", "),items:top.map(([s])=>({g:GEN.findIndex(g=>g.s.includes(s)),s}))}};
+  return{t:"las escenas con más fichas: "+top.map(t=>t[0]).join(", "),items:top.map(([s])=>({g:Math.max(0,GEN.findIndex(g=>g.s.includes(s))),s}))}};
 const fsq=q=>"https://freesound.org/search/?q="+encodeURIComponent(q);
 const deacc=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 let sMode="music",sGen=0,sSub="",sPool=[];
@@ -780,7 +856,7 @@ function drawSounds(){document.querySelectorAll("#sounds .mode").forEach(b=>b.se
     $("hint").textContent="Cada tarjeta abre Freesound en otra pestaña: tocas play para oír y descargas gratis. Cada sonido indica si puedes usarlo en temas que vendas.";}
   $("tiles").innerHTML=tiles.join("")||`<p>No hay fichas de este estilo todavía.</p>`}
 const openSounds=()=>{const d=state.open&&DATA.find(x=>x.id===state.open);
-  if(d){sGen=d.gen;sSub=d.sub}else if(state.subs.size){sSub=[...state.subs][0];sGen=GEN.findIndex(g=>g.s.includes(sSub))}else if(state.gens.size){sGen=[...state.gens][0];sSub=""}else{sSub=""}
+  if(d){sGen=d.gen;sSub=d.sub}else if(state.subs.size){sSub=[...state.subs][0];sGen=Math.max(0,GEN.findIndex(g=>g.s.includes(sSub)))}else if(state.gens.size){sGen=[...state.gens][0];sSub=""}else{sSub=""}
   $("sndLibs").innerHTML=LIBS.map(l=>`<div class="lib"><span class="badge">${esc(l.t)}</span><b>${esc(l.n)}</b><p>${esc(l.d)}</p><p class="meta">Licencia: ${esc(l.l)}</p><a href="${l.u}" target="_blank" rel="noopener">Abrir ${esc(l.n)}</a></div>`).join("");
   const want=store.get("gm-plan","");
   $("sndPlans").innerHTML=PLANS.map(p=>`<div class="plan ${p.hl?"hl":""}"><b>${esc(p.n)}</b><span class="price">${esc(p.p)} ${p.s?`<small>${esc(p.s)}</small>`:""}</span><ul>${p.f.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>${p.p==="Gratis"?"":`<button class="btn ${p.hl?"":"ghost"}" type="button" data-plan="${esc(p.n)}">${want===p.n?"Interés registrado":"Me interesa este plan"}</button>`}</div>`).join("");
@@ -797,7 +873,7 @@ document.querySelector(".filters").addEventListener("click",e=>{const b=e.target
   if(b.dataset.g!==undefined){const g=+b.dataset.g;if(state.gens.has(g)){state.gens.delete(g);GEN[g].s.forEach(s=>state.subs.delete(s))}else state.gens.add(g)}
   else{const s=b.dataset.s;state.subs.has(s)?state.subs.delete(s):state.subs.add(s)}
   showList();render()});
-$("pulse").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;stopAll();const s=b.dataset.ps,g=+b.dataset.pg;
+$("pulse").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;stopAll();const s=b.dataset.ps,g=+b.dataset.pg;if(!GEN[g].s.includes(s))GEN[g].s.push(s);
   if(state.subs.has(s))state.subs.delete(s);else{state.gens.add(g);state.subs.add(s)}showList();render()});
 const yrs=()=>{stopYears();let a=+$("y0").value,b=+$("y1").value;if(a>b){if(document.activeElement===$("y0"))$("y0").value=a=b;else $("y1").value=b=a}state.y0=a;state.y1=b;showList();render()};
 $("y0").oninput=yrs;$("y1").oninput=yrs;
@@ -813,7 +889,7 @@ $("sform").onsubmit=e=>{e.preventDefault();const u=$("sUrl").value.trim();let hr
   const n={id:"u"+Date.now(),art:$("sArt").value.trim(),obra:$("sObra").value.trim(),year:+$("sYear").value,city:$("sCity").value,gen:+$("sGen").value,sub:$("sSub").value,esc:"",url:href};
   if(!n.art||!n.obra||!n.year){$("smsg").textContent="Completa artista, obra y año.";return}
   extra.push(n);store.set("gm2-extra",extra);build();$("sform").reset();fillSubs();$("suggest").close();render();openCard(n.id)};
-$("sample").firstChild.textContent=`Biblioteca inicial: ${RAW.length} canciones de ${new Set(RAW.map(r=>r[3])).size} lugares. Todas suenan dentro de la app con el reproductor oficial de YouTube; la música se queda en YouTube y nosotros la ordenamos por lugar, época y estilo.`;
+const drawSample=()=>{$("sample").firstChild.textContent=`Toda la música suena dentro de la app con el reproductor oficial de YouTube: canciones, discos completos y canales oficiales de artistas. La música se queda en YouTube; GLOBOMUSIC la ordena por lugar, época y estilo y la conecta entre países.`};drawSample();
 const DESC={
 "Folclor y canción":"Músicas de raíz tradicional y canción de autor, ligadas a un territorio y a sus instrumentos.",
 "Nueva canción":"Movimiento de los años 60 y 70 que unió el folclor latinoamericano con letras sociales y políticas.",
@@ -880,11 +956,12 @@ const DESC={
 /* friendly search */
 const norm=s=>deacc(String(s).toLowerCase()).replace(/[^a-z0-9ñ ]+/g," ").replace(/\s+/g," ").trim();
 const ini=n=>{const w=n.replace(/^(los|las|el|la|the)\s+/i,"").split(/\s+/);return((w[0]||"")[0]+((w[1]||"")[0]||"")).toUpperCase()};
-const ADJ={chilen:"Chile",argentin:"Argentina",urugua:"Uruguay",peruan:"Perú",bolivian:"Bolivia",brasilen:"Brasil",mexican:"México",cuban:"Cuba",colombian:"Colombia",jamaic:"Jamaica",japones:"Japón",aleman:"Alemania",frances:"Francia",estadounidense:"Estados Unidos",ingles:"Reino Unido",nigerian:"Nigeria",sudafric:"Sudáfrica"};
-const FAMSYN=[[0,["folclor","folclore","folklore","folk","cantautor"]],[1,["rock","punk"]],[2,["pop"]],[3,["hip hop","hiphop","rap"]],[4,["funk","soul","afrobeat"]],[5,["electronica","electro","techno","house","synth"]],[6,["cumbia","tropical","vallenato"]],[7,["tango"]],[8,["bolero","son","salsa","timba","balada"]],[9,["samba","bossa","mpb","tropicalia"]],[10,["reggae","ska"]]];
+const ADJ={espanol:"España",italian:"Italia",corean:"Corea del Sur",canadiense:"Canadá",australian:"Australia",rus:"Rusia",suec:"Suecia",venezolan:"Venezuela",ecuatorian:"Ecuador",portugues:"Portugal",irlandes:"Irlanda",grieg:"Grecia",turc:"Turquía",britanic:"Reino Unido",chilen:"Chile",argentin:"Argentina",urugua:"Uruguay",peruan:"Perú",bolivian:"Bolivia",brasilen:"Brasil",mexican:"México",cuban:"Cuba",colombian:"Colombia",jamaic:"Jamaica",japones:"Japón",aleman:"Alemania",frances:"Francia",estadounidense:"Estados Unidos",ingles:"Reino Unido",nigerian:"Nigeria",sudafric:"Sudáfrica"};
+const FAMSYN=[[0,["folclor","folclore","folklore","folk","cantautor"]],[1,["rock","punk"]],[2,["pop"]],[3,["hip hop","hiphop","rap","reggaeton","regueton","trap","urbano"]],[4,["funk","soul","afrobeat"]],[5,["electronica","electro","techno","house","synth"]],[6,["cumbia","tropical","vallenato"]],[7,["tango"]],[8,["bolero","son","salsa","timba","balada"]],[9,["samba","bossa","mpb","tropicalia"]],[10,["reggae","ska"]],[11,["jazz","blues","swing"]],[12,["clasica","opera","sinfonica"]],[13,["country","bluegrass"]]];
 const has=(t,w)=>(" "+t+" ").includes(" "+w+" ");
-const subsByLen=GEN.flatMap((g,i)=>g.s.map(s=>[s,i])).sort((a,b)=>b[0].length-a[0].length);
-const cityByLen=Object.entries(CITIES).sort((a,b)=>b[1][0].length-a[1][0].length);
+const nn=d=>d._n||(d._n=norm(d.art+" "+d.obra));
+let subsByLen=GEN.flatMap((g,i)=>g.s.map(s=>[s,i])).sort((a,b)=>b[0].length-a[0].length);
+let cityByLen=Object.entries(CITIES).sort((a,b)=>b[1][0].length-a[1][0].length);
 function parseQ(raw){let t=norm(raw);const out={subs:[],gens:[],city:"",country:"",y0:0,y1:0};
   let m=t.match(/\b(19[0-9]{2}|20[0-2][0-9])s?\b/);
   if(m){const y=+m[1],d=y-y%10;out.y0=d;out.y1=d+9;t=t.replace(m[0]," ")}
@@ -894,7 +971,7 @@ function parseQ(raw){let t=norm(raw);const out={subs:[],gens:[],city:"",country:
   if(!out.city){for(const c of countries){const n=norm(c);if(has(t,n)){out.country=c;t=(" "+t+" ").replace(" "+n+" "," ").trim();break}}}
   if(!out.city&&!out.country){for(const w of t.split(" ")){const hit=Object.entries(ADJ).find(([a])=>w.startsWith(a));if(hit){out.country=hit[1];break}}}
   if(!out.subs.length){for(const [i,ws] of FAMSYN){if(ws.some(w=>has(t,w)))out.gens.push(i)}}
-  if(!out.subs.length&&!out.gens.length&&!out.city&&!out.country&&!out.y0){const a=DATA.find(d=>norm(d.art).includes(t)||norm(d.obra).includes(t));if(a&&t.length>2)out.art=a.id}
+  if(!out.subs.length&&!out.gens.length&&!out.city&&!out.country&&!out.y0){const a=DATA.find(d=>nn(d).includes(t));if(a&&t.length>2)out.art=a.id}
   return out}
 function applyQ(raw){const p=parseQ(raw);
   if(p.art){$("learn").hidden=true;openCard(p.art);return}
@@ -912,14 +989,14 @@ function applyQ(raw){const p=parseQ(raw);
   if(p.city){const c=CITIES[p.city];flyTo([c[3],c[2]],Math.max(zoom,2.2))}
   $("learn").scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"})}
 let sugItems=[],sugI=-1;
-const TIPS=["rock de Concepción","cumbia años 70","bossa nova","Violeta Parra","hip hop chileno","música de Lima","tango","años 80 Argentina"];
+const TIPS=["rock de Concepción","cumbia años 70","bossa nova","Violeta Parra","hip hop chileno","k-pop","jazz","reggaetón","música de Lagos","años 80 Argentina"];
 function showSug(){const raw=$("q").value,t=norm(raw);sugItems=[];let h="";
   if(!t){h=`<h5>Prueba buscar</h5><div class="tips">${TIPS.map(x=>`<button type="button" data-tip="${esc(x)}">${esc(x)}</button>`).join("")}</div><h5>Cómo funciona</h5><p style="margin:0 16px 8px;font-size:13.5px;color:var(--muted)">Combina artista, estilo, lugar y época en una sola frase. Te contamos qué entendimos y qué es cada estilo.</p>`}
-  else{const arts=DATA.filter(d=>norm(d.art).includes(t)||norm(d.obra).includes(t)).slice(0,5);
+  else{const arts=[];for(const d of DATA){if(nn(d).includes(t)){arts.push(d);if(arts.length>=6)break}}
     const sty=subsByLen.filter(([s])=>norm(s).includes(t)).slice(0,3).map(([s,i])=>({s,i})).concat(GEN.map((g,i)=>({s:g.n,i})).filter(x=>norm(x.s).includes(t)).slice(0,2));
     const pls=Object.entries(CITIES).filter(([k,c])=>norm(c[0]).includes(t)||norm(c[1]).includes(t)).slice(0,3);
     sugItems.push({k:"q"});h+=`<button class="opt" role="option" type="button" data-i="0"><span class="dot" style="--c:var(--hot)"></span><span><span class="t">Buscar «${esc(raw)}»</span><span class="d">Combina todo lo que escribiste</span></span></button>`;
-    if(arts.length){h+=`<h5>Artistas y obras</h5>`;arts.forEach(d=>{sugItems.push({k:"a",id:d.id});const g=GEN[d.gen];h+=`<button class="opt" role="option" type="button" data-i="${sugItems.length-1}"><span class="av" style="--c:${g.c}">${esc(ini(d.art))}</span><span><span class="t">${esc(d.art)}</span><span class="d">${esc(d.obra)}, ${d.year}. Estilo: ${esc(d.sub)}, ${esc(CITIES[d.city][0])}</span></span></button>`})}
+    if(arts.length){h+=`<h5>Artistas y obras</h5>`;arts.forEach(d=>{sugItems.push({k:"a",id:d.id});const g=GEN[d.gen];h+=`<button class="opt" role="option" type="button" data-i="${sugItems.length-1}"><span class="av" style="--c:${g.c}">${esc(ini(d.art))}</span><span><span class="t">${esc(d.art)}</span><span class="d">${esc(d.song||d.obra)}${d.year?", "+d.year:""}. Estilo: ${esc(d.sub)}, ${esc(CITIES[d.city][0])}</span></span></button>`})}
     if(sty.length){h+=`<h5>Estilos</h5>`;sty.forEach(x=>{sugItems.push({k:"s",v:x.s});h+=`<button class="opt" role="option" type="button" data-i="${sugItems.length-1}"><span class="dot" style="--c:${GEN[x.i].c}"></span><span><span class="t">${esc(x.s)}</span><span class="d">${esc(DESC[x.s]||"")}</span></span></button>`})}
     if(pls.length){h+=`<h5>Lugares</h5>`;pls.forEach(([k,c])=>{const n=DATA.filter(d=>d.city===k).length;sugItems.push({k:"c",v:k});h+=`<button class="opt" role="option" type="button" data-i="${sugItems.length-1}"><span class="dot" style="--c:#14207c"></span><span><span class="t">${esc(c[0])}</span><span class="d">${esc(c[1])}, ${n} ${n===1?"ficha":"fichas"}</span></span></button>`})}}
   $("sug").innerHTML=h;$("sug").hidden=false;$("q").setAttribute("aria-expanded","true");sugI=-1}
@@ -967,8 +1044,30 @@ $("memCsv").onclick=async()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`
   try{await navigator.clipboard.writeText(csv);$("csvMsg").textContent="Copiado. Pégalo en una planilla."}catch(x){$("csvMsg").textContent="Este navegador no permitió copiar."}};
 $("openMember").onclick=()=>$("member").showModal();
 
+/* biblioteca mundial: se arma en cada publicación desde Wikidata (scripts/build-data.mjs) */
+let SUBIDX=new Map();
+function refreshIndexes(){SUBIDX=new Map();for(const d of DATA){for(const k of [d.sub,"#"+d.gen]){if(!SUBIDX.has(k))SUBIDX.set(k,[]);SUBIDX.get(k).push(d)}}
+  subsByLen=GEN.flatMap((g,i)=>g.s.map(s=>[s,i])).sort((a,b)=>b[0].length-a[0].length);
+  cityByLen=Object.entries(CITIES).filter(([k,c])=>c[0]!==c[1]).sort((a,b)=>(b[0][0]!=="p")-(a[0][0]!=="p")||b[1][0].length-a[1][0].length)}
+function mergeWorld(w){
+  (w.countries||[]).forEach(([n,a3,num])=>{if(num)NUM2ES[num]=n;if(a3&&!ACT_A3[n])ACT_A3[n]=a3});
+  (w.places||[]).forEach((p,i)=>{CITIES["p"+i]=[p[0],p[1]>=0?w.countries[p[1]][0]:"",p[2],p[3]]});
+  const have=new Set(DATA.map(d=>d.yt).filter(Boolean)),subOf=(i,f)=>i>=0?w.subs[i]:GEN[f].n,out=[];
+  for(const x of w.songs||[]){if(have.has(x[0]))continue;out.push({id:x[7],art:w.artists[x[2]],obra:x[1],song:x[1],year:x[3],city:"p"+x[4],gen:x[5],sub:subOf(x[6],x[5]),esc:"",yt:x[0],wd:x[7]})}
+  for(const x of w.albums||[])out.push({id:"a"+x[7],art:w.artists[x[2]],obra:x[1],song:x[1],year:x[3],city:"p"+x[4],gen:x[5],sub:subOf(x[6],x[5]),esc:"",pl:x[0],wd:x[7]});
+  for(const x of w.chans||[]){const a=w.artists[x[1]];out.push({id:"c"+x[5],art:a,obra:a,song:a,year:0,city:"p"+x[2],gen:x[3],sub:subOf(x[4],x[3]),esc:"",ch:x[0],wd:x[5]})}
+  WORLD=out;build();
+  const cnt=new Map();for(const d of WORLD){if(d.sub===GEN[d.gen].n)continue;const k=d.gen+"\u0001"+d.sub;cnt.set(k,(cnt.get(k)||0)+1)}
+  const top=[...cnt].sort((a,b)=>b[1]-a[1]);
+  GEN.forEach((g,i)=>{const mine=top.filter(([k])=>+k.split("\u0001")[0]===i).slice(0,14).map(([k])=>k.split("\u0001")[1]);g.s=[...new Set([...g.s,...mine])]});
+  refreshIndexes();fillCountries();drawStats(w);render()}
+refreshIndexes();
 sunTick();
 render();
+fetch("data/world.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(w=>{mergeWorld(w);
+  const nS=(w.songs||[]).length,nA=(w.albums||[]).length,nC=(w.chans||[]).length;
+  $("loadTxt").textContent=`Biblioteca mundial: ${fmtN(nS+nA+nC)} temas de ${countries.length} países`;setTimeout(()=>$("loadPill").hidden=true,9000)})
+ .catch(()=>{$("loadTxt").textContent="Por ahora suenan las 75 canciones curadas: la biblioteca mundial no respondió.";setTimeout(()=>$("loadPill").hidden=true,9000)});
 }
 </script>
 </body>
