@@ -64,8 +64,43 @@ await pool(parts, 3, async ([t, d]) => {
 for (const [id, x] of songs) if (isLabelId(x.t, id)) songs.delete(id);
 console.log("obras con título:", songs.size);
 
+// 1b. discos completos con lista oficial de YouTube
+const albums = new Map();
+await pool([..."0123456789"], 3, async (d) => {
+  const rows = await sparql(`SELECT ?s ?sL ?pl ?a ?d ?g ?gL WHERE {
+    ?s wdt:P31 wd:Q482994; wdt:P4300 ?pl . FILTER(STRENDS(STR(?s), "${d}"))
+    OPTIONAL { ?s wdt:P175 ?a } OPTIONAL { ?s wdt:P577 ?d }
+    OPTIONAL { ?s wdt:P136 ?g . ?g rdfs:label ?gL . FILTER(LANG(?gL) = "es" || LANG(?gL) = "en") }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANG_T}". ?s rdfs:label ?sL. } }`);
+  for (const b of rows) {
+    const id = qid(val(b, "s")), pl = val(b, "pl");
+    if (!/^(PL|OLAK5uy_)[\w-]{10,}$/.test(pl || "")) continue;
+    let x = albums.get(id);
+    if (!x) albums.set(id, (x = { id, pl, t: val(b, "sL"), a: [], y: null, g: new Map() }));
+    const a = qid(val(b, "a")); if (a && !x.a.includes(a)) x.a.push(a);
+    const dd = val(b, "d"); const y = dd ? parseInt(dd.replace(/^\+/, "").slice(0, 4)) : null;
+    if (y && y > 1800 && y <= 2030 && (!x.y || y < x.y)) x.y = y;
+    const g = qid(val(b, "g")), gl = val(b, "gL");
+    if (g && gl) { const prev = x.g.get(g); if (!prev || b.gL["xml:lang"] === "es") x.g.set(g, gl); }
+  }
+});
+for (const [id, x] of albums) if (isLabelId(x.t, id)) albums.delete(id);
+console.log("discos con lista de YouTube:", albums.size);
+
+// 1c. canales oficiales de artistas y bandas
+const chans = new Map();
+const GROUPS = "wd:Q215380 wd:Q5741069 wd:Q2088357 wd:Q9212979";
+const OCC = "wd:Q177220 wd:Q639669 wd:Q488205 wd:Q2252262 wd:Q36834 wd:Q855091 wd:Q130857 wd:Q753110 wd:Q1415090";
+const chParts = [["t", GROUPS, "wdt:P31"], ["o", OCC, "wdt:P106"]].flatMap(([k, vals, prop]) => [..."0123456789"].map((d) => [vals, prop, d]));
+await pool(chParts, 3, async ([vals, prop, d]) => {
+  const rows = await sparql(`SELECT DISTINCT ?a ?ch WHERE { VALUES ?v { ${vals} } ?a ${prop} ?v; wdt:P2397 ?ch . FILTER(STRENDS(STR(?a), "${d}")) }`);
+  for (const b of rows) { const a = qid(val(b, "a")), ch = val(b, "ch"); if (a && /^UC[\w-]{22}$/.test(ch || "") && !chans.has(a)) chans.set(a, ch); }
+});
+console.log("canales oficiales:", chans.size);
+
 // 2. artistas: lugar, país y género
-const artistIds = [...new Set([...songs.values()].map((x) => x.a[0]).filter(Boolean))];
+const artistIds = [...new Set([...[...songs.values()].map((x) => x.a[0]), ...[...albums.values()].map((x) => x.a[0]), ...chans.keys()].filter(Boolean))];
+console.log("artistas a ubicar:", artistIds.length);
 const artists = new Map();
 const batches = []; for (let i = 0; i < artistIds.length; i += 300) batches.push(artistIds.slice(i, i + 300));
 await pool(batches, 3, async (ids, i) => {
@@ -86,7 +121,7 @@ await pool(batches, 3, async (ids, i) => {
     const g = qid(val(b, "g")), gl = val(b, "gL");
     if (g && gl) { const prev = x.g.get(g); if (!prev || b.gL["xml:lang"] === "es") x.g.set(g, gl); }
   }
-  if (i % 10 === 0) console.log(`artistas lote ${i + 1}/${batches.length}`);
+  if (i % 25 === 0) console.log(`artistas lote ${i + 1}/${batches.length}`);
 });
 
 // 3. nombres de lugares
@@ -135,28 +170,47 @@ const aIdx = (n) => { if (!artistIdx.has(n)) { artistIdx.set(n, artistsOut.lengt
 const sIdx = (n) => { if (!subIdx.has(n)) { subIdx.set(n, subs.length); subs.push(n); } return subIdx.get(n); };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const out = []; const seenYt = new Set(); let noPlace = 0, exact = 0;
-for (const x of songs.values()) {
-  if (seenYt.has(x.yt)) continue;
-  const aid = x.a[0], ar = aid && artists.get(aid);
-  const artName = ar && !isLabelId(ar.n, aid) ? ar.n : null;
-  if (!artName) continue;
+function placeOf(ar, x) {
   let p = -1;
   if (ar.pl && ar.plc && placeName.get(ar.pl) && !isLabelId(placeName.get(ar.pl), ar.pl)) { p = pIdx(ar.pl, placeName.get(ar.pl), cIdx(ar.plco), ar.plc); exact++; }
   else {
-    const co = (x.o && countryInfo.has(x.o) && x.o) || (ar.co && countryInfo.has(ar.co) && ar.co);
+    const co = (ar.co && countryInfo.has(ar.co) && ar.co) || (x.o && countryInfo.has(x.o) && x.o);
     if (co && countryInfo.get(co).c) p = pIdx("c" + co, countryInfo.get(co).n, cIdx(co), countryInfo.get(co).c);
   }
-  if (p < 0) { noPlace++; continue; }
-  const gl = [...x.g.values(), ...(ar ? ar.g.values() : [])];
+  return p;
+}
+function styleOf(ar, x) {
+  const gl = [...(x ? x.g.values() : []), ...(ar ? ar.g.values() : [])];
   let fam = 14, sub = gl[0] || "";
   for (const l of gl) { const f = famOf(l); if (f !== 14) { fam = f; sub = l; break; } }
+  return [fam, sub ? sIdx(cap(sub)) : -1];
+}
+const artOk = (aid) => { const ar = aid && artists.get(aid); return ar && !isLabelId(ar.n, aid) ? ar : null; };
+for (const x of songs.values()) {
+  if (seenYt.has(x.yt)) continue;
+  const ar = artOk(x.a[0]); if (!ar) continue;
+  const p = placeOf(ar, x); if (p < 0) { noPlace++; continue; }
   seenYt.add(x.yt);
-  out.push([x.yt, x.t, aIdx(artName), x.y || 0, p, fam, sub ? sIdx(cap(sub)) : -1, x.id]);
+  out.push([x.yt, x.t, aIdx(ar.n), x.y || 0, p, ...styleOf(ar, x), x.id]);
+}
+const albOut = [];
+for (const x of albums.values()) {
+  const ar = artOk(x.a[0]); if (!ar) continue;
+  const p = placeOf(ar, { o: null }); if (p < 0) continue;
+  albOut.push([x.pl, x.t, aIdx(ar.n), x.y || 0, p, ...styleOf(ar, x), x.id]);
+}
+const chOut = [];
+for (const [aid, ch] of chans) {
+  const ar = artOk(aid); if (!ar) continue;
+  const p = placeOf(ar, { o: null }); if (p < 0) continue;
+  chOut.push([ch, aIdx(ar.n), p, ...styleOf(ar, null), aid]);
 }
 out.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
+albOut.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
+chOut.sort((a, b) => a[2] - b[2]);
 mkdirSync("data", { recursive: true });
-const json = JSON.stringify({ v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, songs: out });
+const json = JSON.stringify({ v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, songs: out, albums: albOut, chans: chOut });
 writeFileSync("data/world.json", json);
 const famCount = FAM.map((f, i) => f + " " + out.filter((s) => s[5] === i).length).join(", ");
-console.log(`LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${out.length} canciones, ${places.length} lugares, ${countries.length} países, ${artistsOut.length} artistas, ${(json.length / 1e6).toFixed(1)} MB. Lugar exacto: ${exact}. Sin lugar: ${noPlace}.`);
+console.log(`LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${out.length} canciones, ${albOut.length} discos, ${chOut.length} canales, ${places.length} lugares, ${countries.length} países, ${artistsOut.length} artistas, ${(json.length / 1e6).toFixed(1)} MB. Lugar exacto: ${exact}. Sin lugar: ${noPlace}.`);
 console.log(famCount);
