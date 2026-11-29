@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Política de privacidad, GLOBOMUSIC</title>
+<title>Política de privacidad, GLOBMUSIC</title>
 <link rel="stylesheet" href="/vendor/fonts.css">
 <link rel="stylesheet" href="/legal.css">
 </head>
 <body>
 <header>
-  <a class="mark" href="/">GLOBOMUSIC</a>
+  <a class="mark" href="/">GLOBMUSIC</a>
   <nav aria-label="Documentos legales"><a href="/">Volver al globo</a><a href="terminos.html">Términos de uso</a><a href="privacidad.html" aria-current="page">Privacidad</a><a href="reclamos.html">Reclamos de contenido</a></nav>
 </header>
 <main>
 <h1>Política de privacidad</h1>
-<p class="upd">Vigente desde el 29 de noviembre de 2026.</p>
+<p class="upd">Vigente desde el 29 de noviembre de 2026. Versión beta.</p>
 
-<p class="lead">Puedes usar GLOBOMUSIC sin crear cuenta y sin darnos datos personales. Aquí explicamos qué datos se usan cuando navegas, cuando escuchas música y cuando te haces miembro.</p>
+<p class="lead">Puedes usar GLOBMUSIC sin crear cuenta y sin darnos datos personales. Aquí explicamos qué datos se usan cuando navegas, cuando escuchas música y cuando te haces miembro.</p>
 
 <h2>Responsable</h2>
-<p>Sebastián Balcázar Bustamante, a cargo de GLOBOMUSIC, Santiago, Chile. Para cualquier consulta sobre tus datos escribe a <a href="mailto:sbalcazar45@gmail.com">sbalcazar45@gmail.com</a>.</p>
+<p>Sebastián Balcázar Bustamante, a cargo de GLOBMUSIC, Santiago, Chile. Para cualquier consulta sobre tus datos escribe a <a href="mailto:sbalcazar45@gmail.com">sbalcazar45@gmail.com</a>.</p>
 
 <h2>Qué datos usamos</h2>
 <table>
@@ -29,14 +29,14 @@
 <tr><td>Al visitar el sitio</td><td>Datos técnicos de la conexión, como dirección IP, navegador y página pedida.</td><td>En los registros de Vercel, la empresa que aloja el sitio, por seguridad y para que funcione.</td></tr>
 <tr><td>Al tocar play</td><td>Se carga el reproductor de YouTube. Google puede recibir tu dirección IP y datos de reproducción, y usar cookies.</td><td>En Google, bajo su propia <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">política de privacidad</a>.</td></tr>
 <tr><td>Al hacerte miembro</td><td>Nombre, correo, país y cómo te sumas (oyente, artista, sello u otro).</td><td>Mientras la base de miembros no esté activa, solo en tu navegador. Cuando se active, en nuestra base de datos, y te lo avisaremos aquí.</td></tr>
-<tr><td>Al pagar</td><td>Los datos de pago los recibe y procesa PayPal. Nosotros solo vemos el nombre, el correo y el estado de la suscripción.</td><td>En PayPal, bajo su propia política de privacidad.</td></tr>
+<tr><td>Al pagar, cuando termine la beta</td><td>Durante la beta no hay pagos. Cuando se activen, los datos de pago los recibe y procesa PayPal. Nosotros solo vemos el nombre, el correo y el estado de la suscripción.</td><td>En PayPal, bajo su propia política de privacidad.</td></tr>
 <tr><td>Al enviar un reclamo</td><td>Nombre, correo y lo que escribas en el reclamo.</td><td>En nuestro correo, el tiempo necesario para resolverlo.</td></tr>
 </tbody>
 </table>
 <p>No vendemos tus datos, no hacemos perfiles publicitarios y no usamos cookies propias de publicidad ni de analítica.</p>
 
 <h2>YouTube y Google</h2>
-<p>GLOBOMUSIC usa los Servicios de API de YouTube para reproducir videos. Usamos el modo de privacidad mejorada de YouTube (youtube-nocookie.com), que evita cookies de seguimiento hasta que reproduces un video. GLOBOMUSIC no accede a tu cuenta de Google ni a tus datos de YouTube.</p>
+<p>GLOBMUSIC usa los Servicios de API de YouTube para reproducir videos. Usamos el modo de privacidad mejorada de YouTube (youtube-nocookie.com), que evita cookies de seguimiento hasta que reproduces un video. GLOBMUSIC no accede a tu cuenta de Google ni a tus datos de YouTube.</p>
 <p>Al reproducir, aplican los <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos de servicio de YouTube</a> y la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad de Google</a>.</p>
 
 <h2>Para qué usamos los datos y con qué base</h2>
@@ -68,16 +68,16 @@
 <p>Si cambiamos esta política, publicamos la nueva versión aquí con su fecha. Si el cambio afecta a los miembros, les avisamos por correo.</p>
 
 <div class="box">
-<p><b>Borrar los datos de GLOBOMUSIC de este navegador</b></p>
+<p><b>Borrar los datos de GLOBMUSIC de este navegador</b></p>
 <p>Borra preferencias, videos ocultos, sugerencias y datos de membresía guardados en este dispositivo.</p>
 <p><button type="button" id="wipe">Borrar mis datos de este navegador</button></p>
 <p class="msg" id="wipeMsg" role="status"></p>
 </div>
 </main>
-<footer>GLOBOMUSIC. Contacto: <a href="mailto:sbalcazar45@gmail.com">sbalcazar45@gmail.com</a>.</footer>
+<footer>GLOBMUSIC. Contacto: <a href="mailto:sbalcazar45@gmail.com">sbalcazar45@gmail.com</a>.</footer>
 <script>
 document.getElementById("wipe").onclick=()=>{let n=0;try{for(const k of Object.keys(localStorage))if(/^gm/.test(k)){localStorage.removeItem(k);n++}}catch(e){}
-  document.getElementById("wipeMsg").textContent=n?`Listo: borramos ${n} ${n===1?"dato guardado":"datos guardados"} en este navegador.`:"No había datos de GLOBOMUSIC guardados en este navegador."};
+  document.getElementById("wipeMsg").textContent=n?`Listo: borramos ${n} ${n===1?"dato guardado":"datos guardados"} en este navegador.`:"No había datos de GLOBMUSIC guardados en este navegador."};
 </script>
 </body>
 </html>

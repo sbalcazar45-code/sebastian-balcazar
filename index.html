@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GLOBOMUSIC, la música del mundo en un globo</title>
+<title>GLOBMUSIC (beta), la música del mundo en un globo</title>
 <link rel="stylesheet" href="/vendor/fonts.css">
 <style>
 /* VOICE: a working instrument for diggers, confident and plain, Chilean Spanish.
@@ -21,7 +21,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 header{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px max(3vw,16px);background:var(--sea2);color:#fff;min-height:72px}
-.mark{font-size:26px;font-weight:800;font-variation-settings:"wdth" 125;margin:0;line-height:1}
+.mark{font-size:26px;font-weight:800;font-variation-settings:"wdth" 125;margin:0;line-height:1;display:flex;align-items:center;gap:8px}
+.beta{font-size:12px;font-weight:700;font-variation-settings:"wdth" 100;letter-spacing:.02em;background:#ffd23f;color:#0b1352;border-radius:6px;padding:3px 7px;line-height:1}
+.betanote{background:#fff6d6;color:#4a3b00;border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
 .tag{color:#c9d2ff;font-size:14px;margin:0;flex:1 1 260px}
 .tag b{color:#fff;font-variant-numeric:tabular-nums}
 .hbtn{background:transparent;border:1.5px solid #9fb0ff;color:#fff;border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
@@ -243,14 +245,14 @@ dialog ol,dialog p{font-size:15px}
 </head>
 <body>
 <header>
-  <p class="mark">GLOBOMUSIC</p>
+  <p class="mark">GLOBMUSIC <span class="beta" title="Versión de prueba">Beta</span></p>
   <div class="search" role="search">
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#14207c" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="#14207c" stroke-width="2.4" stroke-linecap="round"/></svg>
     <input id="q" type="search" autocomplete="off" placeholder="Busca artista, estilo, lugar o época: rock de Concepción años 90" aria-label="Buscar música" role="combobox" aria-expanded="false" aria-controls="sug">
     <div class="sug" id="sug" role="listbox" hidden></div>
   </div>
   <button class="hbtn dl" id="openSounds" type="button">Sonidos para crear</button>
-  <button class="hbtn mem" id="openMember" type="button">Membresía US$5</button>
+  <button class="hbtn mem" id="openMember" type="button">Membresía</button>
 </header>
 <main>
   <section class="globe" id="globe" aria-label="Globo de canciones. Arrastra para girar y toca un lugar.">
@@ -310,7 +312,7 @@ dialog ol,dialog p{font-size:15px}
     <p class="tag" id="stats" style="padding:12px 20px 0;color:var(--muted);font-size:13px;margin:0"></p>
     <p class="sample" id="sample">Datos de ejemplo: fichas reales para probar el filtro.</p>
     <nav class="legalnav" aria-label="Información legal"><a href="terminos.html">Términos de uso</a><a href="privacidad.html">Privacidad</a><a href="reclamos.html">Reclamos de contenido</a><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos de YouTube</a><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacidad de Google</a></nav>
-    <p class="legalnote">GLOBOMUSIC usa los Servicios de API de YouTube. Al reproducir un video aceptas los Términos de servicio de YouTube. Los derechos de cada canción pertenecen a sus autores, intérpretes y sellos.</p>
+    <p class="legalnote">Versión beta, gratuita y en prueba: puede tener errores y cambiar sin aviso. GLOBMUSIC usa los Servicios de API de YouTube. Al reproducir un video aceptas los Términos de servicio de YouTube. Los derechos de cada canción pertenecen a sus autores, intérpretes y sellos.</p>
   </aside>
 </main>
 
@@ -328,19 +330,20 @@ dialog ol,dialog p{font-size:15px}
     <div class="tiles" id="tiles"></div>
     <p class="hint" id="hint"></p>
     <details class="more"><summary>Más bibliotecas de sonidos</summary><div class="cards" id="sndLibs" style="margin-top:12px"></div></details>
-    <p class="note">GLOBOMUSIC no vende, no aloja y no licencia sonidos de terceros: cada descarga ocurre en la biblioteca de origen, bajo su propia licencia. Antes de usar un sonido en un tema que vayas a publicar o vender, revisa su licencia.</p>
+    <p class="note">GLOBMUSIC no vende, no aloja y no licencia sonidos de terceros: cada descarga ocurre en la biblioteca de origen, bajo su propia licencia. Antes de usar un sonido en un tema que vayas a publicar o vender, revisa su licencia.</p>
   </div>
 </dialog>
 
 
 <dialog id="member" class="wide" aria-labelledby="memTitle">
-  <div class="sh"><div><h3 id="memTitle">Comunidad GLOBOMUSIC</h3><p>Hazte miembro y entra a la red de oyentes, artistas y productores del mapa.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>
+  <div class="sh"><div><h3 id="memTitle">Comunidad GLOBMUSIC</h3><p>Hazte miembro y entra a la red de oyentes, artistas y productores del mapa.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>
   <div class="sb">
+    <p class="betanote"><b>GLOBMUSIC está en beta.</b> Es una versión de prueba, gratuita y sin cobros. Puedes sumarte a la lista de miembros y te escribimos cuando la membresía se active.</p>
     <div class="memgrid">
       <div class="memcard">
-        <b>Membresía GLOBOMUSIC</b>
-        <span class="price">US$5 <small>al mes</small></span>
-        <p style="margin:0;color:var(--muted);font-size:14px">Cobro mensual. Cancelas cuando quieras.</p>
+        <b>Membresía GLOBMUSIC</b>
+        <span class="price">US$5 <small>al mes, después de la beta</small></span>
+        <p style="margin:0;color:var(--muted);font-size:14px">Durante la beta no cobramos. Te avisamos antes de activar el pago y decides si sigues.</p>
         <p class="free"><b>Escuchar es gratis para todos y lo seguirá siendo.</b> La membresía financia el mapa: curaduría, escenas nuevas y servidores.</p>
         <ul>
           <li><b>Apoyas el mapa</b> y la llegada de nuevos países y escenas.</li>
@@ -359,12 +362,12 @@ dialog ol,dialog p{font-size:15px}
               <label><span class="lbl">País</span><select id="mCountry" required></select></label>
               <label><span class="lbl">Te sumas como</span><select id="mRole"><option>Oyente</option><option>Artista o banda</option><option>Productor o productora</option><option>DJ o selector</option><option>Sello o colectivo</option><option>Medio, radio o curador</option></select></label>
             </div>
-            <label class="check" style="margin:12px 0"><input type="checkbox" id="mOk" required><span>Leí y acepto los <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>. GLOBOMUSIC usará estos datos solo para gestionar mi membresía y escribirme sobre ella.</span></label>
+            <label class="check" style="margin:12px 0"><input type="checkbox" id="mOk" required><span>Leí y acepto los <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>. GLOBMUSIC usará estos datos solo para gestionar mi membresía y escribirme sobre ella.</span></label>
             <button class="btn" type="submit" id="mSave">Guardar mis datos</button>
             <p class="msg" id="mMsg" role="status"></p>
           </form>
         </div>
-        <div class="step"><h4>2. Pago mensual con PayPal</h4>
+        <div class="step"><h4>2. Pago mensual</h4>
           <p style="margin:0 0 10px;font-size:14px" id="ppTxt"></p>
           <a class="pp" id="ppBtn" target="_blank" rel="noopener">Pagar US$5 al mes con PayPal</a>
         </div>
@@ -551,7 +554,7 @@ const fillSubs=()=>{$("sSub").innerHTML=GEN[+$("sGen").value].s.map(s=>`<option>
 $("sGen").onchange=fillSubs;fillSubs();
 $("sort").value=state.sort;
 const nSubs=GEN.reduce((a,g)=>a+g.s.length,0);
-const drawStats=w=>{const nP=new Set(DATA.map(d=>d.city)).size;$("stats").innerHTML=`<b>${fmtN(DATA.length)}</b> canciones, discos y canales en <b>${fmtN(nP)}</b> lugares de <b>${countries.length}</b> países. Versión web 0.10`+(w?`. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(w.built).toLocaleDateString("es-CL")}`:"")};
+const drawStats=w=>{const nP=new Set(DATA.map(d=>d.city)).size;$("stats").innerHTML=`<b>${fmtN(DATA.length)}</b> canciones, discos y canales en <b>${fmtN(nP)}</b> lugares de <b>${countries.length}</b> países. Versión beta 0.11`+(w?`. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(w.built).toLocaleDateString("es-CL")}`:"")};
 drawStats();
 
 /* filtering */
@@ -901,7 +904,7 @@ $("sform").onsubmit=e=>{e.preventDefault();const u=$("sUrl").value.trim();let hr
   const n={id:"u"+Date.now(),art:$("sArt").value.trim(),obra:$("sObra").value.trim(),year:+$("sYear").value,city:$("sCity").value,gen:+$("sGen").value,sub:$("sSub").value,esc:"",url:href};
   if(!n.art||!n.obra||!n.year){$("smsg").textContent="Completa artista, obra y año.";return}
   extra.push(n);store.set("gm2-extra",extra);build();$("sform").reset();fillSubs();$("suggest").close();render();openCard(n.id)};
-const drawSample=()=>{$("sample").firstChild.textContent=`Toda la música suena dentro de la app con el reproductor oficial de YouTube: canciones, discos completos y canales oficiales de artistas. La música se queda en YouTube; GLOBOMUSIC la ordena por lugar, época y estilo y la conecta entre países. No alojamos, no descargamos ni vendemos música.`};drawSample();
+const drawSample=()=>{$("sample").firstChild.textContent=`Toda la música suena dentro de la app con el reproductor oficial de YouTube: canciones, discos completos y canales oficiales de artistas. La música se queda en YouTube; GLOBMUSIC la ordena por lugar, época y estilo y la conecta entre países. No alojamos, no descargamos ni vendemos música.`};drawSample();
 const DESC={
 "Folclor y canción":"Músicas de raíz tradicional y canción de autor, ligadas a un territorio y a sus instrumentos.",
 "Nueva canción":"Movimiento de los años 60 y 70 que unió el folclor latinoamericano con letras sociales y políticas.",
@@ -1034,7 +1037,7 @@ $("mCountry").innerHTML=`<option value="">Elige tu país</option>`+mCountries.ma
 let DB=null,UID=null,ADMIN=false,memRows=[];
 const ppSetup=()=>{const b=$("ppBtn");
   if(PAYPAL_PLAN_ID){b.href="https://www.paypal.com/webapps/billing/plans/subscribe?plan_id="+encodeURIComponent(PAYPAL_PLAN_ID);b.removeAttribute("aria-disabled");$("ppTxt").textContent="Se abre PayPal en otra pestaña para activar el cobro mensual de US$5. Cancelas cuando quieras desde PayPal. Si te arrepientes dentro de 10 días desde el primer pago, te devolvemos ese pago completo."}
-  else{b.removeAttribute("href");b.setAttribute("aria-disabled","true");b.setAttribute("role","link");$("ppTxt").textContent="El pago todavía no está conectado: falta crear el plan de suscripción de US$5 mensuales en la cuenta PayPal Business de GLOBOMUSIC. Guarda tus datos y quedas en la lista; te avisaremos cuando se active. Cuando se active, cancelas cuando quieras y tienes 10 días desde el primer pago para arrepentirte con devolución completa."}};
+  else{b.removeAttribute("href");b.hidden=true;$("ppTxt").textContent="Durante la beta no hay pagos. Guarda tus datos y quedas en la lista de miembros. Cuando activemos la membresía te avisamos por correo, con el precio y las condiciones, y tú decides si te sumas. Podrás cancelar cuando quieras y tendrás 10 días desde el primer pago para arrepentirte con devolución completa."}};
 ppSetup();$("ppBtn").addEventListener("click",e=>{if(!PAYPAL_PLAN_ID)e.preventDefault()});
 const fmtD=t=>t?new Date(t).toLocaleDateString("es-CL"):"";
 function drawMembers(){$("memCount").textContent=`(${memRows.length})`;$("memRows").innerHTML=memRows.length?memRows.map(m=>`<tr><td>${esc(m.name||"")}</td><td>${esc(m.email||"")}</td><td>${esc(m.country||"")}</td><td>${esc(m.role||"")}</td><td>${esc(m.status||"")}</td><td>${esc(fmtD(m.t))}</td></tr>`).join(""):`<tr><td colspan="6">Todavía no hay miembros registrados.</td></tr>`}
@@ -1047,10 +1050,10 @@ function drawMembers(){$("memCount").textContent=`(${memRows.length})`;$("memRow
 $("mform").onsubmit=async e=>{e.preventDefault();const mail=$("mMail").value.trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){$("mMsg").textContent="Revisa el correo: debe tener la forma nombre@dominio.com";return}
   if(!$("mCountry").value){$("mMsg").textContent="Elige tu país.";return}
-  const rec={name:$("mName").value.trim().slice(0,80),email:mail.slice(0,120),country:$("mCountry").value,role:$("mRole").value,plan:"Membresía US$5 mensual",status:"Pago pendiente",t:Date.now()};
+  const rec={name:$("mName").value.trim().slice(0,80),email:mail.slice(0,120),country:$("mCountry").value,role:$("mRole").value,plan:"Membresía US$5 mensual (beta, sin cobro)",status:"Lista de espera",t:Date.now()};
   $("mSave").disabled=true;
-  if(DB&&UID){try{await DB.doc("members/"+UID).set(rec);$("mMsg").textContent="Listo: quedaste en la base de miembros. Falta el pago con PayPal."}catch(x){store.set("gm-member",rec);$("mMsg").textContent="No pudimos guardar en la base de la comunidad desde esta cuenta; tus datos quedaron solo en este navegador."}}
-  else{store.set("gm-member",rec);$("mMsg").textContent="Por ahora tus datos quedan guardados solo en este navegador. La base de miembros se activa en la siguiente etapa, junto con el pago."}
+  if(DB&&UID){try{await DB.doc("members/"+UID).set(rec);$("mMsg").textContent="Listo: quedaste en la base de miembros. Te avisaremos cuando se active la membresía."}catch(x){store.set("gm-member",rec);$("mMsg").textContent="No pudimos guardar en la base de la comunidad desde esta cuenta; tus datos quedaron solo en este navegador."}}
+  else{store.set("gm-member",rec);$("mMsg").textContent="Por ahora tus datos quedan guardados solo en este navegador. Durante la beta no hay pagos: te avisaremos cuando se active la membresía."}
   $("mSave").disabled=false};
 $("memCsv").onclick=async()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const csv=["Nombre,Correo,País,Se suma como,Estado,Fecha",...memRows.map(m=>[m.name,m.email,m.country,m.role,m.status,fmtD(m.t)].map(q).join(","))].join("\n");
   try{await navigator.clipboard.writeText(csv);$("csvMsg").textContent="Copiado. Pégalo en una planilla."}catch(x){$("csvMsg").textContent="Este navegador no permitió copiar."}};

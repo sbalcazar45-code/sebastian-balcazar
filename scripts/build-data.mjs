@@ -3,7 +3,7 @@
 // Si Wikidata falla, el build falla y Vercel mantiene la versión anterior publicada.
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const UA = "GLOBOMUSIC/0.9 (https://globomusic-ten.vercel.app) data-build";
+const UA = "GLOBMUSIC/0.11 (https://globomusic-ten.vercel.app) data-build";
 const LANG_T = "mul,es,en,pt,fr,it,de,ja,ko,ru";
 const LANG_P = "es,en,mul";
 const TYPES = ["Q7366", "Q134556", "Q105543609"]; // canción, single, obra musical

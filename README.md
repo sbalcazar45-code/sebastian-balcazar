@@ -1,8 +1,8 @@
-# GLOBOMUSIC
+# GLOBMUSIC (beta)
 
 Una biblioteca mundial de la música, ordenada en un globo por lugar, época y estilo. Cada canción suena dentro de la app con el reproductor oficial de YouTube.
 
-## Qué hay en esta versión (web 0.10)
+## Qué hay en esta versión (beta 0.11)
 
 - Globo con países, siglas y nombres, día y noche en tiempo real y fondo de estrellas.
 - Biblioteca mundial armada desde Wikidata (CC0): canciones con su video oficial de YouTube, discos completos con su lista oficial y canales oficiales de artistas y bandas, ubicados en la ciudad de origen del artista.
@@ -11,8 +11,8 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 - Reproductor dentro de la app: botón de play en cada canción, «Escuchar todo» para la selección o el lugar elegido, anterior, siguiente y pausa. El globo viaja al lugar de cada canción.
 - Si un video no permite reproducirse fuera de YouTube, la app avisa y pasa a la siguiente.
 - Buscador que entiende frases como «rock de Concepción años 90» y explica cada estilo.
-- Panel «Sonidos para crear» con enlaces a Freesound y otras bibliotecas: GLOBOMUSIC no vende ni aloja sonidos.
-- Membresía de apoyo de US$5 al mes (pago con PayPal todavía no conectado). No incluye descargas ni quita anuncios de YouTube.
+- Panel «Sonidos para crear» con enlaces a Freesound y otras bibliotecas: GLOBMUSIC no vende ni aloja sonidos.
+- Versión beta, gratuita y sin cobros. Membresía de apoyo de US$5 al mes como lista de espera: no se cobra hasta terminar la beta. No incluye descargas ni quita anuncios de YouTube.
 
 ## Cumplimiento legal
 

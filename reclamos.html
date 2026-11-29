@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reclamos de contenido, GLOBOMUSIC</title>
+<title>Reclamos de contenido, GLOBMUSIC</title>
 <link rel="stylesheet" href="/vendor/fonts.css">
 <link rel="stylesheet" href="/legal.css">
 </head>
 <body>
 <header>
-  <a class="mark" href="/">GLOBOMUSIC</a>
+  <a class="mark" href="/">GLOBMUSIC</a>
   <nav aria-label="Documentos legales"><a href="/">Volver al globo</a><a href="terminos.html">Términos de uso</a><a href="privacidad.html">Privacidad</a><a href="reclamos.html" aria-current="page">Reclamos de contenido</a></nav>
 </header>
 <main>
 <h1>Reclamos de contenido</h1>
 <p class="upd">Para titulares de derechos, artistas, sellos y cualquier persona que vea algo que no debería estar.</p>
 
-<p class="lead">GLOBOMUSIC no aloja música: muestra videos públicos de YouTube con su reproductor oficial. Aun así, si una ficha o un video infringe tus derechos, usa un video no oficial o tiene datos equivocados, lo retiramos o lo corregimos.</p>
+<p class="lead">GLOBMUSIC no aloja música: muestra videos públicos de YouTube con su reproductor oficial. Aun así, si una ficha o un video infringe tus derechos, usa un video no oficial o tiene datos equivocados, lo retiramos o lo corregimos.</p>
 
 <div class="box">
 <p><b>Cómo funciona:</b> completas el formulario, se abre tu correo con el reclamo listo y lo envías. Respondemos dentro de 5 días hábiles. Si el reclamo es válido, retiramos la ficha del mapa para todos los usuarios. Si el video infringe tus derechos en YouTube, también puedes reclamar a YouTube, que es quien lo aloja y puede borrarlo de su plataforma.</p>
@@ -49,14 +49,14 @@
       <option>Titular de los derechos</option>
       <option>Representante del titular (sello, editorial, distribuidora, abogado)</option>
       <option>Artista o integrante de la banda</option>
-      <option>Usuario de GLOBOMUSIC</option>
+      <option>Usuario de GLOBMUSIC</option>
     </select>
   </label>
   <label>Explica el reclamo <small>Qué obra es tuya o qué dato está mal, y el enlace al video oficial si existe.</small>
     <textarea id="rText" required maxlength="3000"></textarea>
   </label>
   <label class="check"><input type="checkbox" id="rOk" required><span>Declaro de buena fe que la información de este reclamo es correcta y, si reclamo derechos, que soy el titular o estoy autorizado para actuar en su nombre.</span></label>
-  <label class="check"><input type="checkbox" id="rPriv" required><span>Acepto que GLOBOMUSIC use estos datos solo para resolver este reclamo, según la <a href="privacidad.html">política de privacidad</a>.</span></label>
+  <label class="check"><input type="checkbox" id="rPriv" required><span>Acepto que GLOBMUSIC use estos datos solo para resolver este reclamo, según la <a href="privacidad.html">política de privacidad</a>.</span></label>
   <button type="submit">Preparar el correo del reclamo</button>
   <p class="msg" id="rMsg" role="status"></p>
 </form>
@@ -68,14 +68,14 @@
   <button type="button" class="ghost" id="rCopy">Copiar el texto</button>
 </section>
 </main>
-<footer>GLOBOMUSIC. Contacto: <a href="mailto:sbalcazar45@gmail.com">sbalcazar45@gmail.com</a>.</footer>
+<footer>GLOBMUSIC. Contacto: <a href="mailto:sbalcazar45@gmail.com">sbalcazar45@gmail.com</a>.</footer>
 <script>
 const $=id=>document.getElementById(id),TO="sbalcazar45@gmail.com",q=new URLSearchParams(location.search);
 if(q.get("link"))$("rLink").value=q.get("link").slice(0,300);
 if(q.get("obra"))$("rWork").value=q.get("obra").slice(0,200);
 if(q.get("motivo")==="noficial")$("rWhy").selectedIndex=1;
 $("rform").onsubmit=e=>{e.preventDefault();
-  const subj="Reclamo GLOBOMUSIC: "+$("rWhy").value;
+  const subj="Reclamo GLOBMUSIC: "+$("rWhy").value;
   const body=[`Motivo: ${$("rWhy").value}`,`Enlace: ${$("rLink").value.trim()}`,`Obra o artista: ${$("rWork").value.trim()||"(sin indicar)"}`,`Nombre: ${$("rName").value.trim()}`,`Correo: ${$("rMail").value.trim()}`,`Actúa como: ${$("rRole").value}`,"",$("rText").value.trim(),"","Declaro de buena fe que la información de este reclamo es correcta y, si reclamo derechos, que soy el titular o estoy autorizado para actuar en su nombre."].join("\n");
   $("rPre").textContent="Para: "+TO+"\nAsunto: "+subj+"\n\n"+body;$("rOut").hidden=false;
   $("rMsg").textContent="Abrimos tu correo con el reclamo. Revisa y envíalo.";
