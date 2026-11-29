@@ -34,8 +34,33 @@ Sitio estático, sin paso de compilación:
 
 Vercel publica solo con cada cambio en GitHub; la configuración está en `vercel.json`.
 
-## Próximas etapas
+## GLOBMUSIC Plus: cobro con Polar
 
-1. Next.js + Supabase: cuentas, base de miembros y fichas aportadas por la comunidad.
-2. Pago mensual con PayPal: plan de suscripción y aviso automático de pago.
-3. Cambiar Vercel a un plan comercial antes de cobrar: el plan Hobby es para uso personal no comercial.
+Polar (polar.sh) es el vendedor autorizado (merchant of record): cobra, emite el comprobante y paga los impuestos de cada país. El cobro está **apagado** hasta que `GM_BILLING_ENABLED` sea `true`.
+
+- `api/checkout.mjs`: crea el pago en Polar para la persona con sesión iniciada (Supabase).
+- `api/polar-webhook.mjs`: recibe los avisos de Polar, verifica la firma, guarda cada aviso una sola vez en `billing_events` y actualiza `members`.
+- `api/config.mjs`: dice a la app si el cobro está activo (sin claves secretas).
+- `lib/billing.mjs`: verificación de firmas (Standard Webhooks) y estados de la suscripción.
+- `supabase/schema.sql`: tablas `members`, `billing_events` y `saved_lists`, con seguridad por fila.
+
+Variables de entorno en Vercel:
+
+| Variable | Qué es |
+|---|---|
+| `GM_BILLING_ENABLED` | `true` para activar el cobro. Dejar vacío durante la beta. |
+| `POLAR_SERVER` | `sandbox` para pruebas, `production` para cobrar de verdad. |
+| `POLAR_ACCESS_TOKEN` | Token de organización de Polar (permiso `checkouts:write`). Secreto. |
+| `POLAR_PRODUCT_ID` | ID del producto "GLOBMUSIC Plus" en Polar. |
+| `POLAR_WEBHOOK_SECRET` | Secreto `whsec_` del webhook apuntado a `/api/polar-webhook`. Secreto. |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Datos públicos del proyecto de Supabase. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor de Supabase. Secreta: solo en Vercel. |
+| `SITE_URL` | `https://globmusic.com` cuando el dominio esté conectado. |
+
+## Antes del primer cobro real
+
+1. Crear la SpA y hacer el inicio de actividades en el SII.
+2. Crear la cuenta de Polar a nombre de la SpA y probar todo en `sandbox`.
+3. Pasar Vercel al plan Pro: el plan Hobby es solo para uso no comercial.
+4. Revisión de un contador: cómo se documentan en Chile los pagos que transfiere Polar.
+5. Actualizar en los términos y la privacidad el nombre y RUT de la SpA como responsable.

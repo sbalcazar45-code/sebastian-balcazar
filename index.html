@@ -252,7 +252,7 @@ dialog ol,dialog p{font-size:15px}
     <div class="sug" id="sug" role="listbox" hidden></div>
   </div>
   <button class="hbtn dl" id="openSounds" type="button">Sonidos para crear</button>
-  <button class="hbtn mem" id="openMember" type="button">Membresía</button>
+  <button class="hbtn mem" id="openMember" type="button">GLOBMUSIC Plus</button>
 </header>
 <main>
   <section class="globe" id="globe" aria-label="Globo de canciones. Arrastra para girar y toca un lugar.">
@@ -336,25 +336,26 @@ dialog ol,dialog p{font-size:15px}
 
 
 <dialog id="member" class="wide" aria-labelledby="memTitle">
-  <div class="sh"><div><h3 id="memTitle">Comunidad GLOBMUSIC</h3><p>Hazte miembro y entra a la red de oyentes, artistas y productores del mapa.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>
+  <div class="sh"><div><h3 id="memTitle">GLOBMUSIC Plus</h3><p>Funciones extra para quienes usan el mapa todos los días. Escuchar sigue siendo gratis.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>
   <div class="sb">
-    <p class="betanote"><b>GLOBMUSIC está en beta.</b> Es una versión de prueba, gratuita y sin cobros. Puedes sumarte a la lista de miembros y te escribimos cuando la membresía se active.</p>
+    <p class="betanote"><b>GLOBMUSIC está en beta.</b> Es una versión de prueba, gratuita y sin cobros. Las funciones de Plus se van activando durante la beta y el cobro empieza solo cuando estén disponibles. Súmate a la lista de espera y te avisamos.</p>
     <div class="memgrid">
       <div class="memcard">
-        <b>Membresía GLOBMUSIC</b>
+        <b>GLOBMUSIC Plus</b>
         <span class="price">US$5 <small>al mes, después de la beta</small></span>
-        <p style="margin:0;color:var(--muted);font-size:14px">Durante la beta no cobramos. Te avisamos antes de activar el pago y decides si sigues.</p>
-        <p class="free"><b>Escuchar es gratis para todos y lo seguirá siendo.</b> La membresía financia el mapa: curaduría, escenas nuevas y servidores.</p>
+        <p style="margin:0;color:var(--muted);font-size:14px">Durante la beta no cobramos. Te avisamos antes de activar el pago y decides si te sumas.</p>
+        <p class="free"><b>Escuchar es gratis para todos y lo seguirá siendo.</b> Plus agrega herramientas para guardar, armar y seguir tu música en el mapa.</p>
         <ul>
-          <li><b>Apoyas el mapa</b> y la llegada de nuevos países y escenas.</li>
-          <li><b>Comunidad</b>: perfil y listas compartidas, a medida que se activan.</li>
-          <li><b>Artistas y sellos</b>: reclaman su ficha, corrigen sus datos y destacan su música oficial.</li>
-          <li><b>Acceso anticipado</b> y voto en las funciones nuevas.</li>
+          <li><b>Tus listas y viajes guardados</b> en tu cuenta, en todos tus dispositivos.</li>
+          <li><b>Viajes a medida</b>: eliges estilos, países y época, y el mapa arma el recorrido.</li>
+          <li><b>Tu historial en el mapa</b>: los países y escenas que ya recorriste.</li>
+          <li><b>Para artistas y sellos</b>: ficha verificada, datos corregidos y su música oficial destacada.</li>
+          <li><b>Acceso anticipado</b> a las funciones nuevas.</li>
         </ul>
         <p class="no">No incluye descargas de música ni quita los anuncios de YouTube: los videos suenan con el reproductor oficial de YouTube, con sus reglas.</p>
       </div>
       <div>
-        <div class="step"><h4>1. Tus datos</h4>
+        <div class="step"><h4>1. Lista de espera</h4>
           <form id="mform">
             <div class="fgrid">
               <label><span class="lbl">Nombre</span><input type="text" id="mName" required maxlength="80" autocomplete="name"></label>
@@ -362,14 +363,14 @@ dialog ol,dialog p{font-size:15px}
               <label><span class="lbl">País</span><select id="mCountry" required></select></label>
               <label><span class="lbl">Te sumas como</span><select id="mRole"><option>Oyente</option><option>Artista o banda</option><option>Productor o productora</option><option>DJ o selector</option><option>Sello o colectivo</option><option>Medio, radio o curador</option></select></label>
             </div>
-            <label class="check" style="margin:12px 0"><input type="checkbox" id="mOk" required><span>Leí y acepto los <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>. GLOBMUSIC usará estos datos solo para gestionar mi membresía y escribirme sobre ella.</span></label>
-            <button class="btn" type="submit" id="mSave">Guardar mis datos</button>
+            <label class="check" style="margin:12px 0"><input type="checkbox" id="mOk" required><span>Leí y acepto los <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>. GLOBMUSIC usará estos datos solo para avisarme cuando se active Plus.</span></label>
+            <button class="btn" type="submit" id="mSave">Sumarme a la lista de espera</button>
             <p class="msg" id="mMsg" role="status"></p>
           </form>
         </div>
-        <div class="step"><h4>2. Pago mensual</h4>
+        <div class="step"><h4>2. Pago</h4>
           <p style="margin:0 0 10px;font-size:14px" id="ppTxt"></p>
-          <a class="pp" id="ppBtn" target="_blank" rel="noopener">Pagar US$5 al mes con PayPal</a>
+          <button class="pp" id="ppBtn" type="button" hidden>Suscribirme a Plus por US$5 al mes</button>
         </div>
       </div>
     </div>
@@ -554,7 +555,7 @@ const fillSubs=()=>{$("sSub").innerHTML=GEN[+$("sGen").value].s.map(s=>`<option>
 $("sGen").onchange=fillSubs;fillSubs();
 $("sort").value=state.sort;
 const nSubs=GEN.reduce((a,g)=>a+g.s.length,0);
-const drawStats=w=>{const nP=new Set(DATA.map(d=>d.city)).size;$("stats").innerHTML=`<b>${fmtN(DATA.length)}</b> canciones, discos y canales en <b>${fmtN(nP)}</b> lugares de <b>${countries.length}</b> países. Versión beta 0.11`+(w?`. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(w.built).toLocaleDateString("es-CL")}`:"")};
+const drawStats=w=>{const nP=new Set(DATA.map(d=>d.city)).size;$("stats").innerHTML=`<b>${fmtN(DATA.length)}</b> canciones, discos y canales en <b>${fmtN(nP)}</b> lugares de <b>${countries.length}</b> países. Versión beta 0.12`+(w?`. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(w.built).toLocaleDateString("es-CL")}`:"")};
 drawStats();
 
 /* filtering */
@@ -1031,14 +1032,11 @@ $("sug").addEventListener("click",e=>{const tip=e.target.closest("[data-tip]");i
 $("q").addEventListener("blur",()=>setTimeout(hideSug,150));
 
 /* membership and community */
-const PAYPAL_PLAN_ID="";
-const mCountries=[...new Set(LABELS.map(l=>l[1]))].sort((a,b)=>a.localeCompare(b,"es"));
-$("mCountry").innerHTML=`<option value="">Elige tu país</option>`+mCountries.map(c=>`<option>${esc(c)}</option>`).join("");
-let DB=null,UID=null,ADMIN=false,memRows=[];
-const ppSetup=()=>{const b=$("ppBtn");
-  if(PAYPAL_PLAN_ID){b.href="https://www.paypal.com/webapps/billing/plans/subscribe?plan_id="+encodeURIComponent(PAYPAL_PLAN_ID);b.removeAttribute("aria-disabled");$("ppTxt").textContent="Se abre PayPal en otra pestaña para activar el cobro mensual de US$5. Cancelas cuando quieras desde PayPal. Si te arrepientes dentro de 10 días desde el primer pago, te devolvemos ese pago completo."}
-  else{b.removeAttribute("href");b.hidden=true;$("ppTxt").textContent="Durante la beta no hay pagos. Guarda tus datos y quedas en la lista de miembros. Cuando activemos la membresía te avisamos por correo, con el precio y las condiciones, y tú decides si te sumas. Podrás cancelar cuando quieras y tendrás 10 días desde el primer pago para arrepentirte con devolución completa."}};
-ppSetup();$("ppBtn").addEventListener("click",e=>{if(!PAYPAL_PLAN_ID)e.preventDefault()});
+/* GLOBMUSIC Plus: el pago lo procesa Polar (vendedor autorizado). /api/config dice si el cobro está activo. */
+const BETA_PAY="Durante la beta no hay pagos. Cuando se active, el pago lo procesa Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante, cobra los impuestos que correspondan en tu país y te deja cancelar cuando quieras. Tendrás 10 días desde el primer pago para arrepentirte con devolución completa.";
+$("ppTxt").textContent=BETA_PAY;
+fetch("/api/config",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.billing){$("ppTxt").textContent="El pago se abre en Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante y cobra los impuestos de tu país. Cancelas cuando quieras y tienes 10 días desde el primer pago para arrepentirte con devolución completa.";$("ppBtn").hidden=false}}).catch(()=>{});
+$("ppBtn").addEventListener("click",()=>{$("ppTxt").textContent="Para suscribirte necesitas iniciar sesión. El inicio de sesión se activa en la próxima versión."});
 const fmtD=t=>t?new Date(t).toLocaleDateString("es-CL"):"";
 function drawMembers(){$("memCount").textContent=`(${memRows.length})`;$("memRows").innerHTML=memRows.length?memRows.map(m=>`<tr><td>${esc(m.name||"")}</td><td>${esc(m.email||"")}</td><td>${esc(m.country||"")}</td><td>${esc(m.role||"")}</td><td>${esc(m.status||"")}</td><td>${esc(fmtD(m.t))}</td></tr>`).join(""):`<tr><td colspan="6">Todavía no hay miembros registrados.</td></tr>`}
 (async()=>{try{if(!window.claude||!window.claude.use)return;const u=await window.claude.use("user");DB=await window.claude.use("db");
@@ -1050,7 +1048,7 @@ function drawMembers(){$("memCount").textContent=`(${memRows.length})`;$("memRow
 $("mform").onsubmit=async e=>{e.preventDefault();const mail=$("mMail").value.trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){$("mMsg").textContent="Revisa el correo: debe tener la forma nombre@dominio.com";return}
   if(!$("mCountry").value){$("mMsg").textContent="Elige tu país.";return}
-  const rec={name:$("mName").value.trim().slice(0,80),email:mail.slice(0,120),country:$("mCountry").value,role:$("mRole").value,plan:"Membresía US$5 mensual (beta, sin cobro)",status:"Lista de espera",t:Date.now()};
+  const rec={name:$("mName").value.trim().slice(0,80),email:mail.slice(0,120),country:$("mCountry").value,role:$("mRole").value,plan:"GLOBMUSIC Plus US$5 mensual (beta, sin cobro)",status:"Lista de espera",t:Date.now()};
   $("mSave").disabled=true;
   if(DB&&UID){try{await DB.doc("members/"+UID).set(rec);$("mMsg").textContent="Listo: quedaste en la base de miembros. Te avisaremos cuando se active la membresía."}catch(x){store.set("gm-member",rec);$("mMsg").textContent="No pudimos guardar en la base de la comunidad desde esta cuenta; tus datos quedaron solo en este navegador."}}
   else{store.set("gm-member",rec);$("mMsg").textContent="Por ahora tus datos quedan guardados solo en este navegador. Durante la beta no hay pagos: te avisaremos cuando se active la membresía."}
