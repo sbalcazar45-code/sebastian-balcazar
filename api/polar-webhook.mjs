@@ -1,5 +1,13 @@
 // Recibe los avisos de Polar (pagos y suscripciones) y actualiza la membresía GLOBMUSIC Plus en Supabase.
-import { env, json, verifyWebhook, memberFromSubscription, eventSeen, recordEvent, upsertMember } from "../lib/billing.mjs";
+import {
+  env,
+  json,
+  verifyWebhook,
+  memberFromSubscription,
+  eventSeen,
+  recordEvent,
+  upsertMember,
+} from "../lib/billing.mjs";
 
 export async function POST(request) {
   const body = await request.text();
@@ -13,7 +21,11 @@ export async function POST(request) {
   if (!check.ok) return json(401, { error: "Aviso rechazado: " + check.why });
 
   let evt;
-  try { evt = JSON.parse(body); } catch { return json(400, { error: "Cuerpo no es JSON" }); }
+  try {
+    evt = JSON.parse(body);
+  } catch {
+    return json(400, { error: "Cuerpo no es JSON" });
+  }
   const type = evt.type || "desconocido";
 
   const id = request.headers.get("webhook-id");

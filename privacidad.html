@@ -76,9 +76,6 @@
 </div>
 </main>
 <footer>GLOBMUSIC. Contacto: <a href="mailto:sbalcazar45@gmail.com">sbalcazar45@gmail.com</a>.</footer>
-<script>
-document.getElementById("wipe").onclick=()=>{let n=0;try{for(const k of Object.keys(localStorage))if(/^gm/.test(k)){localStorage.removeItem(k);n++}}catch(e){}
-  document.getElementById("wipeMsg").textContent=n?`Listo: borramos ${n} ${n===1?"dato guardado":"datos guardados"} en este navegador.`:"No había datos de GLOBMUSIC guardados en este navegador."};
-</script>
+<script type="module" src="/src/legal/privacidad.js"></script>
 </body>
 </html>

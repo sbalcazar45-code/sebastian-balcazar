@@ -1,2 +1,19 @@
-data/
+# Dependencias y builds
 node_modules/
+dist/
+# Biblioteca mundial: la genera scripts/build-data.mjs en cada publicación
+/public/data/
+/data/
+
+# Secretos: nunca al repositorio (es público). Las claves van solo en las variables de entorno de Vercel.
+.env
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key
+
+# Varios
+*.log
+.DS_Store
+Thumbs.db

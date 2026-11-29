@@ -1,4 +1,4 @@
-// Construye data/world.json: canciones de todo el mundo con video de YouTube,
+// Construye public/data/world.json: canciones de todo el mundo con video de YouTube,
 // tomadas de Wikidata (CC0). Corre en el build de Vercel, que tiene internet.
 // Si Wikidata falla, el build falla y Vercel mantiene la versión anterior publicada.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -208,9 +208,9 @@ for (const [aid, ch] of chans) {
 out.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 albOut.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 chOut.sort((a, b) => a[2] - b[2]);
-mkdirSync("data", { recursive: true });
+mkdirSync("public/data", { recursive: true });
 const json = JSON.stringify({ v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, songs: out, albums: albOut, chans: chOut });
-writeFileSync("data/world.json", json);
+writeFileSync("public/data/world.json", json); // Vite lo copia a dist/data/
 const famCount = FAM.map((f, i) => f + " " + out.filter((s) => s[5] === i).length).join(", ");
 console.log(`LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${out.length} canciones, ${albOut.length} discos, ${chOut.length} canales, ${places.length} lugares, ${countries.length} países, ${artistsOut.length} artistas, ${(json.length / 1e6).toFixed(1)} MB. Lugar exacto: ${exact}. Sin lugar: ${noPlace}.`);
 console.log(famCount);

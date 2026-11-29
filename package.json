@@ -1,0 +1,31 @@
+{
+  "name": "globmusic",
+  "version": "0.12.0",
+  "private": true,
+  "type": "module",
+  "description": "GLOBMUSIC: la música del mundo en un globo",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:data": "node scripts/build-data.mjs",
+    "build:vercel": "node scripts/build-data.mjs && vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write src",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "d3": "7.9.0",
+    "topojson-client": "3.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "vite": "8.4.0"
+  }
+}

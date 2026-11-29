@@ -2,7 +2,8 @@
 import { env, json, billingEnabled, polarApi, userFromToken } from "../lib/billing.mjs";
 
 export async function POST(request) {
-  if (!billingEnabled()) return json(503, { error: "Durante la beta no hay cobros. Te avisaremos cuando se active GLOBMUSIC Plus." });
+  if (!billingEnabled())
+    return json(503, { error: "Durante la beta no hay cobros. Te avisaremos cuando se active GLOBMUSIC Plus." });
 
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const user = await userFromToken(token);
