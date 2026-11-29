@@ -1038,6 +1038,7 @@ $("ppTxt").textContent=BETA_PAY;
 fetch("/api/config",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.billing){$("ppTxt").textContent="El pago se abre en Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante y cobra los impuestos de tu país. Cancelas cuando quieras y tienes 10 días desde el primer pago para arrepentirte con devolución completa.";$("ppBtn").hidden=false}}).catch(()=>{});
 $("ppBtn").addEventListener("click",()=>{$("ppTxt").textContent="Para suscribirte necesitas iniciar sesión. El inicio de sesión se activa en la próxima versión."});
 const fmtD=t=>t?new Date(t).toLocaleDateString("es-CL"):"";
+let DB=null,UID=null,ADMIN=false,memRows=[];
 function drawMembers(){$("memCount").textContent=`(${memRows.length})`;$("memRows").innerHTML=memRows.length?memRows.map(m=>`<tr><td>${esc(m.name||"")}</td><td>${esc(m.email||"")}</td><td>${esc(m.country||"")}</td><td>${esc(m.role||"")}</td><td>${esc(m.status||"")}</td><td>${esc(fmtD(m.t))}</td></tr>`).join(""):`<tr><td colspan="6">Todavía no hay miembros registrados.</td></tr>`}
 (async()=>{try{if(!window.claude||!window.claude.use)return;const u=await window.claude.use("user");DB=await window.claude.use("db");
   if(u){UID=await u.id();ADMIN=!!(await u.canEdit())}
