@@ -20,7 +20,7 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 - Enlaces a los Términos de servicio de YouTube y a la Política de privacidad de Google en la app y en el reproductor.
 - Reproductor en modo de privacidad mejorada (`youtube-nocookie.com`), sin tapar ni quitar anuncios.
 - Botón «Reportar video» en el reproductor y «Reportar un problema» en cada ficha.
-- `blocklist.json`: para retirar una ficha tras un reclamo, agrega su ID de YouTube (video, lista o canal) o su código de Wikidata (Q…) y publica. Desaparece del mapa para todos.
+- `public/blocklist.json`: para retirar una ficha tras un reclamo, agrega su ID de YouTube (video, lista o canal) o su código de Wikidata (Q…) y publica (en un minuto queda en línea). Desaparece del mapa y del archivo público de datos.
 - Seis fichas curadas con videos subidos por fans ya no reproducen ese video: usan el canal oficial del artista si existe en Wikidata.
 - Fuente Archivo, d3 y topojson alojados en `vendor/` (sin Google Fonts ni CDN), con sus licencias.
 
@@ -39,13 +39,15 @@ src/
 public/            se copia tal cual: mapa detallado, blocklist, fuente y licencias
   data/world.json  biblioteca mundial (generada, no va al repositorio)
 api/, lib/         funciones de Vercel para el cobro (ver más abajo)
-scripts/           build-data.mjs: arma public/data/world.json desde Wikidata
+scripts/           build-data.mjs arma la biblioteca desde Wikidata; fetch-data.mjs la descarga ya armada
 tests/             pruebas (node --test)
 ```
 
 - d3 y topojson-client vienen de npm con la versión fija y quedan dentro del paquete (sin CDN).
 - `public/countries-50m.json`: mapa detallado de países (world-atlas, Natural Earth, dominio público).
-- `scripts/build-data.mjs` corre en cada publicación de Vercel (unos 10 minutos). Si Wikidata no responde, la publicación falla y queda en línea la versión anterior.
+- **Biblioteca mundial:** la arma una vez por semana la acción `.github/workflows/data.yml` (lunes a las 03:17 de Chile, unos 25 minutos) y la sube al release `data` del repositorio. Cada publicación de Vercel solo la descarga con `scripts/fetch-data.mjs`, en segundos. Si la descarga falla, la arma desde Wikidata como respaldo. Si tampoco funciona, la publicación falla y queda en línea la versión anterior.
+- Antes de publicarla se valida (mínimos de canciones, discos, canales, países y lugares, y que cada ficha apunte a un artista y lugar existentes) y se le quitan las fichas de `public/blocklist.json`. Una ficha retirada desaparece también del archivo público, no solo del mapa.
+- Para actualizarla antes del lunes: pestaña **Actions → Biblioteca mundial → Run workflow** (o `gh workflow run data.yml`). Cuando termine, hay que volver a publicar en Vercel para que la tome.
 - Las fichas curadas están en `src/data/curated.js`, cada una con su id fijo (`f0`…`f74`): no hay que cambiarlo ni reutilizarlo.
 
 Vercel publica solo con cada cambio en GitHub; la configuración está en `vercel.json`.
@@ -57,7 +59,8 @@ Requiere Node.js 26.
 ```
 npm ci                 instala las dependencias exactas de package-lock.json
 npm run dev            servidor local en http://localhost:5173
-npm run build:data     descarga la biblioteca mundial de Wikidata (unos 10 minutos, opcional)
+npm run fetch:data     descarga la biblioteca mundial ya armada (segundos, opcional)
+npm run build:data     la arma desde Wikidata (unos 25 minutos; normalmente no hace falta)
 npm run lint           revisa el código
 npm test               corre las pruebas
 npm run build          arma dist/

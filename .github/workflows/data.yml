@@ -1,0 +1,48 @@
+# Arma la biblioteca mundial desde Wikidata una vez por semana y la publica en el release "data".
+# Los deploys de Vercel solo la descargan (scripts/fetch-data.mjs): pasan de ~25 min a ~1 min
+# y Wikidata recibe una consulta grande por semana en vez de una por cada publicación.
+# Para actualizarla a mano: pestaña Actions → "Biblioteca mundial" → Run workflow
+# (o `gh workflow run data.yml`). Después hay que publicar de nuevo en Vercel para que la tome.
+name: Biblioteca mundial
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # lunes 06:17 UTC (03:17 en Chile)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # solo para subir el archivo al release "data"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # build-data valida el resultado y falla sin escribir nada si Wikidata respondió incompleto.
+      - run: npm run build:data
+      - name: Publicar en el release "data"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view data --repo "$REPO" >/dev/null 2>&1; then
+            gh release create data --repo "$REPO" --prerelease --latest=false \
+              --title "Biblioteca mundial (datos)" \
+              --notes "Archivo de datos que arma cada semana .github/workflows/data.yml desde Wikidata (CC0). No es una versión de la app."
+          fi
+          gh release upload data public/data/world.json --repo "$REPO" --clobber
+          echo "Publicada: $(du -h public/data/world.json | cut -f1)"
