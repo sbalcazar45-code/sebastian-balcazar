@@ -53,8 +53,8 @@ Variables de entorno en Vercel:
 | `POLAR_ACCESS_TOKEN` | Token de organización de Polar (permiso `checkouts:write`). Secreto. |
 | `POLAR_PRODUCT_ID` | ID del producto "GLOBMUSIC Plus" en Polar. |
 | `POLAR_WEBHOOK_SECRET` | Secreto `whsec_` del webhook apuntado a `/api/polar-webhook`. Secreto. |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Datos públicos del proyecto de Supabase. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor de Supabase. Secreta: solo en Vercel. |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Datos públicos del proyecto de Supabase (sirve también la antigua `SUPABASE_ANON_KEY`). |
+| `SUPABASE_SECRET_KEY` | Clave secreta de Supabase (`sb_secret_...`, o la antigua `SUPABASE_SERVICE_ROLE_KEY`). Solo en Vercel. |
 | `SITE_URL` | `https://globmusic.com` cuando el dominio esté conectado. |
 
 ## Antes del primer cobro real
