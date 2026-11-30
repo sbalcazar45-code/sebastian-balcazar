@@ -2,6 +2,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ytId, esc } from "../src/lib/util.js";
+import { supabaseUrl } from "../lib/billing.mjs";
+
+test("supabaseUrl acepta la URL del panel con o sin /rest/v1/", () => {
+  for (const u of [
+    "https://abc.supabase.co",
+    "https://abc.supabase.co/",
+    "https://abc.supabase.co/rest/v1/",
+    "https://abc.supabase.co/rest/v1",
+    " https://abc.supabase.co/auth/v1/ ",
+  ]) {
+    process.env.SUPABASE_URL = u;
+    assert.equal(supabaseUrl(), "https://abc.supabase.co", u);
+  }
+  delete process.env.SUPABASE_URL;
+});
 
 test("ytId acepta los formatos de enlace de YouTube", () => {
   assert.equal(ytId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "dQw4w9WgXcQ");
