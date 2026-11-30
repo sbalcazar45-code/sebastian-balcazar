@@ -1,0 +1,1946 @@
+// GLOBMUSIC: la app (globo, filtros, lista, ficha, reproductor, búsqueda y panel de sonidos).
+import * as d3 from "d3";
+import * as topojson from "topojson-client";
+import TOPO110 from "./data/topo110.json";
+import { CITIES, NUM2ES, EN2ES, ACT_A3, ADJ } from "./data/places.js";
+import { GEN, DESC, FAMSYN } from "./data/genres.js";
+import { LABELS } from "./data/labels.js";
+import { LIBS, SND_GEN, SND_SUB } from "./data/sounds.js";
+import { CURATED } from "./data/curated.js";
+import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
+import { sunPos } from "./lib/sun.js";
+
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const links = store.get("gm2-links", {}),
+  extra = store.get("gm2-extra", []);
+let DATA = [],
+  WORLD = [],
+  IDX = new Map(),
+  CHBY = new Map(),
+  BLOCK = new Set();
+/* fichas curadas cuyo video no era del artista ni de su sello: no se reproduce ese video */
+const blocked = (d) =>
+  BLOCK.size && (BLOCK.has(d.yt) || BLOCK.has(d.pl) || BLOCK.has(d.ch) || BLOCK.has(d.wd) || BLOCK.has(d.id));
+const build = () => {
+  DATA = CURATED.map((c) => ({
+    id: c.id,
+    art: c.art,
+    obra: c.obra,
+    year: c.year,
+    city: c.city,
+    gen: c.gen,
+    sub: c.sub,
+    esc: c.esc,
+    approx: !!c.approx,
+    pend: false,
+    ...(c.unofficial
+      ? CHBY.get(normA(c.art))
+        ? { ch: CHBY.get(normA(c.art)), song: c.art }
+        : { yt: null, song: c.obra }
+      : { yt: c.yt, song: c.song }),
+    cur: true,
+  }))
+    .concat(extra.filter((e) => CITIES[e.city] && GEN[e.gen]).map((e) => ({ ...e, pend: true })))
+    .concat(WORLD)
+    .filter((d) => !blocked(d));
+  IDX = new Map(DATA.map((d) => [d.id, d]));
+};
+build();
+const Y0 = 1900,
+  Y1 = 2026;
+const state = {
+  gens: new Set(),
+  subs: new Set(),
+  y0: Y0,
+  y1: Y1,
+  country: "",
+  sort: store.get("gm-sort", "rel"),
+  focus: "",
+  open: "",
+};
+const $ = (id) => document.getElementById(id);
+const countryOf = (d) => CITIES[d.city][1];
+const yearTxt = (d) => (d.year ? (d.approx ? "c. " : "") + d.year : "Sin fecha");
+const xtra = (d) =>
+  d.ch
+    ? "Canal oficial del artista"
+    : d.pl
+      ? "Disco completo"
+      : d.song && d.song !== d.obra
+        ? `Del disco ${d.obra}`
+        : "";
+
+/* static UI */
+let countries = [];
+const fillCountries = () => {
+  countries = [
+    ...new Set(
+      Object.values(CITIES)
+        .map((c) => c[1])
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "es"));
+  $("country").innerHTML =
+    `<option value="">Todo el mundo</option>` + countries.map((c) => `<option>${esc(c)}</option>`).join("");
+  $("country").value = state.country;
+  const mc = $("mCountry"),
+    prev = mc.value;
+  mc.innerHTML =
+    `<option value="">Elige tu país</option>` + countries.map((c) => `<option>${esc(c)}</option>`).join("");
+  mc.value = prev;
+};
+fillCountries();
+$("sCity").innerHTML = Object.entries(CITIES)
+  .map(([k, c]) => `<option value="${k}">${esc(c[0])}, ${esc(c[1])}</option>`)
+  .join("");
+$("sGen").innerHTML = GEN.map((g, i) => `<option value="${i}">${esc(g.n)}</option>`).join("");
+const fillSubs = () => {
+  $("sSub").innerHTML = GEN[+$("sGen").value].s.map((s) => `<option>${esc(s)}</option>`).join("");
+};
+$("sGen").onchange = fillSubs;
+fillSubs();
+$("sort").value = state.sort;
+const drawStats = (w) => {
+  const nP = new Set(DATA.map((d) => d.city)).size;
+  $("stats").innerHTML =
+    `<b>${fmtN(DATA.length)}</b> canciones, discos y canales en <b>${fmtN(nP)}</b> lugares de <b>${countries.length}</b> países. Versión beta 0.12` +
+    (w ? `. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(w.built).toLocaleDateString("es-CL")}` : "");
+};
+drawStats();
+
+/* filtering */
+const baseMatch = (d) =>
+  (d.year ? Math.max(Y0, d.year) >= state.y0 && d.year <= state.y1 : state.y0 === Y0 && state.y1 === Y1) &&
+  (!state.country || countryOf(d) === state.country);
+const genMatch = (d) => {
+  if (!state.gens.size) return true;
+  if (!state.gens.has(d.gen)) return false;
+  const own = GEN[d.gen].s.filter((s) => state.subs.has(s));
+  return !own.length || own.includes(d.sub);
+};
+const match = (d) => baseMatch(d) && genMatch(d);
+const filtered = () => state.gens.size || state.y0 > Y0 || state.y1 < Y1 || state.country;
+const why = (d) => {
+  const p = [];
+  if (state.gens.size) p.push(state.subs.has(d.sub) ? d.sub : GEN[d.gen].n);
+  if (state.y0 > Y0 || state.y1 < Y1) p.push(`${state.y0} a ${state.y1}`);
+  if (state.country) p.push(state.country);
+  return "Coincide: " + p.join(", ");
+};
+let rndSeed = Math.random();
+const order = (arr) => {
+  const ya = (d) => d.year || 9999;
+  if (state.sort === "old") return arr.sort((a, b) => ya(a) - ya(b));
+  if (state.sort === "new") return arr.sort((a, b) => (b.year || 0) - (a.year || 0));
+  if (state.sort === "rnd") {
+    const h = (s) => {
+      let x = 0;
+      for (const c of s) x = (x * 31 + c.charCodeAt(0) + rndSeed * 1e6) % 1e9;
+      return x;
+    };
+    return arr.sort((a, b) => h(a.id) - h(b.id));
+  }
+  const mix = (list) => {
+    const by = new Map();
+    list
+      .sort((a, b) => ya(a) - ya(b))
+      .forEach((d) => {
+        const c = countryOf(d);
+        if (!by.has(c)) by.set(c, []);
+        by.get(c).push(d);
+      });
+    const qs = [...by.values()].sort((a, b) => b.length - a.length),
+      out = [];
+    let i = 0,
+      more = true;
+    while (more) {
+      more = false;
+      for (const q of qs)
+        if (i < q.length) {
+          out.push(q[i]);
+          more = true;
+        }
+      i++;
+    }
+    return out;
+  };
+  return mix(arr.filter((d) => d.cur)).concat(mix(arr.filter((d) => !d.cur)));
+};
+
+const chipHTML = (label, c, attrs, pressed, n, dis) =>
+  `<button class="chip" type="button" style="--c:${c}" aria-pressed="${pressed}" ${attrs} ${dis ? "disabled" : ""}><i></i>${esc(label)} <small>${n}</small></button>`;
+const renderChips = () => {
+  const pool = DATA.filter(baseMatch);
+  $("chips").innerHTML = GEN.map((g, i) => {
+    const n = pool.filter((d) => d.gen === i).length;
+    return chipHTML(g.n, g.c, `data-g="${i}"`, state.gens.has(i), fmtN(n), !n && !state.gens.has(i));
+  }).join("");
+  $("subs").innerHTML = [...state.gens]
+    .map((i) => {
+      const g = GEN[i];
+      return `<div class="subs" style="--c:${g.c}"><p>Subgéneros de ${esc(g.n)}</p><div class="chips">${g.s
+        .map((s) => {
+          const n = pool.filter((d) => d.sub === s).length;
+          return chipHTML(s, g.c, `data-s="${esc(s)}"`, state.subs.has(s), n, !n && !state.subs.has(s));
+        })
+        .join("")}</div></div>`;
+    })
+    .join("");
+};
+let shownObjs = [],
+  listLim = 120;
+function drawList() {
+  const shown = shownObjs,
+    rows = shown.slice(0, listLim);
+  $("list").innerHTML = shown.length
+    ? rows
+        .map((d) => {
+          const g = GEN[d.gen],
+            v = vid(d),
+            on = d.id === nowId;
+          return `<div class="trk ${on ? "on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="ip" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="item" type="button" data-id="${d.id}"><span class="yr" style="color:${g.c}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="it">${esc(d.song || d.obra)}${on ? '<span class="nowtag">Sonando</span>' : ""}${d.pend ? '<span class="pend">Pendiente</span>' : ""}</p><p class="is">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="gt" style="--c:${g.c}"><i></i>${esc(d.sub)}</span>${filtered() ? `<p class="why">${esc(why(d))}</p>` : ""}</span></button></div>`;
+        })
+        .join("") +
+      (shown.length > listLim
+        ? `<button class="morebtn" type="button" id="moreRows">Mostrar ${fmtN(Math.min(150, shown.length - listLim))} más, quedan ${fmtN(shown.length - listLim)}</button>`
+        : "")
+    : `<div class="empty"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
+  const es = $("emptySuggest");
+  if (es) es.onclick = openSuggest;
+  markList();
+}
+const render = () => {
+  const all = DATA.filter(match),
+    shown = order(state.focus ? all.filter((d) => d.city === state.focus) : all);
+  renderChips();
+  $("count").textContent = fmtN(shown.length);
+  $("countTxt").textContent = shown.length === 1 ? "resultado" : "resultados";
+  $("yrOut").textContent = `${state.y0} a ${state.y1}`;
+  $("trk").style.left = ((state.y0 - Y0) / (Y1 - Y0)) * 100 + "%";
+  $("trk").style.right = ((Y1 - state.y1) / (Y1 - Y0)) * 100 + "%";
+  $("focus").hidden = !state.focus;
+  if (state.focus) $("focusName").textContent = CITIES[state.focus][0];
+  const top = d3
+    .rollups(
+      all,
+      (v) => [v.length, v[0].gen],
+      (d) => d.sub,
+    )
+    .filter(([sb, [n, g]]) => sb !== GEN[g].n)
+    .sort((a, b) => b[1][0] - a[1][0])
+    .slice(0, 6);
+  $("pulse").innerHTML = top.length
+    ? `<p>Escenas con más canciones aquí</p><div class="chips">${top.map(([sb, [n, gi]]) => chipHTML(sb, GEN[gi].c, `data-ps="${esc(sb)}" data-pg="${gi}"`, state.subs.has(sb), fmtN(n))).join("")}</div>`
+    : "";
+  lastShown = shown.map((d) => d.id);
+  drawPlayAll(shown);
+  shownObjs = shown;
+  listLim = 120;
+  drawList();
+  setData(all);
+};
+
+/* globe */
+const cv = $("cv"),
+  ctx = cv.getContext("2d"),
+  svg = d3.select("#g");
+const proj = d3.geoOrthographic().clipAngle(90).rotate([70.67, 33.45]).precision(0.4);
+const pathC = d3.geoPath(proj, ctx),
+  pathS = d3.geoPath(proj),
+  grat = d3.geoGraticule10();
+const mk = (t) => {
+  const f = topojson.feature(t, t.objects.countries).features;
+  return {
+    f,
+    b: topojson.mesh(t, t.objects.countries, (a, b) => a !== b),
+    c: topojson.mesh(t, t.objects.countries, (a, b) => a === b),
+  };
+};
+const LO = mk(TOPO110);
+let HI = null;
+fetch("countries-50m.json")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((t) => {
+    if (t) {
+      HI = mk(t);
+      paint();
+    }
+  })
+  .catch(() => {});
+const SHADES = ["#f3dfb0", "#efd7a2", "#eacf98", "#f1dbab"];
+let W = 0,
+  H = 0,
+  base = 1,
+  zoom = 1.3,
+  auto = false,
+  moving = false,
+  activeC = new Set(),
+  settle = 0;
+const yOff = () => {
+  const pl = document.getElementById("player");
+  return pl && !pl.hidden && innerWidth > 900 ? Math.round(H * 0.17) : 0;
+};
+const size = () => {
+  const el = $("globe"),
+    dpr = Math.min(2, devicePixelRatio || 1);
+  W = el.clientWidth;
+  H = el.clientHeight;
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sky.width = W * dpr;
+  sky.height = H * dpr;
+  buildSky();
+  svg.attr("viewBox", `0 0 ${W} ${H}`);
+  base = Math.min(W, H) * 0.43;
+  proj.translate([W / 2, H / 2 - yOff()]).scale(base * zoom);
+  paint();
+};
+function paintGlobe() {
+  const [cx, cy] = proj.translate(),
+    R = proj.scale(),
+    L = moving && !HI ? LO : moving ? LO : HI || LO;
+  ctx.clearRect(0, 0, W, H);
+  let g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.16);
+  g.addColorStop(0, "rgba(120,160,255,.45)");
+  g.addColorStop(1, "rgba(120,160,255,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 1.16, 0, 7);
+  ctx.fill();
+  g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R);
+  g.addColorStop(0, "#4f70f2");
+  g.addColorStop(0.55, "#2238b8");
+  g.addColorStop(1, "#101a6a");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  pathC({ type: "Sphere" });
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.09)";
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  pathC(grat);
+  ctx.stroke();
+  L.f.forEach((f, i) => {
+    const es = NUM2ES[f.id] || EN2ES[f.properties.name];
+    ctx.fillStyle = es && activeC.has(es) ? "#fbc979" : SHADES[i % 4];
+    ctx.beginPath();
+    pathC(f);
+    ctx.fill();
+  });
+  ctx.strokeStyle = "rgba(140,100,40,.45)";
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  pathC(L.b);
+  ctx.stroke();
+  ctx.strokeStyle = "#c79f55";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  pathC(L.c);
+  ctx.stroke();
+  const sun = sunPos(new Date()),
+    anti = [sun[0] + 180, -sun[1]];
+  [
+    [102, 0.05],
+    [98, 0.06],
+    [94, 0.08],
+    [90, 0.3],
+  ].forEach(([r, a]) => {
+    ctx.fillStyle = `rgba(3,6,30,${a})`;
+    ctx.beginPath();
+    pathC(d3.geoCircle().center(anti).radius(r).precision(3)());
+    ctx.fill();
+  });
+  const ctrS = proj.invert([cx, cy]);
+  if (ctrS && d3.geoDistance(sun, ctrS) < 1.5) {
+    const p = proj(sun),
+      sg = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 26);
+    sg.addColorStop(0, "rgba(255,236,150,.95)");
+    sg.addColorStop(0.25, "rgba(255,214,90,.55)");
+    sg.addColorStop(1, "rgba(255,214,90,0)");
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 26, 0, 7);
+    ctx.fill();
+  }
+  g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.2, cx, cy, R * 1.02);
+  g.addColorStop(0, "rgba(255,255,255,.10)");
+  g.addColorStop(0.6, "rgba(10,16,70,0)");
+  g.addColorStop(1, "rgba(6,10,50,.5)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  pathC({ type: "Sphere" });
+  ctx.fill();
+}
+const gRoute = svg.append("g"),
+  gConn = svg.append("g"),
+  gTrip = svg.append("g"),
+  gPins = svg.append("g");
+/* sun position for the day and night line */
+const sunTick = () => {
+  $("sunpill").textContent =
+    `Día y noche en tiempo real, ${new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })} en tu hora`;
+  paint();
+};
+setInterval(sunTick, 60000);
+/* sky: three depth layers, seeded so it never flickers */
+const sky = $("sky"),
+  sctx = sky.getContext("2d");
+let skyL = [];
+const rnd = (() => {
+  let s = 20261126;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+})();
+const TEMP = ["#cfdcff", "#e6ecff", "#ffffff", "#fff3dc", "#ffdcb4"];
+function buildSky() {
+  const dpr = Math.min(2, devicePixelRatio || 1),
+    LW = W + 240,
+    LH = H + 240;
+  skyL = [
+    { n: Math.round((LW * LH) / 2600), r: [0.35, 0.8], a: [0.25, 0.7], par: 0.12, band: 1 },
+    { n: Math.round((LW * LH) / 16000), r: [0.8, 1.4], a: [0.55, 1], par: 0.3, glow: 1 },
+    { n: 9, r: [5, 11], a: [0.05, 0.11], par: 0.9, bokeh: 1 },
+  ].map((L) => {
+    const c = document.createElement("canvas");
+    c.width = LW * dpr;
+    c.height = LH * dpr;
+    const x = c.getContext("2d");
+    x.scale(dpr, dpr);
+    if (L.band) {
+      for (let i = 0; i < 140; i++) {
+        const px = (i / 140) * LW,
+          py = LH * (0.5 + 0.18 * Math.sin((px / LW) * Math.PI * 2)),
+          rr = 70 + rnd() * 110,
+          g = x.createRadialGradient(px, py, 0, px, py, rr);
+        g.addColorStop(0, i % 3 ? "rgba(120,140,230,.035)" : "rgba(255,220,190,.03)");
+        g.addColorStop(1, "rgba(120,140,230,0)");
+        x.fillStyle = g;
+        x.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+      }
+    }
+    for (let i = 0; i < L.n; i++) {
+      const px = rnd() * LW,
+        py =
+          L.band && rnd() < 0.35
+            ? LH * (0.5 + 0.18 * Math.sin((px / LW) * Math.PI * 2)) + (rnd() - 0.5) * 120
+            : rnd() * LH,
+        r = L.r[0] + rnd() * (L.r[1] - L.r[0]),
+        a = L.a[0] + rnd() * (L.a[1] - L.a[0]),
+        col = TEMP[Math.floor(rnd() * TEMP.length)];
+      const rr = L.bokeh ? r : L.glow ? r * 3.2 : r * 2,
+        g = x.createRadialGradient(px, py, 0, px, py, rr);
+      if (L.bokeh) {
+        g.addColorStop(0, `rgba(200,215,255,${a})`);
+        g.addColorStop(0.75, `rgba(200,215,255,${a * 0.8})`);
+        g.addColorStop(1, "rgba(200,215,255,0)");
+      } else {
+        x.globalAlpha = a;
+        g.addColorStop(0, "#fff");
+        g.addColorStop(L.glow ? 0.18 : 0.35, col);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+      }
+      x.fillStyle = g;
+      x.beginPath();
+      x.arc(px, py, rr, 0, 7);
+      x.fill();
+      x.globalAlpha = 1;
+    }
+    return { c, par: L.par, LW, LH };
+  });
+}
+function paintSky() {
+  if (!skyL.length) return;
+  const dpr = Math.min(2, devicePixelRatio || 1),
+    r = proj.rotate();
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sctx.clearRect(0, 0, W, H);
+  const vg = sctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, "#0a1033");
+  vg.addColorStop(1, "#010208");
+  sctx.fillStyle = vg;
+  sctx.fillRect(0, 0, W, H);
+  skyL.forEach((L) => {
+    const ox = -((((r[0] * L.par * 3) % L.LW) + L.LW) % L.LW),
+      oy = -120 + Math.max(-110, Math.min(110, r[1] * L.par * 2));
+    sctx.drawImage(L.c, ox, oy, L.LW, L.LH);
+    sctx.drawImage(L.c, ox + L.LW, oy, L.LW, L.LH);
+  });
+}
+/* country labels */
+function paintLabels() {
+  const [cx, cy] = proj.translate(),
+    ctr = proj.invert([cx, cy]);
+  if (!ctr) return;
+  const names = zoom >= 1.6,
+    act = new Set([...activeC].map((c) => ACT_A3[c]));
+  const boxes = [];
+  const list = [...LABELS].sort((a, b) => act.has(b[0]) - act.has(a[0]) || b[4] - a[4]);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  for (const L of list) {
+    if (L[0] === "ATA") continue;
+    if (d3.geoDistance([L[2], L[3]], ctr) > 1.25) continue;
+    if (!act.has(L[0]) && L[4] * zoom * zoom < (names ? 6 : 14)) continue;
+    const p = proj([L[2], L[3]]),
+      a = act.has(L[0]),
+      txt = names ? L[1] : L[0];
+    ctx.font = `${a ? 800 : 600} ${names ? 12 : 10.5}px Archivo, system-ui, sans-serif`;
+    const w = ctx.measureText(txt).width + 8,
+      h = names ? 16 : 14,
+      bx = [p[0] - w / 2, p[1] - h / 2, w, h];
+    if (boxes.some((b) => bx[0] < b[0] + b[2] && bx[0] + bx[2] > b[0] && bx[1] < b[1] + b[3] && bx[1] + bx[3] > b[1]))
+      continue;
+    boxes.push(bx);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(255,246,226,.9)";
+    ctx.strokeText(txt, p[0], p[1]);
+    ctx.fillStyle = a ? "#8a2c06" : "#5f4a2a";
+    ctx.fillText(txt, p[0], p[1]);
+  }
+}
+const arc = d3.arc(),
+  pie = d3
+    .pie()
+    .sort(null)
+    .value((d) => d[1]);
+let cityAgg = [],
+  route = [],
+  nowId = "",
+  nowCity = "",
+  lastShown = [];
+function setData(all) {
+  activeC = new Set(all.map(countryOf));
+  cityAgg = d3
+    .rollups(
+      all,
+      (v) => {
+        const by = d3
+          .rollups(
+            v,
+            (w) => w.length,
+            (d) => d.gen,
+          )
+          .sort((a, b) => b[1] - a[1]);
+        return { n: v.length, by };
+      },
+      (d) => d.city,
+    )
+    .map(([k, o]) => ({ k, ...o, ll: [CITIES[k][3], CITIES[k][2]] }));
+  route = [];
+  if (filtered() && !state.focus && all.length <= 80) {
+    const seq = all.filter((d) => d.year).sort((a, b) => a.year - b.year);
+    seq.forEach((d) => {
+      if (!route.length || route.at(-1).city !== d.city) route.push(d);
+    });
+    route = route.slice(0, 30);
+  }
+  const cities = new Set(route.map((d) => d.city));
+  $("routePill").hidden = cities.size < 2;
+  if (cities.size >= 2)
+    $("routeTxt").textContent = `Ruta en el tiempo: ${route[0].year} a ${route.at(-1).year}, ${cities.size} lugares`;
+  paint();
+}
+function paint() {
+  paintSky();
+  paintGlobe();
+  paintLabels();
+  paintPins();
+}
+function paintPins() {
+  const ctr = proj.invert(proj.translate());
+  if (!ctr) return;
+  const segs = [];
+  for (let i = 1; i < route.length; i++) segs.push({ k: i, a: route[i - 1], b: route[i] });
+  const rs = gRoute.selectAll("path").data(segs, (s) => s.k);
+  rs.enter()
+    .append("path")
+    .attr("class", "route")
+    .merge(rs)
+    .attr("stroke", (s) => GEN[s.b.gen].c)
+    .attr("d", (s) =>
+      pathS({
+        type: "LineString",
+        coordinates: [
+          [CITIES[s.a.city][3], CITIES[s.a.city][2]],
+          [CITIES[s.b.city][3], CITIES[s.b.city][2]],
+        ],
+      }),
+    );
+  rs.exit().remove();
+  paintConn();
+  const vis = [];
+  for (const p of cityAgg) if (d3.geoDistance(p.ll, ctr) < 1.5) vis.push(p);
+  if (moving) {
+    gPins.attr("display", "none");
+    for (const p of vis) {
+      const xy = proj(p.ll);
+      ctx.fillStyle = GEN[p.by[0][0]].c;
+      ctx.beginPath();
+      ctx.arc(xy[0], xy[1], 2 + Math.min(5, Math.log2(p.n + 1) * 0.8), 0, 7);
+      ctx.fill();
+    }
+    return;
+  }
+  gPins.attr("display", null);
+  const cell = Math.max(22, 40 - zoom * 3),
+    cl = [];
+  vis.sort(
+    (a, b) => (b.k === nowCity) - (a.k === nowCity) || (b.k === state.focus) - (a.k === state.focus) || b.n - a.n,
+  );
+  for (const p of vis) {
+    const xy = proj(p.ll);
+    let c = null;
+    for (const q of cl) {
+      const dx = q.xy[0] - xy[0],
+        dy = q.xy[1] - xy[1];
+      if (dx * dx + dy * dy < cell * cell) {
+        c = q;
+        break;
+      }
+    }
+    if (c) {
+      c.n += p.n;
+      c.places.push(p.k);
+      for (const [g, n] of p.by) c.g.set(g, (c.g.get(g) || 0) + n);
+    } else cl.push({ k: p.k, xy, ll: p.ll, n: p.n, places: [p.k], g: new Map(p.by) });
+  }
+  cl.forEach((c) => {
+    c.by = [...c.g].sort((a, b) => b[1] - a[1]);
+  });
+  const lbl = new Set(
+    [...cl]
+      .sort((a, b) => b.n - a.n)
+      .slice(0, zoom >= 2.4 ? 40 : zoom >= 1.6 ? 18 : 8)
+      .map((c) => c.k),
+  );
+  const hot = (c) => c.places.includes(nowCity);
+  const sel = gPins.selectAll("g.pin").data(cl, (c) => c.k);
+  const en = sel.enter().append("g").attr("class", "pin").attr("tabindex", 0).attr("role", "button");
+  en.append("circle")
+    .attr("class", "sonar")
+    .style("animation-delay", (c) => -(hash(c.k) % 28) / 10 + "s");
+  en.append("circle").attr("class", "bg");
+  en.append("g").attr("class", "ring");
+  en.append("circle").attr("class", "core").attr("fill", "#fff");
+  en.append("text")
+    .attr("class", "num")
+    .attr("text-anchor", "middle")
+    .attr("dy", "0.35em")
+    .attr("font-weight", 800)
+    .attr("fill", "#0b1352")
+    .style("pointer-events", "none");
+  en.append("text").attr("class", "clabel");
+  en.on("click", (e, c) => {
+    e.stopPropagation();
+    pinClick(c);
+  }).on("keydown", (e, c) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      pinClick(c);
+    }
+  });
+  const m = en
+    .merge(sel)
+    .attr("transform", (c) => `translate(${c.xy[0]},${c.xy[1]})`)
+    .attr(
+      "aria-label",
+      (c) =>
+        `${CITIES[c.k][0]}${c.places.length > 1 ? ` y ${c.places.length - 1} lugares cercanos` : ""}: ${fmtN(c.n)} canciones`,
+    );
+  const R = (c) => 7 + Math.log2(c.n + 1) * 2.6;
+  m.select(".sonar")
+    .attr("r", R)
+    .attr("stroke", (c) => GEN[c.by[0][0]].c);
+  m.select(".bg")
+    .attr("r", (c) => R(c) + (hot(c) ? 7 : 2.5))
+    .attr("fill", (c) => (hot(c) ? "#ffffff" : "#0b1352"))
+    .attr("opacity", (c) => (hot(c) ? 0.95 : 0.55));
+  m.select(".core").attr("r", (c) => (c.n > 1 ? R(c) * 0.55 : R(c) * 0.32));
+  m.select(".num")
+    .attr("font-size", (c) => (c.n >= 1000 ? 8.5 : 10))
+    .text((c) => (c.n > 1 ? fmtK(c.n) : ""));
+  m.select(".clabel")
+    .attr("x", (c) => R(c) + 6)
+    .attr("dy", "0.35em")
+    .text((c) =>
+      lbl.has(c.k) || c.k === state.focus || hot(c)
+        ? CITIES[c.k][0] + (c.places.length > 1 ? ` +${c.places.length - 1}` : "")
+        : "",
+    );
+  m.select(".ring").each(function (c) {
+    const r = R(c);
+    const s = d3
+      .select(this)
+      .selectAll("path")
+      .data(pie(c.by.slice(0, 6)));
+    s.enter()
+      .append("path")
+      .merge(s)
+      .attr("fill", (a) => GEN[a.data[0]].c)
+      .attr("d", (a) => arc({ innerRadius: r * 0.55, outerRadius: r, startAngle: a.startAngle, endAngle: a.endAngle }));
+    s.exit().remove();
+  });
+  sel.exit().remove();
+}
+const pinClick = (c) => {
+  if (c.places.length === 1 || zoom >= 4.5) pickCity(c.k);
+  else {
+    stopAll();
+    flyTo(c.ll, Math.min(6, Math.max(zoom * 2, 2.4)));
+  }
+};
+let connTo = [];
+function paintConn() {
+  const s1 = gConn.selectAll("path").data(nowCity ? connTo : [], (d) => d.k);
+  s1.enter()
+    .append("path")
+    .attr("class", "conn")
+    .merge(s1)
+    .attr("stroke", (d) => GEN[d.g].c)
+    .attr("d", (d) => pathS({ type: "LineString", coordinates: [d.a, d.b] }));
+  s1.exit().remove();
+  const segs = [];
+  if (mode === "viaje")
+    for (let i = 1; i <= qi && i < queue.length; i++) {
+      const a = byId(queue[i - 1]),
+        b = byId(queue[i]);
+      if (a && b && a.city !== b.city)
+        segs.push({
+          k: a.id + b.id,
+          a: [CITIES[a.city][3], CITIES[a.city][2]],
+          b: [CITIES[b.city][3], CITIES[b.city][2]],
+        });
+    }
+  const s2 = gTrip.selectAll("path").data(segs, (d) => d.k);
+  s2.enter()
+    .append("path")
+    .attr("class", "tripl")
+    .merge(s2)
+    .attr("d", (d) => pathS({ type: "LineString", coordinates: [d.a, d.b] }));
+  s2.exit().remove();
+}
+const ro = new ResizeObserver(size);
+ro.observe($("globe"));
+const motion = () => {
+  moving = true;
+  clearTimeout(settle);
+  settle = setTimeout(() => {
+    moving = false;
+    paint();
+  }, 140);
+};
+const stopAll = () => {
+  auto = false;
+  stopTour();
+  stopYears();
+};
+svg.call(
+  d3
+    .drag()
+    .on("start", stopAll)
+    .on("drag", (e) => {
+      const r = proj.rotate(),
+        k = 70 / proj.scale();
+      proj.rotate([r[0] + e.dx * k, Math.max(-80, Math.min(80, r[1] - e.dy * k))]);
+      motion();
+      paint();
+    }),
+);
+svg.on("click", (e) => {
+  const ll = proj.invert(d3.pointer(e));
+  if (!ll) return;
+  const L = HI || LO;
+  const f = L.f.find((f) => d3.geoContains(f, ll));
+  const es = f && (NUM2ES[f.id] || EN2ES[f.properties.name]);
+  if (es && countries.includes(es)) {
+    stopAll();
+    state.country = state.country === es ? "" : es;
+    $("country").value = state.country;
+    state.focus = "";
+    showList();
+    render();
+  }
+});
+const setZoom = (z) => {
+  zoom = Math.max(1, Math.min(6, z));
+  proj.scale(base * zoom);
+  motion();
+  paint();
+};
+$("zin").onclick = () => {
+  auto = false;
+  setZoom(zoom * 1.5);
+};
+$("zout").onclick = () => setZoom(zoom / 1.5);
+$("g").addEventListener(
+  "wheel",
+  (e) => {
+    e.preventDefault();
+    auto = false;
+    setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+  },
+  { passive: false },
+);
+d3.timer(() => {
+  if (!auto) return;
+  const r = proj.rotate();
+  proj.rotate([r[0] + 0.06, r[1]]);
+  motion();
+  paint();
+});
+const flyTo = (ll, z) => {
+  const from = proj.rotate(),
+    to = [-ll[0], -ll[1]],
+    z0 = zoom,
+    z1 = z || zoom;
+  if (RM) {
+    proj.rotate(to);
+    zoom = z1;
+    proj.scale(base * zoom);
+    paint();
+    return;
+  }
+  const it = d3.interpolate(from, to);
+  d3.transition()
+    .duration(1000)
+    .tween("rot", () => (t) => {
+      proj.rotate(it(t));
+      zoom = z0 + (z1 - z0) * t;
+      proj.scale(base * zoom);
+      motion();
+      paint();
+    });
+};
+const pickCity = (k) => {
+  stopAll();
+  state.focus = k;
+  state.open = "";
+  showList();
+  render();
+  flyTo([CITIES[k][3], CITIES[k][2]], Math.max(zoom, 2.2));
+};
+/* reproductor: el reproductor oficial de YouTube, dentro de la app */
+const PLAY = `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#fff"/></svg>`;
+const PAUSE = `<svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4h3v12H6zM11 4h3v12h-3z" fill="#fff"/></svg>`;
+const EQ = `<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
+const BAD = new Set(store.get("gm-bad", []));
+const rawVid = (d) =>
+  d.ch ? "ch:" + d.ch : d.pl ? "pl:" + d.pl : ytId(links[d.id] || "") || d.yt || ytId(d.url || "") || null;
+const vid = (d) => {
+  const v = rawVid(d);
+  return v && !BAD.has(v) ? v : null;
+};
+const ytUrl = (d) => {
+  const v = rawVid(d) || "";
+  return v.startsWith("ch:")
+    ? "https://www.youtube.com/channel/" + v.slice(3)
+    : v.startsWith("pl:")
+      ? "https://www.youtube.com/playlist?list=" + v.slice(3)
+      : "https://www.youtube.com/watch?v=" + v;
+};
+const plOf = (v) => (v.startsWith("ch:") ? "UU" + v.slice(5) : v.startsWith("pl:") ? v.slice(3) : null);
+let ytP = null,
+  ytReadyP = null,
+  ytIsReady = false,
+  pend = null,
+  queue = [],
+  qi = 0,
+  pState = -1,
+  errT = 0,
+  mode = "lista";
+const loadYT = () =>
+  ytReadyP ||
+  (ytReadyP = new Promise((res) => {
+    if (window.YT && YT.Player) return res();
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      prev && prev();
+      res();
+    };
+    const sc = document.createElement("script");
+    sc.src = "https://www.youtube.com/iframe_api";
+    sc.onerror = () => showErr("No se pudo cargar el reproductor de YouTube. Revisa tu conexión.");
+    document.head.appendChild(sc);
+  }));
+loadYT();
+const byId = (id) => IDX.get(id);
+function drawPlayAll(shown) {
+  const n = shown.filter(vid).length,
+    b = $("playAll");
+  if (!b) return;
+  $("paTitle").textContent = state.focus
+    ? `Escuchar ${CITIES[state.focus][0]}`
+    : filtered()
+      ? "Escuchar esta selección"
+      : "Escuchar todo el mapa";
+  $("paSub").textContent = n
+    ? `${fmtN(n)} ${n === 1 ? "canción" : "canciones"}, una tras otra`
+    : "No hay canciones para este cruce";
+  b.disabled = !n;
+}
+function playQueue(ids, start) {
+  mode = "lista";
+  queue = ids.filter((id) => {
+    const d = byId(id);
+    return d && vid(d);
+  });
+  if (!queue.length) return;
+  qi = Math.max(0, queue.indexOf(start));
+  playAt(qi, true);
+}
+function playAt(i, fly) {
+  clearTimeout(errT);
+  qi = (i + queue.length) % queue.length;
+  const d = byId(queue[qi]);
+  if (!d) return;
+  const v = vid(d);
+  const wasHidden = $("player").hidden;
+  nowId = d.id;
+  nowCity = d.city;
+  connTo = connsOf(d, 10).map((x) => ({
+    k: x.id,
+    g: x.gen,
+    a: [CITIES[d.city][3], CITIES[d.city][2]],
+    b: [CITIES[x.city][3], CITIES[x.city][2]],
+  }));
+  $("player").hidden = false;
+  if (wasHidden) size();
+  $("playAll").hidden = true;
+  document.body.classList.add("playing");
+  $("pErr").hidden = true;
+  drawPlayer();
+  markList();
+  paintPins();
+  const c = CITIES[d.city];
+  if (fly !== false) flyTo([c[3], c[2]], Math.max(zoom, 1.8));
+  const load = (p, x) => {
+    const l = plOf(x);
+    if (l) p.loadPlaylist({ list: l, listType: "playlist", index: 0 });
+    else p.loadVideoById(x);
+  };
+  const go = () => {
+    if (ytP && ytIsReady) {
+      load(ytP, v);
+    } else if (ytP) {
+      pend = v;
+    } else {
+      const l = plOf(v);
+      ytP = new YT.Player("ytplayer", {
+        width: "100%",
+        height: "100%",
+        host: "https://www.youtube-nocookie.com",
+        ...(l ? {} : { videoId: v }),
+        playerVars: {
+          autoplay: 1,
+          playsinline: 1,
+          rel: 0,
+          origin: location.origin,
+          ...(l ? { listType: "playlist", list: l } : {}),
+        },
+        events: {
+          onReady: (e) => {
+            ytIsReady = true;
+            if (pend) {
+              load(e.target, pend);
+              pend = null;
+            } else e.target.playVideo();
+          },
+          onStateChange: onState,
+          onError: onErr,
+        },
+      });
+    }
+  };
+  if (window.YT && YT.Player) go();
+  else loadYT().then(go);
+}
+const multi = () => queue.length > 1 || mode === "viaje";
+function onState(e) {
+  pState = e.data;
+  const d = byId(nowId);
+  if (e.data === 0) {
+    if (multi()) advance();
+    return;
+  }
+  if (e.data === 1 && d && (d.ch || d.pl) && multi() && ytP.getPlaylistIndex && ytP.getPlaylistIndex() > 0) {
+    advance();
+    return;
+  }
+  drawToggle();
+}
+function advance() {
+  if (mode === "viaje" && qi >= queue.length - 1) {
+    const n = journeyNext();
+    if (n) queue.push(n.id);
+  }
+  if (queue.length) playAt(qi + 1);
+}
+function connsOf(d, lim) {
+  const out = [],
+    seen = new Set([countryOf(d)]);
+  const take = (pool) => {
+    if (!pool || !pool.length) return;
+    const st = Math.floor(Math.random() * pool.length);
+    for (let i = 0; i < pool.length && out.length < lim; i++) {
+      const x = pool[(st + i) % pool.length],
+        c = countryOf(x);
+      if (!c || seen.has(c) || x.id === d.id || !vid(x)) continue;
+      seen.add(c);
+      out.push(x);
+    }
+  };
+  if (d.sub && d.sub !== GEN[d.gen].n) take(SUBIDX.get(d.sub));
+  if (out.length < lim) take(SUBIDX.get("#" + d.gen));
+  return out;
+}
+function journeyNext() {
+  const d = byId(queue[queue.length - 1]);
+  if (!d) return null;
+  const recent = new Set(
+    queue.slice(-15).map((id) => {
+      const x = byId(id);
+      return x && countryOf(x);
+    }),
+  );
+  let c = connsOf(d, 40).filter((x) => !recent.has(countryOf(x)));
+  if (!c.length) c = connsOf(d, 40);
+  if (!c.length)
+    for (let i = 0; i < 80 && !c.length; i++) {
+      const x = DATA[Math.floor(Math.random() * DATA.length)];
+      if (vid(x) && countryOf(x) !== countryOf(d)) c = [x];
+    }
+  return c[0] || null;
+}
+function startJourney(id) {
+  stopAll();
+  const d = byId(id);
+  if (!d || !vid(d)) return;
+  mode = "viaje";
+  queue = [id];
+  qi = 0;
+  playAt(0, true);
+}
+function onErr() {
+  const d = byId(nowId);
+  showErr(
+    `Este video no se puede reproducir fuera de YouTube. <a href="${d ? ytUrl(d) : "#"}" target="_blank" rel="noopener">Ábrelo en YouTube</a>${multi() ? ". Pasamos a la siguiente." : "."}`,
+  );
+  if (d) {
+    BAD.add(rawVid(d));
+    store.set("gm-bad", [...BAD].slice(-3000));
+  }
+  if (multi()) errT = setTimeout(advance, 1800);
+}
+function showErr(h) {
+  $("pErr").innerHTML = h;
+  $("pErr").hidden = false;
+}
+function drawToggle() {
+  const on = pState === 1 || pState === 3;
+  $("pToggle").innerHTML = on ? PAUSE : PLAY;
+  $("pToggle").setAttribute("aria-label", on ? "Pausar" : "Reproducir");
+  document.body.classList.toggle("pnow", pState === 1);
+}
+function drawPlayer() {
+  const d = byId(nowId);
+  if (!d) return;
+  const c = CITIES[d.city];
+  $("pTitle").textContent = d.song || d.obra;
+  $("pSub").textContent =
+    `${d.ch ? "Canal oficial" : d.art}, ${c[0]}${d.year ? " " + d.year : ""}${d.pl ? ". Disco completo" : ""}`;
+  $("pPos").textContent =
+    mode === "viaje" ? `Parada ${qi + 1}` : queue.length > 1 ? `${fmtN(qi + 1)} de ${fmtN(queue.length)}` : "";
+  const prev = mode === "viaje" && qi > 0 && byId(queue[qi - 1]);
+  if (prev) {
+    const via = prev.sub === d.sub && d.sub !== GEN[d.gen].n ? d.sub : GEN[d.gen].n;
+    $("pConn").textContent = `Viaje: de ${countryOf(prev)} a ${countryOf(d)}, unidas por ${via}`;
+    $("pConn").hidden = false;
+  } else if (connTo.length) {
+    $("pConn").textContent = `${d.sub} también suena en ${connTo
+      .slice(0, 3)
+      .map((x) => countryOf(byId(x.k)))
+      .join(", ")}${connTo.length > 3 ? " y más" : ""}. Las líneas del globo muestran esas conexiones.`;
+    $("pConn").hidden = false;
+  } else $("pConn").hidden = true;
+  $("pTrip").setAttribute("aria-pressed", mode === "viaje");
+  $("pYt").href = ytUrl(d);
+  drawToggle();
+}
+function markList() {
+  document.querySelectorAll("#list .trk").forEach((r) => {
+    const on = r.dataset.id === nowId;
+    r.classList.toggle("on", on);
+    const b = r.querySelector(".ip");
+    if (b) b.innerHTML = on ? EQ : PLAY;
+    const t = r.querySelector(".it");
+    if (t) {
+      const tag = t.querySelector(".nowtag");
+      if (on && !tag) t.insertAdjacentHTML("beforeend", '<span class="nowtag">Sonando</span>');
+      if (!on && tag) tag.remove();
+    }
+  });
+  const cp = $("cardPlay");
+  if (cp && state.open) cp.textContent = state.open === nowId ? "Sonando ahora" : "Escuchar aquí";
+}
+$("pToggle").onclick = () => {
+  if (!ytP || !ytIsReady) return;
+  if (pState === 1) ytP.pauseVideo();
+  else ytP.playVideo();
+};
+$("pNext").onclick = advance;
+const repUrl = (d) =>
+  `reclamos.html?link=${encodeURIComponent(ytUrl(d))}&obra=${encodeURIComponent((d.song || d.obra) + ", " + d.art)}`;
+$("pRep").onclick = () => {
+  const d = byId(nowId);
+  if (!d) return;
+  window.open(repUrl(d), "_blank", "noopener");
+  BAD.add(rawVid(d));
+  store.set("gm-bad", [...BAD].slice(-3000));
+  showErr(
+    "Ocultamos este video en este navegador y abrimos el formulario de reclamo en otra pestaña." +
+      (multi() ? " Pasamos a la siguiente." : ""),
+  );
+  if (multi()) {
+    clearTimeout(errT);
+    errT = setTimeout(advance, 1500);
+  } else if (ytP && ytIsReady) ytP.stopVideo();
+  markList();
+};
+$("pTrip").onclick = () => {
+  if (mode === "viaje") {
+    mode = "lista";
+    drawPlayer();
+    paintPins();
+    return;
+  }
+  mode = "viaje";
+  queue = [nowId];
+  qi = 0;
+  drawPlayer();
+  paintPins();
+};
+$("tripBtn").onclick = () =>
+  startJourney(nowId || lastShown[Math.floor(Math.random() * Math.min(lastShown.length, 30))]);
+$("pPrev").onclick = () => {
+  if (ytP && ytIsReady && ytP.getCurrentTime && ytP.getCurrentTime() > 5) {
+    ytP.seekTo(0, true);
+    return;
+  }
+  playAt(qi - 1);
+};
+$("pClose").onclick = () => {
+  clearTimeout(errT);
+  if (ytP && ytIsReady) ytP.stopVideo();
+  $("player").hidden = true;
+  $("playAll").hidden = false;
+  document.body.classList.remove("playing", "pnow");
+  nowId = "";
+  nowCity = "";
+  connTo = [];
+  mode = "lista";
+  size();
+  markList();
+  paintPins();
+};
+$("playAll").onclick = () => {
+  stopAll();
+  playQueue(lastShown, lastShown[0]);
+};
+
+/* ficha */
+const showList = () => {
+  $("card").hidden = true;
+  $("list").hidden = false;
+};
+const openCard = (id, fromTour) => {
+  const d = DATA.find((x) => x.id === id);
+  if (!d) return;
+  state.open = id;
+  if (!fromTour) stopAll();
+  const c = CITIES[d.city],
+    g = GEN[d.gen],
+    url = links[d.id] || d.url || "",
+    q = encodeURIComponent(d.art + " " + d.obra),
+    v = vid(d);
+  const rel = DATA.filter((x) => x.id !== d.id && x.city === d.city).slice(0, 4),
+    conn = connsOf(d, 6);
+  $("card").style.setProperty("--c", g.c);
+  $("card").innerHTML = `<button class="linkbtn" type="button" id="back">Volver a resultados</button>
+  <div class="cardtop"><span class="av bigav" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2>${esc(d.obra)}</h2><p class="by" style="margin:2px 0 0">${esc(d.art)}</p></div></div>
+  <p class="photo">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
+  ${DESC[d.sub] ? `<p style="margin:0 0 14px;font-size:14px;border-left:4px solid ${g.c};padding-left:10px"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
+  <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${esc(c[0])}, ${esc(c[1])}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
+  ${v ? `<p class="song">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
+  <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
+  <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
+  <form class="inline" id="lform" style="margin-top:10px"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
+  <p class="msg" id="lmsg" role="status"></p>
+  <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" id="cardSounds">Sonidos para crear en este estilo</button></div>
+  ${rel.length ? `<div class="rel"><p>Relacionadas por escena y lugar</p>${rel.map((x) => `<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c}">${x.year || "s/f"}</span><span><p class="it">${esc(x.song || x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>` : ""}
+  ${conn.length ? `<div class="rel"><p>Conexiones: ${esc(d.sub && d.sub !== g.n ? d.sub : g.n)} en otros países</p>${conn.map((x) => `<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c};font-size:15px">${esc(countryOf(x))}</span><span><p class="it">${esc(x.song || x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>` : ""}
+  ${d.wd ? `<p class="src">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : ""}
+  <p class="src"><a href="${repUrl(d)}" target="_blank" rel="noopener">Reportar un problema con esta ficha</a>: derechos, video no oficial o datos equivocados.</p>`;
+  $("list").hidden = true;
+  $("card").hidden = false;
+  $("back").onclick = () => {
+    state.open = "";
+    stopTour();
+    showList();
+  };
+  $("card")
+    .querySelectorAll(".rel .item")
+    .forEach((b) => (b.onclick = () => openCard(b.dataset.id)));
+  $("cardSounds").onclick = openSounds;
+  if ($("cardTrip")) $("cardTrip").onclick = () => startJourney(d.id);
+  if ($("cardPlay"))
+    $("cardPlay").onclick = () =>
+      playQueue(d.ch || d.pl ? [d.id] : lastShown.includes(d.id) ? lastShown : [d.id, ...rel.map((x) => x.id)], d.id);
+  $("lform").onsubmit = (e) => {
+    e.preventDefault();
+    let u;
+    try {
+      u = new URL($("lurl").value.trim());
+    } catch (x) {
+      $("lmsg").textContent = "Ese enlace no es válido. Copia la dirección completa, empezando por https://";
+      return;
+    }
+    if (!OK_HOSTS.test(u.hostname)) {
+      $("lmsg").textContent = "Por ahora aceptamos enlaces de YouTube, Bandcamp, SoundCloud, Audius o Spotify.";
+      return;
+    }
+    links[d.id] = u.href;
+    store.set("gm2-links", links);
+    openCard(d.id);
+    $("lmsg").textContent = ytId(u.href)
+      ? "Enlace guardado: desde ahora esta ficha suena con ese video. Un curador lo revisará."
+      : "Enlace guardado. Solo los enlaces de YouTube suenan dentro de la app; los demás abren la fuente.";
+  };
+  flyTo([c[3], c[2]], Math.max(zoom, 1.8));
+  $("card").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "nearest" });
+};
+$("list").addEventListener("click", (e) => {
+  if (e.target.closest("#moreRows")) {
+    listLim += 150;
+    drawList();
+    return;
+  }
+  const p = e.target.closest(".ip");
+  if (p) {
+    stopAll();
+    playQueue(lastShown, p.dataset.id);
+    return;
+  }
+  const b = e.target.closest(".item");
+  if (b) openCard(b.dataset.id);
+});
+
+/* living modes */
+let tourT = 0,
+  tourList = [],
+  tourI = 0,
+  yearsT = 0;
+function stopTour() {
+  clearInterval(tourT);
+  tourT = 0;
+  $("tourPill").hidden = true;
+}
+const stepTour = () => {
+  if (tourI >= tourList.length) {
+    stopTour();
+    return;
+  }
+  const d = tourList[tourI++];
+  $("tourTxt").textContent = `Viaje guiado ${tourI} de ${tourList.length}: ${CITIES[d.city][0]}, ${yearTxt(d)}`;
+  openCard(d.id, true);
+};
+if ($("startTour"))
+  $("startTour").onclick = () => {
+    stopYears();
+    auto = false;
+    tourList = DATA.filter(match)
+      .sort((a, b) => a.year - b.year)
+      .slice(0, 20);
+    if (!tourList.length) return;
+    tourI = 0;
+    $("tourPill").hidden = false;
+    stepTour();
+    tourT = setInterval(stepTour, 6000);
+  };
+$("stopTour").onclick = stopTour;
+function stopYears() {
+  clearInterval(yearsT);
+  yearsT = 0;
+  $("playYears").setAttribute("aria-pressed", "false");
+  $("playYears").textContent = "Recorrer décadas";
+}
+const setYears = (a, b) => {
+  state.y0 = a;
+  state.y1 = b;
+  $("y0").value = a;
+  $("y1").value = b;
+};
+$("playYears").onclick = () => {
+  if (yearsT) {
+    stopYears();
+    return;
+  }
+  stopTour();
+  let y = 1950;
+  $("playYears").setAttribute("aria-pressed", "true");
+  $("playYears").textContent = "Detener";
+  const tick = () => {
+    if (y > 2020) {
+      stopYears();
+      setYears(Y0, Y1);
+      showList();
+      render();
+      return;
+    }
+    setYears(y, y + 9);
+    showList();
+    render();
+    y += 10;
+  };
+  tick();
+  yearsT = setInterval(tick, RM ? 2200 : 1400);
+};
+
+/* sounds universe */
+const fsq = (q) => "https://freesound.org/search/?q=" + encodeURIComponent(q);
+let sMode = "music",
+  sGen = 0,
+  sSub = "",
+  sPool = [];
+function drawSounds() {
+  document.querySelectorAll("#sounds .mode").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === sMode));
+  $("gpick").innerHTML = GEN.map(
+    (g, i) =>
+      `<button class="gbtn" type="button" style="--c:${g.c}" data-g="${i}" aria-pressed="${i === sGen}"><i></i>${esc(g.n)}</button>`,
+  ).join("");
+  const c = GEN[sGen].c;
+  let tiles;
+  if (sMode === "music") {
+    const pool = DATA.filter((d) => d.gen === sGen)
+      .sort((a, b) => (b.sub === sSub) - (a.sub === sSub) || a.year - b.year)
+      .slice(0, 9);
+    sPool = pool.map((d) => d.id);
+    tiles = pool.map(
+      (d) =>
+        `<button class="tile" type="button" style="--c:${c}" data-play="${d.id}"><span class="pbtn">${PLAY}</span><span><b>${esc(d.song || d.obra)}</b><small>${esc(d.art)}, ${esc(CITIES[d.city][0])}${d.year ? " " + d.year : ""}</small></span></button>`,
+    );
+    $("hint").textContent =
+      "Toca una tarjeta y suena aquí mismo, en el reproductor de la app. Después siguen las demás de este estilo.";
+  } else {
+    const seen = new Set(),
+      kw = [];
+    [...(SND_SUB[sSub] || []), ...GEN[sGen].s.flatMap((s) => SND_SUB[s] || []), ...SND_GEN[sGen]].forEach(
+      ([es, en]) => {
+        if (!seen.has(en)) {
+          seen.add(en);
+          kw.push([es, en]);
+        }
+      },
+    );
+    tiles = kw
+      .slice(0, 9)
+      .map(
+        ([es, en]) =>
+          `<a class="tile" style="--c:${c}" href="${fsq(en)}" target="_blank" rel="noopener"><span class="pbtn">${PLAY}</span><span><b>${esc(es[0].toUpperCase() + es.slice(1))}</b><small>Abrir en Freesound</small></span></a>`,
+      );
+    $("hint").textContent =
+      "Cada tarjeta abre una búsqueda en Freesound, en otra pestaña. Ahí escuchas, revisas la licencia de cada sonido y lo descargas desde Freesound.";
+  }
+  $("tiles").innerHTML = tiles.join("") || `<p>No hay fichas de este estilo todavía.</p>`;
+}
+const openSounds = () => {
+  const d = state.open && DATA.find((x) => x.id === state.open);
+  if (d) {
+    sGen = d.gen;
+    sSub = d.sub;
+  } else if (state.subs.size) {
+    sSub = [...state.subs][0];
+    sGen = Math.max(
+      0,
+      GEN.findIndex((g) => g.s.includes(sSub)),
+    );
+  } else if (state.gens.size) {
+    sGen = [...state.gens][0];
+    sSub = "";
+  } else {
+    sSub = "";
+  }
+  $("sndLibs").innerHTML = LIBS.map(
+    (l) =>
+      `<div class="lib"><span class="badge">${esc(l.t)}</span><b>${esc(l.n)}</b><p>${esc(l.d)}</p><p class="meta">Licencia: ${esc(l.l)}</p><a href="${l.u}" target="_blank" rel="noopener">Abrir ${esc(l.n)}</a></div>`,
+  ).join("");
+  drawSounds();
+  $("sounds").showModal();
+};
+$("openSounds").onclick = openSounds;
+document.querySelector("#sounds .modes").addEventListener("click", (e) => {
+  const b = e.target.closest(".mode");
+  if (!b) return;
+  sMode = b.dataset.mode;
+  drawSounds();
+});
+$("tiles").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-play]");
+  if (!b) return;
+  $("sounds").close();
+  stopAll();
+  playQueue(sPool, b.dataset.play);
+});
+$("gpick").addEventListener("click", (e) => {
+  const b = e.target.closest(".gbtn");
+  if (!b) return;
+  sGen = +b.dataset.g;
+  sSub = "";
+  drawSounds();
+});
+
+/* events */
+document.querySelector(".filters").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  stopAll();
+  if (b.dataset.g !== undefined) {
+    const g = +b.dataset.g;
+    if (state.gens.has(g)) {
+      state.gens.delete(g);
+      GEN[g].s.forEach((s) => state.subs.delete(s));
+    } else state.gens.add(g);
+  } else {
+    const s = b.dataset.s;
+    state.subs.has(s) ? state.subs.delete(s) : state.subs.add(s);
+  }
+  showList();
+  render();
+});
+$("pulse").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  stopAll();
+  const s = b.dataset.ps,
+    g = +b.dataset.pg;
+  if (!GEN[g].s.includes(s)) GEN[g].s.push(s);
+  if (state.subs.has(s)) state.subs.delete(s);
+  else {
+    state.gens.add(g);
+    state.subs.add(s);
+  }
+  showList();
+  render();
+});
+const yrs = () => {
+  stopYears();
+  let a = +$("y0").value,
+    b = +$("y1").value;
+  if (a > b) {
+    if (document.activeElement === $("y0")) $("y0").value = a = b;
+    else $("y1").value = b = a;
+  }
+  state.y0 = a;
+  state.y1 = b;
+  showList();
+  render();
+};
+$("y0").oninput = yrs;
+$("y1").oninput = yrs;
+$("country").onchange = (e) => {
+  stopAll();
+  state.country = e.target.value;
+  state.focus = "";
+  showList();
+  render();
+};
+$("sort").onchange = (e) => {
+  state.sort = e.target.value;
+  rndSeed = Math.random();
+  store.set("gm-sort", state.sort);
+  render();
+};
+$("reset").onclick = () => {
+  stopAll();
+  state.gens.clear();
+  state.subs.clear();
+  setYears(Y0, Y1);
+  state.country = "";
+  state.focus = "";
+  $("country").value = "";
+  showList();
+  render();
+};
+$("clearFocus").onclick = () => {
+  state.focus = "";
+  showList();
+  render();
+};
+const openSuggest = () => {
+  $("smsg").textContent = "";
+  $("suggest").showModal();
+};
+
+document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
+$("sform").onsubmit = (e) => {
+  e.preventDefault();
+  const u = $("sUrl").value.trim();
+  let href = "";
+  if (u) {
+    try {
+      const x = new URL(u);
+      if (!OK_HOSTS.test(x.hostname)) throw 0;
+      href = x.href;
+    } catch (z) {
+      $("smsg").textContent = "El enlace debe ser de YouTube, Bandcamp, SoundCloud, Audius o Spotify.";
+      return;
+    }
+  }
+  const n = {
+    id: "u" + Date.now(),
+    art: $("sArt").value.trim(),
+    obra: $("sObra").value.trim(),
+    year: +$("sYear").value,
+    city: $("sCity").value,
+    gen: +$("sGen").value,
+    sub: $("sSub").value,
+    esc: "",
+    url: href,
+  };
+  if (!n.art || !n.obra || !n.year) {
+    $("smsg").textContent = "Completa artista, obra y año.";
+    return;
+  }
+  extra.push(n);
+  store.set("gm2-extra", extra);
+  build();
+  $("sform").reset();
+  fillSubs();
+  $("suggest").close();
+  render();
+  openCard(n.id);
+};
+const drawSample = () => {
+  $("sample").firstChild.textContent =
+    `Toda la música suena dentro de la app con el reproductor oficial de YouTube: canciones, discos completos y canales oficiales de artistas. La música se queda en YouTube; GLOBMUSIC la ordena por lugar, época y estilo y la conecta entre países. No alojamos, no descargamos ni vendemos música.`;
+};
+drawSample();
+
+/* friendly search */
+const has = (t, w) => (" " + t + " ").includes(" " + w + " ");
+const nn = (d) => d._n || (d._n = norm(d.art + " " + d.obra));
+let subsByLen = GEN.flatMap((g, i) => g.s.map((s) => [s, i])).sort((a, b) => b[0].length - a[0].length);
+let cityByLen = Object.entries(CITIES).sort((a, b) => b[1][0].length - a[1][0].length);
+function parseQ(raw) {
+  let t = norm(raw);
+  const out = { subs: [], gens: [], city: "", country: "", y0: 0, y1: 0 };
+  let m = t.match(/\b(19[0-9]{2}|20[0-2][0-9])s?\b/);
+  if (m) {
+    const y = +m[1],
+      d = y - (y % 10);
+    out.y0 = d;
+    out.y1 = d + 9;
+    t = t.replace(m[0], " ");
+  } else if ((m = t.match(/\b(?:anos|decada de los|decada del|los)?\s*([2-9]0)s?\b/))) {
+    const d = 1900 + +m[1];
+    out.y0 = d;
+    out.y1 = d + 9;
+    t = t.replace(m[0], " ");
+  }
+  for (const [s, i] of subsByLen) {
+    const n = norm(s);
+    if (has(t, n)) {
+      out.subs.push(s);
+      out.gens.push(i);
+      t = (" " + t + " ").replace(" " + n + " ", " ").trim();
+    }
+  }
+  for (const [k, c] of cityByLen) {
+    const n = norm(c[0].split(",")[0]);
+    if (n.length > 2 && has(t, n)) {
+      out.city = k;
+      t = (" " + t + " ").replace(" " + n + " ", " ").trim();
+      break;
+    }
+  }
+  if (!out.city) {
+    for (const c of countries) {
+      const n = norm(c);
+      if (has(t, n)) {
+        out.country = c;
+        t = (" " + t + " ").replace(" " + n + " ", " ").trim();
+        break;
+      }
+    }
+  }
+  if (!out.city && !out.country) {
+    for (const w of t.split(" ")) {
+      const hit = Object.entries(ADJ).find(([a]) => w.startsWith(a));
+      if (hit) {
+        out.country = hit[1];
+        break;
+      }
+    }
+  }
+  if (!out.subs.length) {
+    for (const [i, ws] of FAMSYN) {
+      if (ws.some((w) => has(t, w))) out.gens.push(i);
+    }
+  }
+  if (!out.subs.length && !out.gens.length && !out.city && !out.country && !out.y0) {
+    const a = DATA.find((d) => nn(d).includes(t));
+    if (a && t.length > 2) out.art = a.id;
+  }
+  return out;
+}
+function applyQ(raw) {
+  const p = parseQ(raw);
+  if (p.art) {
+    $("learn").hidden = true;
+    openCard(p.art);
+    return;
+  }
+  stopAll();
+  state.gens = new Set(p.gens);
+  state.subs = new Set(p.subs);
+  state.country = p.country || "";
+  state.focus = p.city || "";
+  setYears(p.y0 || Y0, p.y1 || Y1);
+  $("country").value = state.country;
+  showList();
+  render();
+  const bits = [];
+  if (p.subs.length) bits.push(`estilo ${p.subs.join(" y ")}`);
+  else if (p.gens.length) bits.push(`estilo ${p.gens.map((g) => GEN[g].n).join(" y ")}`);
+  if (p.city) bits.push(`lugar ${CITIES[p.city][0]}`);
+  else if (p.country) bits.push(`país ${p.country}`);
+  if (p.y0) bits.push(`años ${p.y0} a ${p.y1}`);
+  const n = DATA.filter(match).filter((d) => !state.focus || d.city === state.focus).length;
+  const sk = p.subs[0] || (p.gens.length ? GEN[p.gens[0]].n : ""),
+    gi = p.gens[0];
+  let html = bits.length
+    ? `<p class="got">Entendí: ${esc(bits.join(", "))}. Encontré ${n} ${n === 1 ? "ficha" : "fichas"}.</p>`
+    : `<p class="got">No reconocí un artista, estilo, lugar ni época en «${esc(raw)}».</p><p>Prueba con un artista, un estilo (cumbia, tango, rock nacional), un lugar (Lima, Chile) o una década (años 70).</p>`;
+  if (sk && DESC[sk]) {
+    const where = d3
+      .rollups(
+        DATA.filter((d) => (p.subs.length ? d.sub === sk : d.gen === gi)),
+        (v) => v.length,
+        (d) => d.city,
+      )
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([c]) => CITIES[c][0]);
+    html += `<div class="style" style="--c:${GEN[gi].c}"><b>Qué es ${esc(sk)}</b>${esc(DESC[sk])}${where.length ? ` En el mapa: ${esc(where.join(", "))}.` : ""}</div>`;
+  }
+  html += `<button class="linkbtn" type="button" id="undoQ">Quitar esta búsqueda</button>`;
+  $("learn").innerHTML = html;
+  $("learn").hidden = false;
+  $("undoQ").onclick = () => {
+    $("q").value = "";
+    $("learn").hidden = true;
+    $("reset").click();
+  };
+  if (p.city) {
+    const c = CITIES[p.city];
+    flyTo([c[3], c[2]], Math.max(zoom, 2.2));
+  }
+  $("learn").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "nearest" });
+}
+let sugItems = [],
+  sugI = -1;
+const TIPS = [
+  "rock de Concepción",
+  "cumbia años 70",
+  "bossa nova",
+  "Violeta Parra",
+  "hip hop chileno",
+  "k-pop",
+  "jazz",
+  "reggaetón",
+  "música de Lagos",
+  "años 80 Argentina",
+];
+function showSug() {
+  const raw = $("q").value,
+    t = norm(raw);
+  sugItems = [];
+  let h = "";
+  if (!t) {
+    h = `<h5>Prueba buscar</h5><div class="tips">${TIPS.map((x) => `<button type="button" data-tip="${esc(x)}">${esc(x)}</button>`).join("")}</div><h5>Cómo funciona</h5><p style="margin:0 16px 8px;font-size:13.5px;color:var(--muted)">Combina artista, estilo, lugar y época en una sola frase. Te contamos qué entendimos y qué es cada estilo.</p>`;
+  } else {
+    const arts = [];
+    for (const d of DATA) {
+      if (nn(d).includes(t)) {
+        arts.push(d);
+        if (arts.length >= 6) break;
+      }
+    }
+    const sty = subsByLen
+      .filter(([s]) => norm(s).includes(t))
+      .slice(0, 3)
+      .map(([s, i]) => ({ s, i }))
+      .concat(
+        GEN.map((g, i) => ({ s: g.n, i }))
+          .filter((x) => norm(x.s).includes(t))
+          .slice(0, 2),
+      );
+    const pls = Object.entries(CITIES)
+      .filter(([k, c]) => norm(c[0]).includes(t) || norm(c[1]).includes(t))
+      .slice(0, 3);
+    sugItems.push({ k: "q" });
+    h += `<button class="opt" role="option" type="button" data-i="0"><span class="dot" style="--c:var(--hot)"></span><span><span class="t">Buscar «${esc(raw)}»</span><span class="d">Combina todo lo que escribiste</span></span></button>`;
+    if (arts.length) {
+      h += `<h5>Artistas y obras</h5>`;
+      arts.forEach((d) => {
+        sugItems.push({ k: "a", id: d.id });
+        const g = GEN[d.gen];
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${g.c}">${esc(ini(d.art))}</span><span><span class="t">${esc(d.art)}</span><span class="d">${esc(d.song || d.obra)}${d.year ? ", " + d.year : ""}. Estilo: ${esc(d.sub)}, ${esc(CITIES[d.city][0])}</span></span></button>`;
+      });
+    }
+    if (sty.length) {
+      h += `<h5>Estilos</h5>`;
+      sty.forEach((x) => {
+        sugItems.push({ k: "s", v: x.s });
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="dot" style="--c:${GEN[x.i].c}"></span><span><span class="t">${esc(x.s)}</span><span class="d">${esc(DESC[x.s] || "")}</span></span></button>`;
+      });
+    }
+    if (pls.length) {
+      h += `<h5>Lugares</h5>`;
+      pls.forEach(([k, c]) => {
+        const n = DATA.filter((d) => d.city === k).length;
+        sugItems.push({ k: "c", v: k });
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="dot" style="--c:#14207c"></span><span><span class="t">${esc(c[0])}</span><span class="d">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
+      });
+    }
+  }
+  $("sug").innerHTML = h;
+  $("sug").hidden = false;
+  $("q").setAttribute("aria-expanded", "true");
+  sugI = -1;
+}
+const hideSug = () => {
+  $("sug").hidden = true;
+  $("q").setAttribute("aria-expanded", "false");
+};
+const pickSug = (i) => {
+  const it = sugItems[i];
+  hideSug();
+  if (!it) return;
+  if (it.k === "q") applyQ($("q").value);
+  else if (it.k === "a") {
+    const d = DATA.find((x) => x.id === it.id);
+    $("q").value = d.art;
+    $("learn").hidden = true;
+    openCard(d.id);
+  } else if (it.k === "s") {
+    $("q").value = it.v;
+    applyQ(it.v);
+  } else if (it.k === "c") {
+    $("q").value = CITIES[it.v][0];
+    applyQ(CITIES[it.v][0]);
+  }
+};
+$("q").addEventListener("focus", showSug);
+$("q").addEventListener("input", showSug);
+$("q").addEventListener("keydown", (e) => {
+  const opts = [...$("sug").querySelectorAll(".opt")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (!opts.length) return;
+    sugI = (sugI + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
+    opts.forEach((o, j) => o.setAttribute("aria-selected", j === sugI));
+    opts[sugI].scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (sugI >= 0) pickSug(+opts[sugI].dataset.i);
+    else if ($("q").value.trim()) {
+      hideSug();
+      applyQ($("q").value);
+    }
+  } else if (e.key === "Escape") hideSug();
+});
+$("sug").addEventListener("mousedown", (e) => e.preventDefault());
+$("sug").addEventListener("click", (e) => {
+  const tip = e.target.closest("[data-tip]");
+  if (tip) {
+    $("q").value = tip.dataset.tip;
+    hideSug();
+    applyQ(tip.dataset.tip);
+    return;
+  }
+  const o = e.target.closest(".opt");
+  if (o) pickSug(+o.dataset.i);
+});
+$("q").addEventListener("blur", () => setTimeout(hideSug, 150));
+
+/* membership and community */
+/* GLOBMUSIC Plus: el pago lo procesa Polar (vendedor autorizado). /api/config dice si el cobro está activo. */
+const BETA_PAY =
+  "Durante la beta no hay pagos. Cuando se active, el pago lo procesa Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante, cobra los impuestos que correspondan en tu país y te deja cancelar cuando quieras. Tendrás 10 días desde el primer pago para arrepentirte con devolución completa.";
+$("ppTxt").textContent = BETA_PAY;
+fetch("/api/config", { cache: "no-store" })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((c) => {
+    if (c && c.billing) {
+      $("ppTxt").textContent =
+        "El pago se abre en Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante y cobra los impuestos de tu país. Cancelas cuando quieras y tienes 10 días desde el primer pago para arrepentirte con devolución completa.";
+      $("ppBtn").hidden = false;
+    }
+  })
+  .catch(() => {});
+$("ppBtn").addEventListener("click", () => {
+  $("ppTxt").textContent =
+    "Para suscribirte necesitas iniciar sesión. El inicio de sesión se activa en la próxima versión.";
+});
+$("mform").onsubmit = (e) => {
+  e.preventDefault();
+  const mail = $("mMail").value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) {
+    $("mMsg").textContent = "Revisa el correo: debe tener la forma nombre@dominio.com";
+    return;
+  }
+  if (!$("mCountry").value) {
+    $("mMsg").textContent = "Elige tu país.";
+    return;
+  }
+  const rec = {
+    name: $("mName").value.trim().slice(0, 80),
+    email: mail.slice(0, 120),
+    country: $("mCountry").value,
+    role: $("mRole").value,
+    plan: "GLOBMUSIC Plus US$5 mensual (beta, sin cobro)",
+    status: "Lista de espera",
+    t: Date.now(),
+  };
+  store.set("gm-member", rec);
+  $("mMsg").textContent =
+    "Por ahora tus datos quedan guardados solo en este navegador. Durante la beta no hay pagos: te avisaremos cuando se active la membresía.";
+};
+$("openMember").onclick = () => $("member").showModal();
+
+/* biblioteca mundial: se arma en cada publicación desde Wikidata (scripts/build-data.mjs) */
+let SUBIDX = new Map();
+function refreshIndexes() {
+  SUBIDX = new Map();
+  for (const d of DATA) {
+    for (const k of [d.sub, "#" + d.gen]) {
+      if (!SUBIDX.has(k)) SUBIDX.set(k, []);
+      SUBIDX.get(k).push(d);
+    }
+  }
+  subsByLen = GEN.flatMap((g, i) => g.s.map((s) => [s, i])).sort((a, b) => b[0].length - a[0].length);
+  cityByLen = Object.entries(CITIES)
+    .filter(([k, c]) => c[0] !== c[1])
+    .sort((a, b) => (b[0][0] !== "p") - (a[0][0] !== "p") || b[1][0].length - a[1][0].length);
+}
+function mergeWorld(w) {
+  (w.countries || []).forEach(([n, a3, num]) => {
+    if (num) NUM2ES[num] = n;
+    if (a3 && !ACT_A3[n]) ACT_A3[n] = a3;
+  });
+  (w.places || []).forEach((p, i) => {
+    CITIES["p" + i] = [p[0], p[1] >= 0 ? w.countries[p[1]][0] : "", p[2], p[3]];
+  });
+  const have = new Set(DATA.map((d) => d.yt).filter(Boolean)),
+    subOf = (i, f) => (i >= 0 ? w.subs[i] : GEN[f].n),
+    out = [];
+  for (const x of w.songs || []) {
+    if (have.has(x[0])) continue;
+    out.push({
+      id: x[7],
+      art: w.artists[x[2]],
+      obra: x[1],
+      song: x[1],
+      year: x[3],
+      city: "p" + x[4],
+      gen: x[5],
+      sub: subOf(x[6], x[5]),
+      esc: "",
+      yt: x[0],
+      wd: x[7],
+    });
+  }
+  for (const x of w.albums || [])
+    out.push({
+      id: "a" + x[7],
+      art: w.artists[x[2]],
+      obra: x[1],
+      song: x[1],
+      year: x[3],
+      city: "p" + x[4],
+      gen: x[5],
+      sub: subOf(x[6], x[5]),
+      esc: "",
+      pl: x[0],
+      wd: x[7],
+    });
+  for (const x of w.chans || []) {
+    const a = w.artists[x[1]];
+    out.push({
+      id: "c" + x[5],
+      art: a,
+      obra: a,
+      song: a,
+      year: 0,
+      city: "p" + x[2],
+      gen: x[3],
+      sub: subOf(x[4], x[3]),
+      esc: "",
+      ch: x[0],
+      wd: x[5],
+    });
+  }
+  CHBY = new Map((w.chans || []).map((x) => [normA(w.artists[x[1]]), x[0]]));
+  WORLD = out;
+  build();
+  const cnt = new Map();
+  for (const d of WORLD) {
+    if (d.sub === GEN[d.gen].n) continue;
+    const k = d.gen + "\u0001" + d.sub;
+    cnt.set(k, (cnt.get(k) || 0) + 1);
+  }
+  const top = [...cnt].sort((a, b) => b[1] - a[1]);
+  GEN.forEach((g, i) => {
+    const mine = top
+      .filter(([k]) => +k.split("\u0001")[0] === i)
+      .slice(0, 14)
+      .map(([k]) => k.split("\u0001")[1]);
+    g.s = [...new Set([...g.s, ...mine])];
+  });
+  refreshIndexes();
+  fillCountries();
+  drawStats(w);
+  render();
+}
+refreshIndexes();
+sunTick();
+render();
+fetch("blocklist.json", { cache: "no-cache" })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((b) => {
+    if (b && b.ids && b.ids.length) {
+      BLOCK = new Set(b.ids);
+      build();
+      refreshIndexes();
+      render();
+    }
+  })
+  .catch(() => {});
+fetch("data/world.json")
+  .then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  })
+  .then((w) => {
+    mergeWorld(w);
+    const nS = (w.songs || []).length,
+      nA = (w.albums || []).length,
+      nC = (w.chans || []).length;
+    $("loadTxt").textContent = `Biblioteca mundial: ${fmtN(nS + nA + nC)} temas de ${countries.length} países`;
+    setTimeout(() => ($("loadPill").hidden = true), 9000);
+  })
+  .catch(() => {
+    $("loadTxt").textContent = "Por ahora suenan las 75 canciones curadas: la biblioteca mundial no respondió.";
+    setTimeout(() => ($("loadPill").hidden = true), 9000);
+  });

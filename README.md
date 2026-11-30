@@ -26,13 +26,54 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 
 ## Cómo está hecha
 
-Sitio estático, sin paso de compilación:
+Sitio estático empaquetado con Vite. Solo se publica la carpeta `dist/`: el código del servidor, los scripts y el esquema SQL no quedan accesibles por URL.
 
-- `index.html`: la app completa (HTML, CSS y JavaScript). Usa d3 y topojson-client desde `vendor/`.
-- `countries-50m.json`: mapa detallado de países (world-atlas, Natural Earth, dominio público).
-- `scripts/build-data.mjs`: arma `data/world.json` desde Wikidata en cada publicación de Vercel (unos 10 minutos). Si Wikidata no responde, la publicación falla y queda en línea la versión anterior.
+```
+index.html, terminos.html, privacidad.html, reclamos.html   páginas (solo HTML)
+src/
+  main.js          la app: globo, filtros, lista, ficha, reproductor y búsqueda
+  styles.css       estilos de la app
+  data/            datos fijos: fichas curadas, lugares, géneros, etiquetas, sonidos, mapa liviano
+  lib/             utilidades sin estado (util.js, sun.js)
+  legal/           scripts de las páginas legales
+public/            se copia tal cual: mapa detallado, blocklist, fuente y licencias
+  data/world.json  biblioteca mundial (generada, no va al repositorio)
+api/, lib/         funciones de Vercel para el cobro (ver más abajo)
+scripts/           build-data.mjs: arma public/data/world.json desde Wikidata
+tests/             pruebas (node --test)
+```
+
+- d3 y topojson-client vienen de npm con la versión fija y quedan dentro del paquete (sin CDN).
+- `public/countries-50m.json`: mapa detallado de países (world-atlas, Natural Earth, dominio público).
+- `scripts/build-data.mjs` corre en cada publicación de Vercel (unos 10 minutos). Si Wikidata no responde, la publicación falla y queda en línea la versión anterior.
+- Las fichas curadas están en `src/data/curated.js`, cada una con su id fijo (`f0`…`f74`): no hay que cambiarlo ni reutilizarlo.
 
 Vercel publica solo con cada cambio en GitHub; la configuración está en `vercel.json`.
+
+## Desarrollo
+
+Requiere Node.js 26.
+
+```
+npm ci                 instala las dependencias exactas de package-lock.json
+npm run dev            servidor local en http://localhost:5173
+npm run build:data     descarga la biblioteca mundial de Wikidata (unos 10 minutos, opcional)
+npm run lint           revisa el código
+npm test               corre las pruebas
+npm run build          arma dist/
+```
+
+Sin `public/data/world.json` la app funciona igual, con las 75 canciones curadas. `/api/*` solo existe en Vercel: en local, el cobro aparece apagado.
+
+## Seguridad
+
+El repositorio es público. Por eso:
+
+- Ninguna clave va al repositorio: todas están en las variables de entorno de Vercel. `.gitignore` excluye `.env*` y `.vercel/`.
+- La CI (`.github/workflows/ci.yml`) corre lint, pruebas, build, `npm audit` y Gitleaks (búsqueda de secretos) en cada cambio, con permisos de solo lectura y acciones fijadas por commit.
+- Dependabot avisa las actualizaciones de npm y de las acciones.
+- `.npmrc` impide que las dependencias ejecuten scripts al instalarse y fija las versiones exactas.
+- `vercel.json` envía una política de seguridad de contenido (CSP) estricta y cabeceras de seguridad. Si agregas un servicio externo (por ejemplo Supabase en el navegador), súmalo a la CSP o el navegador lo bloqueará.
 
 ## GLOBMUSIC Plus: cobro con Polar
 

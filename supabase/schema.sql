@@ -13,10 +13,44 @@ create table if not exists public.members (
   cancel_at_period_end boolean not null default false,
   updated_at timestamptz not null default now()
 );
+-- Momento del último cambio según Polar (modified_at de la suscripción). Ordena los avisos.
+alter table public.members add column if not exists polar_modified_at timestamptz;
 alter table public.members enable row level security;
 drop policy if exists "Cada persona ve su membresía" on public.members;
 create policy "Cada persona ve su membresía" on public.members
   for select to authenticated using ((select auth.uid()) = user_id);
+
+-- Escribe la membresía desde el webhook solo si el aviso no es más antiguo que lo guardado.
+-- Polar no garantiza el orden: sin esto, un "updated" viejo podría reactivar una suscripción revocada.
+-- También evita que el cierre de una suscripción antigua le quite Plus a quien tiene otra activa.
+-- Devuelve true si escribió, false si descartó el aviso.
+create or replace function public.upsert_member(m jsonb) returns boolean
+language sql security invoker set search_path = '' as $$
+  with up as (
+    insert into public.members as t (user_id, email, status, plus, polar_customer_id, polar_subscription_id,
+                                     current_period_end, cancel_at_period_end, polar_modified_at, updated_at)
+    values ((m->>'user_id')::uuid, m->>'email', coalesce(m->>'status', 'unknown'), coalesce((m->>'plus')::boolean, false),
+            m->>'polar_customer_id', m->>'polar_subscription_id', (m->>'current_period_end')::timestamptz,
+            coalesce((m->>'cancel_at_period_end')::boolean, false), (m->>'polar_modified_at')::timestamptz, now())
+    on conflict (user_id) do update set
+      email = coalesce(excluded.email, t.email),
+      status = excluded.status,
+      plus = excluded.plus,
+      polar_customer_id = coalesce(excluded.polar_customer_id, t.polar_customer_id),
+      polar_subscription_id = excluded.polar_subscription_id,
+      current_period_end = excluded.current_period_end,
+      cancel_at_period_end = excluded.cancel_at_period_end,
+      polar_modified_at = excluded.polar_modified_at,
+      updated_at = now()
+    where (t.polar_modified_at is null or excluded.polar_modified_at >= t.polar_modified_at)
+      and not (t.plus and not excluded.plus and t.polar_subscription_id is distinct from excluded.polar_subscription_id)
+    returning 1
+  )
+  select exists (select 1 from up);
+$$;
+-- Solo el servidor (service_role) puede llamarla; la API pública de Supabase no.
+revoke execute on function public.upsert_member(jsonb) from public, anon, authenticated;
+grant execute on function public.upsert_member(jsonb) to service_role;
 
 -- Registro de cada aviso de Polar, una sola vez por aviso. Respaldo para la contabilidad.
 create table if not exists public.billing_events (

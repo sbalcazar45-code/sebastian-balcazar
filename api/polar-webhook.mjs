@@ -1,5 +1,13 @@
 // Recibe los avisos de Polar (pagos y suscripciones) y actualiza la membresía GLOBMUSIC Plus en Supabase.
-import { env, json, verifyWebhook, memberFromSubscription, recordEvent, upsertMember } from "../lib/billing.mjs";
+import {
+  env,
+  json,
+  verifyWebhook,
+  memberFromSubscription,
+  eventSeen,
+  recordEvent,
+  upsertMember,
+} from "../lib/billing.mjs";
 
 export async function POST(request) {
   const body = await request.text();
@@ -13,18 +21,26 @@ export async function POST(request) {
   if (!check.ok) return json(401, { error: "Aviso rechazado: " + check.why });
 
   let evt;
-  try { evt = JSON.parse(body); } catch { return json(400, { error: "Cuerpo no es JSON" }); }
+  try {
+    evt = JSON.parse(body);
+  } catch {
+    return json(400, { error: "Cuerpo no es JSON" });
+  }
   const type = evt.type || "desconocido";
 
+  const id = request.headers.get("webhook-id");
   try {
-    const isNew = await recordEvent(request.headers.get("webhook-id"), type, evt);
-    if (!isNew) return json(200, { ok: true, repetido: true });
+    if (await eventSeen(id)) return json(200, { ok: true, repetido: true });
+    let aviso = null;
     if (type.startsWith("subscription.")) {
       const m = memberFromSubscription(evt.data || {}, type);
-      if (!m.user_id) return json(200, { ok: true, aviso: "Suscripción sin usuario de GLOBMUSIC asociado" });
-      await upsertMember(m);
+      if (!m.user_id) aviso = "Suscripción sin usuario de GLOBMUSIC asociado";
+      else if (!(await upsertMember(m))) aviso = "Aviso más antiguo que el estado guardado: no cambia la membresía";
     }
-    return json(200, { ok: true });
+    // Se registra al final: si algo de arriba falla, Polar reintenta y el aviso se procesa de nuevo.
+    // Repetir el procesamiento es seguro porque upsert_member es idempotente.
+    await recordEvent(id, type, evt);
+    return json(200, aviso ? { ok: true, aviso } : { ok: true });
   } catch (e) {
     // 500 hace que Polar reintente el aviso más tarde.
     console.error("polar-webhook", e);
