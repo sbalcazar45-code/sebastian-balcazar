@@ -13,8 +13,10 @@ Object.assign(process.env, {
 const events = new Map();
 let member = null;
 let failUpsertOnce = false;
+let lastHeaders = null;
 globalThis.fetch = async (url, init = {}) => {
   const u = new URL(url);
+  lastHeaders = init.headers || {};
   const ok = (b) => new Response(JSON.stringify(b), { status: 200 });
   if (u.pathname === "/rest/v1/billing_events" && (init.method || "GET") === "GET") {
     const id = decodeURIComponent(u.searchParams.get("id").slice(3));
@@ -103,3 +105,15 @@ r = await send("subscription.active", sub({ customer: { external_id: "no-es-uuid
 assert.equal(r.status, 200);
 assert.match(r.body.aviso, /sin usuario/);
 console.log("OK: un ID de usuario inválido no bloquea la cola de avisos");
+
+// Claves de Supabase: las nuevas (sb_secret_...) van solo en "apikey"; las antiguas (JWT eyJ...) también como Bearer.
+process.env.SUPABASE_SECRET_KEY = "sb_secret_prueba";
+await send("subscription.active", sub({ status: "active", modified_at: "2026-11-27T10:00:00Z" }));
+assert.equal(lastHeaders.apikey, "sb_secret_prueba");
+assert.equal(lastHeaders.authorization, undefined);
+delete process.env.SUPABASE_SECRET_KEY;
+process.env.SUPABASE_SERVICE_ROLE_KEY = "eyJantigua";
+await send("subscription.active", sub({ status: "active", modified_at: "2026-11-28T10:00:00Z" }));
+assert.equal(lastHeaders.apikey, "eyJantigua");
+assert.equal(lastHeaders.authorization, "Bearer eyJantigua");
+console.log("OK: claves nuevas solo en apikey; claves antiguas también como Bearer");
