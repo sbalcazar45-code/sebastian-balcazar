@@ -51,8 +51,7 @@
   </section>
   <aside>
     <div class="filters">
-      <p class="fl">Género</p>
-      <div class="chips" id="chips" role="group" aria-label="Género"></div>
+      <div class="genbar" id="genbar"></div>
       <div id="subs"></div>
       <p class="fl"><span>Años <output id="yrOut"></output></span><button class="play" type="button" id="playYears" aria-pressed="false">Recorrer décadas</button></p>
       <div class="years">
@@ -79,6 +78,16 @@
     <p class="legalnote">Versión beta, gratuita y en prueba: puede tener errores y cambiar sin aviso. GLOBMUSIC usa los Servicios de API de YouTube. Al reproducir un video aceptas los Términos de servicio de YouTube. Los derechos de cada canción pertenecen a sus autores, intérpretes y sellos.</p>
   </aside>
 </main>
+
+<dialog id="start" class="wide start" aria-labelledby="startTitle">
+  <div class="sb">
+    <p class="mark">GLOBMUSIC <span class="beta">Beta</span></p>
+    <h2 id="startTitle">¿Qué quieres escuchar?</h2>
+    <p class="lead">Elige un género. El globo te muestra toda su música, ubicada donde nació cada artista. Después puedes afinar por subgénero, época y lugar.</p>
+    <div class="ggrid" id="startGrid"></div>
+    <p class="hint" id="startHint" role="status"></p>
+  </div>
+</dialog>
 
 <dialog id="sounds" class="wide" aria-labelledby="sndTitle">
   <div class="sh"><div><h3 id="sndTitle">Sonidos para crear</h3><p>Elige qué quieres, elige un estilo y toca una tarjeta.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>

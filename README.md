@@ -4,6 +4,8 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 
 ## Qué hay en esta versión (beta 0.11)
 
+- **Un género a la vez:** la app abre con una pantalla para elegir el género. El globo muestra toda la música de ese género, ubicada en la ciudad de origen del artista, y se afina por subgénero en dos niveles (por ejemplo Electrónica → Techno → Minimal techno). Las ramas se deducen del nombre de cada subgénero (`src/lib/subgenres.js`). El género y el subgénero quedan en la URL (`?g=electronica&s=Techno`) para compartirlos.
+- Cuando Wikidata solo sabe el país del artista, la ficha se ubica en el centro del país y su pin se dibuja con borde punteado («ubicación aproximada»).
 - Globo con países, siglas y nombres, día y noche en tiempo real y fondo de estrellas.
 - Biblioteca mundial armada desde Wikidata (CC0): canciones con su video oficial de YouTube, discos completos con su lista oficial y canales oficiales de artistas y bandas, ubicados en la ciudad de origen del artista.
 - 75 canciones curadas a mano, que aparecen primero.
