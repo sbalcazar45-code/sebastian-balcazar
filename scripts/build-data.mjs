@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { writeLibrary } from "./lib/write-data.mjs";
 import { validateWorld } from "./lib/world.mjs";
-import { isGeneric } from "../src/lib/subgenres.js";
+import { isGeneric, isNotMusic } from "../src/lib/subgenres.js";
 
 const UA = "GLOBMUSIC/0.11 (https://globomusic-ten.vercel.app) data-build";
 const LANG_T = "mul,es,en,pt,fr,it,de,ja,ko,ru";
@@ -249,7 +249,8 @@ function placeOf(ar, x) {
   return p;
 }
 function styleOf(ar, x) {
-  const gl = [...(x ? x.g.entries() : []), ...(ar ? ar.g.entries() : [])];
+  // las etiquetas que no son géneros musicales (cine, comedia…) no cuentan
+  const gl = [...(x ? x.g.entries() : []), ...(ar ? ar.g.entries() : [])].filter(([, l]) => !isNotMusic(l));
   let fam = 14, sub = gl[0] || null;
   for (const [q, l] of gl) { const f = famQ(q, l); if (f !== 14) { fam = f; sub = [q, l]; break; } }
   if (!sub) return [fam, -1];

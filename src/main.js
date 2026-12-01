@@ -9,7 +9,7 @@ import { LIBS, SND_GEN, SND_SUB } from "./data/sounds.js";
 import { CURATED } from "./data/curated.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
-import { buildTree, nice, slug } from "./lib/subgenres.js";
+import { buildTree, isNotMusic, nice, slug } from "./lib/subgenres.js";
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const links = store.get("gm2-links", {}),
@@ -47,7 +47,7 @@ const build = () => {
         ? { ch: CHBY.get(normA(c.art)), song: c.art }
         : { yt: null, song: c.obra }
       : { yt: c.yt, song: c.song }),
-    wdx: c.yt ? CURWD.get(c.yt) : undefined,
+    ...(c.yt && CURWD.get(c.yt) ? { wdx: CURWD.get(c.yt), wdk: "obra" } : c.wd ? { wdx: c.wd, wdk: c.wdk } : {}),
     cur: true,
   }))
     .concat(extra.filter((e) => CITIES[e.city] && GEN[e.gen]).map((e) => ({ ...e, pend: true })))
@@ -1242,7 +1242,7 @@ const openCard = (id, fromTour) => {
   <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
   ${v ? `<p class="song">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
   <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
-  ${d.wd || d.wdx ? `<section class="det" id="det" aria-live="polite" aria-busy="true"><h3>Ficha completa</h3><p class="detload">Buscando los datos de ${d.ch ? "este artista" : d.pl ? "este disco" : "esta canción"}…</p></section>` : ""}
+  ${d.wd || d.wdx ? `<section class="det" id="det" aria-live="polite" aria-busy="true"><h3>${esc(detTitle(d))}</h3><p class="detload">Buscando los datos de ${d.ch || d.wdk === "artista" ? "este artista" : d.pl || d.wdk === "disco" ? "este disco" : "esta canción"}…</p></section>` : ""}
   <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
   <form class="inline" id="lform" style="margin-top:10px"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
   <p class="msg" id="lmsg" role="status"></p>
@@ -1308,16 +1308,23 @@ const LINKS = [
   ["web", "Sitio oficial"],
   ["wikidata", "Wikidata"],
 ];
+// título de la sección: en las curadas sin código de la canción, la ficha es del disco o del artista
+const detTitle = (d) =>
+  d.wdk === "artista"
+    ? `Sobre ${d.art}`
+    : d.wdk === "disco" && !d.pl
+      ? "Ficha del disco que la contiene"
+      : "Ficha completa";
 function drawDetail(d, f) {
   const box = $("det");
   if (!box) return;
   box.setAttribute("aria-busy", "false");
   if (!f) {
-    box.innerHTML = `<h3>Ficha completa</h3><p class="detload">No pudimos traer los datos ahora. Vuelve a abrir la ficha en unos minutos.</p>`;
+    box.innerHTML = `<h3>${esc(detTitle(d))}</h3><p class="detload">No pudimos traer los datos ahora. Vuelve a abrir la ficha en unos minutos.</p>`;
     return;
   }
-  const art = !!d.ch,
-    alb = !!d.pl;
+  const art = !!d.ch || d.wdk === "artista",
+    alb = !!d.pl || d.wdk === "disco";
   const list = (a) => a.map((x) => esc(capF(x))).join(", ");
   const rows = [
     [art ? (f.birth ? "Nacimiento" : "Formación") : "Lanzamiento", fmtDate(art ? f.birth || f.inception : f.date)],
@@ -1337,14 +1344,16 @@ function drawDetail(d, f) {
     ["País", f.country ? list(f.country) : ""],
   ].filter(([k, v]) => k && v);
   const links = LINKS.filter(([k]) => f.links && f.links[k] && !(k === "wikipediaEn" && f.links.wikipedia));
-  let h = `<h3>Ficha completa</h3>`;
-  if (f.desc) h += `<p class="detdesc">${esc(capF(f.desc))}.</p>`;
+  let h = `<h3>${esc(detTitle(d))}</h3>`;
+  // si Wikidata o Wikipedia no lo tienen en español, se muestra en inglés y se avisa
+  const en = (lang) => (lang && lang !== "es" ? ` <span class="detlang" lang="es">(en inglés)</span>` : "");
+  if (f.desc) h += `<p class="detdesc" lang="${esc(f.descLang || "es")}">${esc(capF(f.desc))}.${en(f.descLang)}</p>`;
   if (rows.length) h += `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
   const tracks = alb ? f.tracks || f.members : null;
   if (tracks)
     h += `<p class="dettl">Canciones del disco</p><ol class="tracks">${tracks.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
   if (f.wiki)
-    h += `<blockquote class="wpx" lang="${esc(f.wiki.lang)}">${esc(f.wiki.extract)} <a href="${esc(f.wiki.url)}" target="_blank" rel="noopener">Seguir leyendo en Wikipedia</a><small>Texto de Wikipedia bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></blockquote>`;
+    h += `<blockquote class="wpx" lang="${esc(f.wiki.lang)}">${esc(f.wiki.extract)} <a href="${esc(f.wiki.url)}" target="_blank" rel="noopener">Seguir leyendo en Wikipedia</a><small lang="es">${f.wiki.lang !== "es" ? "Wikipedia no tiene este artículo en español: el resumen está en inglés. " : ""}Texto de Wikipedia bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></blockquote>`;
   if (!rows.length && !f.wiki && !f.desc)
     h += `<p class="detload">Wikidata todavía no tiene más datos de esta ficha. Si los conoces, puedes completarlos ahí.</p>`;
   if (links.length)
@@ -2088,7 +2097,7 @@ function mergeGenre(g, w, ix) {
     return "p" + gi;
   });
   const have = new Set(DATA.map((d) => d.yt).filter(Boolean)),
-    subOf = (i) => (i >= 0 ? w.subs[i] : GEN[g].n),
+    subOf = (i) => (i >= 0 && !isNotMusic(w.subs[i]) ? w.subs[i] : GEN[g].n),
     out = [];
   for (const x of w.songs) {
     if (have.has(x[0])) {

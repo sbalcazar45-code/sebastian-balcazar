@@ -1899,3 +1899,7 @@ dialog.start .lead {
     columns: 1;
   }
 }
+.detlang {
+  color: var(--muted);
+  font-size: 12px;
+}
