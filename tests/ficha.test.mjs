@@ -37,6 +37,10 @@ test("lee la ficha: nombres, fechas, duración y enlaces", () => {
   assert.equal(f.date, "1975-10-31");
   assert.equal(f.dur, 354);
   assert.equal(f.desc, "canción de Queen");
+  assert.equal(f.descLang, "es");
+  const solo = parseFicha("Q2", [row("desc", { value: "song by Queen", "xml:lang": "en" })]);
+  assert.equal(solo.desc, "song by Queen");
+  assert.equal(solo.descLang, "en");
   assert.equal(f.links.wikipedia, "https://es.wikipedia.org/wiki/Bohemian_Rhapsody");
   assert.equal(f.links.musicbrainz, "https://musicbrainz.org/work/41c94a08-a551-3c86-bb17-d9a52e3a618b");
   assert.equal(f.links.spotify, "https://open.spotify.com/track/7tFiyTwD0nx5a1eklYtX2J");

@@ -1,7 +1,7 @@
 // Pruebas del árbol de subgéneros (modo un género a la vez).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTree, isGeneric, nice, slug, subKey } from "../src/lib/subgenres.js";
+import { buildTree, isGeneric, isNotMusic, nice, slug, subKey } from "../src/lib/subgenres.js";
 
 const ELEC = 5;
 const elec = new Map([
@@ -124,4 +124,27 @@ test("usa la rama principal de Wikidata cuando la biblioteca la trae", () => {
   // «Acid techno» no trae rama de Wikidata: se deduce por el nombre
   assert.deepEqual(new Set(t.kids.get("Techno")), new Set(["Minimal techno", "Acid techno"]));
   assert.ok(t.members("Dance").has("Bubblegum dance"));
+});
+
+test("las etiquetas que no son géneros musicales nunca son subgénero", () => {
+  for (const l of ["Cine pornográfico", "Video para adultos", "Estrado", "Comedia en vivo", "Anime", "Libro de cocina"])
+    assert.ok(isNotMusic(l), l);
+  for (const l of [
+    "Música cinematográfica",
+    "Música de videojuegos",
+    "Teatro musical",
+    "Poesía cantada",
+    "Rock cristiano",
+  ])
+    assert.ok(!isNotMusic(l), l);
+  const t = buildTree(
+    new Map([
+      ["Cine pornográfico", 40],
+      ["Música de videojuegos", 100],
+      ["Comedia", 9],
+    ]),
+    14,
+    "Otros estilos",
+  );
+  assert.deepEqual(t.roots, ["Música de videojuegos"]);
 });

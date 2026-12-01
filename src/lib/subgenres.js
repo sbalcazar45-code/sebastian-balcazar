@@ -18,7 +18,7 @@ const GENERIC = [
   ["folclorica", "folk", "folclore", "folklore", "tradicional", "folclor y cancion"],
   ["rock"],
   ["pop", "popular"],
-  ["hip hop", "rap", "rapear", "urbano", "urbana"],
+  ["hip hop", "rap", "rapear", "urbano", "urbana", "cultura hip hop"],
   ["funk soul y afrobeat"],
   ["electronica", "baile electronica"],
   ["tropical", "cumbia y tropical"],
@@ -31,10 +31,19 @@ const GENERIC = [
   ["country"],
   [],
 ];
+// Etiquetas de Wikidata que no son géneros musicales (cine, comedia, televisión, literatura…).
+// Nunca se muestran como subgénero; la ficha queda en «General» de su género.
+// Se mantienen los que sí son música aunque nombren otro arte: teatro musical, música cinematográfica, etc.
+const NOT_MUSIC =
+  /^(cine|pelicula|comedia|estrado|satira|teatro|television|german television|video|anime|manga|literatura|libro|ficcion|ciencia ficcion|poesia$|poesia lirica|arte publico|retransmision)|podcast|videoblog|videojuego$/;
+export const isNotMusic = (label) => {
+  const k = norm(label); // nombre completo: «Música cinematográfica» es música, «Cine de acción» no
+  return NOT_MUSIC.test(k) && !/music|musica|cancion|song/.test(k);
+};
 export const isGeneric = (label, gen, famName = "") => {
   if (!label) return true;
   const k = subKey(label);
-  return !k || k === subKey(famName) || (GENERIC[gen] || []).includes(k);
+  return !k || k === subKey(famName) || (GENERIC[gen] || []).includes(k) || isNotMusic(label);
 };
 
 // Nombres genéricos de cualquier familia («pop», «hip hop»): no forman ramas virtuales en otra familia.
