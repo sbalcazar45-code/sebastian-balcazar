@@ -40,7 +40,8 @@ src/
   lib/             utilidades sin estado (util.js, sun.js)
   legal/           scripts de las páginas legales
 public/            se copia tal cual: mapa detallado, blocklist, fuente y licencias
-  data/world.json  biblioteca mundial (generada, no va al repositorio)
+  data/            biblioteca mundial (generada, no va al repositorio):
+                   world.json completa; index.json, g/<n>.json y artists.json para la app
 api/, lib/         funciones de Vercel para el cobro (ver más abajo)
 scripts/           build-data.mjs arma la biblioteca desde Wikidata; fetch-data.mjs la descarga ya armada
 tests/             pruebas (node --test)
@@ -48,6 +49,7 @@ tests/             pruebas (node --test)
 
 - d3 y topojson-client vienen de npm con la versión fija y quedan dentro del paquete (sin CDN).
 - `public/countries-50m.json`: mapa detallado de países (world-atlas, Natural Earth, dominio público).
+- **Descarga por género:** al abrir, la app descarga solo `data/index.json` (unos 2 KB comprimido: países y cuántos temas tiene cada género). Cada género se descarga al elegirlo (`data/g/<n>.json`, de 1 KB en Tango a unos 590 KB en Pop, comprimidos) y se suma a lo ya descargado. El buscador descarga `data/artists.json` (unos 270 KB) la primera vez que se escribe en él, para encontrar artistas de otros géneros y cambiar a ese género. Antes se descargaban 2,4 MB en cada visita. Los archivos los escribe `scripts/lib/write-data.mjs` a partir de la biblioteca ya validada y sin las fichas del blocklist.
 - **Biblioteca mundial:** la arma una vez por semana la acción `.github/workflows/data.yml` (lunes a las 03:17 de Chile, unos 25 minutos) y la sube al release `data` del repositorio. Cada publicación de Vercel solo la descarga con `scripts/fetch-data.mjs`, en segundos. Si la descarga falla, la arma desde Wikidata como respaldo. Si tampoco funciona, la publicación falla y queda en línea la versión anterior.
 - Antes de publicarla se valida (mínimos de canciones, discos, canales, países y lugares, y que cada ficha apunte a un artista y lugar existentes) y se le quitan las fichas de `public/blocklist.json`. Una ficha retirada desaparece también del archivo público, no solo del mapa.
 - Para actualizarla antes del lunes: pestaña **Actions → Biblioteca mundial → Run workflow** (o `gh workflow run data.yml`). Cuando termine, hay que volver a publicar en Vercel para que la tome.
@@ -69,7 +71,7 @@ npm test               corre las pruebas
 npm run build          arma dist/
 ```
 
-Sin `public/data/world.json` la app funciona igual, con las 75 canciones curadas. `npm run dev` también sirve las funciones de `api/` (adaptador de desarrollo en `vite.config.js`): la ficha completa funciona en local; el cobro y la lista de espera responden que no están disponibles si no hay variables de entorno.
+Sin `public/data/` la app funciona igual, con las 75 canciones curadas. Para tener la biblioteca en local, `npm run fetch:data`. `npm run dev` también sirve las funciones de `api/` (adaptador de desarrollo en `vite.config.js`): la ficha completa funciona en local; el cobro y la lista de espera responden que no están disponibles si no hay variables de entorno.
 
 ## Seguridad
 
