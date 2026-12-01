@@ -19,7 +19,9 @@ let DATA = [],
   IDX = new Map(),
   CHBY = new Map(),
   BLOCK = new Set(),
-  dataVer = 0; // cambia cada vez que se arma DATA: invalida el árbol de subgéneros
+  dataVer = 0, // cambia cada vez que se arma DATA: invalida el árbol de subgéneros
+  CURWD = new Map(), // video de YouTube → código de Wikidata, para dar ficha completa a las curadas
+  SUBROOT = null; // subgénero → su rama principal según Wikidata (world.subRoot), si la biblioteca la trae
 /* fichas curadas cuyo video no era del artista ni de su sello: no se reproduce ese video */
 const blocked = (d) =>
   BLOCK.size && (BLOCK.has(d.yt) || BLOCK.has(d.pl) || BLOCK.has(d.ch) || BLOCK.has(d.wd) || BLOCK.has(d.id));
@@ -40,6 +42,7 @@ const build = () => {
         ? { ch: CHBY.get(normA(c.art)), song: c.art }
         : { yt: null, song: c.obra }
       : { yt: c.yt, song: c.song }),
+    wdx: c.yt ? CURWD.get(c.yt) : undefined,
     cur: true,
   }))
     .concat(extra.filter((e) => CITIES[e.city] && GEN[e.gen]).map((e) => ({ ...e, pend: true })))
@@ -126,7 +129,7 @@ const treeOf = (g) => {
   if (treeCache.key !== key) {
     const c = new Map();
     for (const d of DATA) if (d.gen === g && d.sub) c.set(d.sub, (c.get(d.sub) || 0) + 1);
-    treeCache = { key, t: buildTree(c, g, GEN[g].n) };
+    treeCache = { key, t: buildTree(c, g, GEN[g].n, SUBROOT) };
   }
   return treeCache.t;
 };
@@ -1233,6 +1236,7 @@ const openCard = (id, fromTour) => {
   <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
   ${v ? `<p class="song">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
   <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
+  ${d.wd || d.wdx ? `<section class="det" id="det" aria-live="polite" aria-busy="true"><h3>Ficha completa</h3><p class="detload">Buscando los datos de ${d.ch ? "este artista" : d.pl ? "este disco" : "esta canción"}…</p></section>` : ""}
   <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
   <form class="inline" id="lform" style="margin-top:10px"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
   <p class="msg" id="lmsg" role="status"></p>
@@ -1276,9 +1280,83 @@ const openCard = (id, fromTour) => {
       ? "Enlace guardado: desde ahora esta ficha suena con ese video. Un curador lo revisará."
       : "Enlace guardado. Solo los enlaces de YouTube suenan dentro de la app; los demás abren la fuente.";
   };
+  if (d.wd || d.wdx) loadDetail(d);
   flyTo([c[3], c[2]], Math.max(zoom, 1.8));
   $("card").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "nearest" });
 };
+/* ficha completa: /api/ficha trae de Wikidata y Wikipedia compositores, productores, sello, duración, etc. */
+const DET = new Map();
+const capF = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtDate = (iso) => {
+  if (!iso) return "";
+  if (iso.endsWith("-01-01")) return iso.slice(0, 4); // Wikidata guarda solo el año como 1 de enero
+  return new Date(iso + "T12:00:00Z").toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
+};
+const fmtDur = (s) =>
+  (s >= 3600 ? `${Math.floor(s / 3600)} h ` : "") + `${Math.floor((s % 3600) / 60)}:${String(s % 60).padStart(2, "0")}`;
+const LINKS = [
+  ["wikipedia", "Wikipedia"],
+  ["wikipediaEn", "Wikipedia en inglés"],
+  ["musicbrainz", "MusicBrainz"],
+  ["spotify", "Spotify"],
+  ["web", "Sitio oficial"],
+  ["wikidata", "Wikidata"],
+];
+function drawDetail(d, f) {
+  const box = $("det");
+  if (!box) return;
+  box.setAttribute("aria-busy", "false");
+  if (!f) {
+    box.innerHTML = `<h3>Ficha completa</h3><p class="detload">No pudimos traer los datos ahora. Vuelve a abrir la ficha en unos minutos.</p>`;
+    return;
+  }
+  const art = !!d.ch,
+    alb = !!d.pl;
+  const list = (a) => a.map((x) => esc(capF(x))).join(", ");
+  const rows = [
+    [art ? (f.birth ? "Nacimiento" : "Formación") : "Lanzamiento", fmtDate(art ? f.birth || f.inception : f.date)],
+    ["Duración", f.dur ? fmtDur(f.dur) : ""],
+    [alb ? "" : "Disco", !art && !alb && f.album ? list(f.album) : ""],
+    ["Interpretación", !art && f.perf ? list(f.perf) : ""],
+    ["Composición", f.comp ? list(f.comp) : ""],
+    ["Letra", f.lyr ? list(f.lyr) : ""],
+    ["Producción", f.prod ? list(f.prod) : ""],
+    ["Sello", f.label ? list(f.label) : ""],
+    ["Idioma", f.lang ? list(f.lang) : ""],
+    // en Wikidata, «tiene partes» son los integrantes de una banda pero las canciones de un disco
+    ["Integrantes", art && f.members ? list(f.members) : ""],
+    ["Origen", f.origin ? list(f.origin) : f.birthplace ? list(f.birthplace) : ""],
+    ["Instrumentos", f.instrument ? list(f.instrument) : ""],
+    ["Géneros", f.genre ? list(f.genre) : ""],
+    ["País", f.country ? list(f.country) : ""],
+  ].filter(([k, v]) => k && v);
+  const links = LINKS.filter(([k]) => f.links && f.links[k] && !(k === "wikipediaEn" && f.links.wikipedia));
+  let h = `<h3>Ficha completa</h3>`;
+  if (f.desc) h += `<p class="detdesc">${esc(capF(f.desc))}.</p>`;
+  if (rows.length) h += `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+  const tracks = alb ? f.tracks || f.members : null;
+  if (tracks)
+    h += `<p class="dettl">Canciones del disco</p><ol class="tracks">${tracks.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
+  if (f.wiki)
+    h += `<blockquote class="wpx" lang="${esc(f.wiki.lang)}">${esc(f.wiki.extract)} <a href="${esc(f.wiki.url)}" target="_blank" rel="noopener">Seguir leyendo en Wikipedia</a><small>Texto de Wikipedia bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></blockquote>`;
+  if (!rows.length && !f.wiki && !f.desc)
+    h += `<p class="detload">Wikidata todavía no tiene más datos de esta ficha. Si los conoces, puedes completarlos ahí.</p>`;
+  if (links.length)
+    h += `<p class="detlinks">${links.map(([k, n]) => `<a href="${esc(f.links[k])}" target="_blank" rel="noopener">${n}</a>`).join("")}</p>`;
+  box.innerHTML = h;
+}
+function loadDetail(d) {
+  const q = d.wd || d.wdx;
+  if (DET.has(q)) return drawDetail(d, DET.get(q));
+  fetch("/api/ficha?id=" + encodeURIComponent(q))
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then((f) => {
+      if (f) DET.set(q, f);
+      // si mientras tanto se abrió otra ficha, no se toca
+      if (state.open === d.id) drawDetail(d, f);
+    });
+}
 $("list").addEventListener("click", (e) => {
   if (e.target.closest("#moreRows")) {
     listLim += 150;
@@ -1917,7 +1995,10 @@ function mergeWorld(w) {
     subOf = (i, f) => (i >= 0 ? w.subs[i] : GEN[f].n),
     out = [];
   for (const x of w.songs || []) {
-    if (have.has(x[0])) continue;
+    if (have.has(x[0])) {
+      CURWD.set(x[0], x[7]);
+      continue;
+    }
     out.push({
       id: x[7],
       art: w.artists[x[2]],
@@ -1963,6 +2044,8 @@ function mergeWorld(w) {
     });
   }
   CHBY = new Map((w.chans || []).map((x) => [normA(w.artists[x[1]]), x[0]]));
+  if (Array.isArray(w.subRoot) && w.subRoot.length === w.subs.length)
+    SUBROOT = new Map(w.subs.map((s, i) => [s, w.subRoot[i] >= 0 ? w.subs[w.subRoot[i]] || "" : ""]));
   WORLD = out;
   build();
   const cnt = new Map();

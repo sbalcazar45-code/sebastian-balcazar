@@ -1842,3 +1842,60 @@ dialog.start .lead {
     display: none;
   }
 }
+/* ficha completa (Wikidata y Wikipedia) */
+.det {
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
+  padding-top: 14px;
+}
+.det h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.detdesc {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.detload {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.dettl {
+  font-weight: 700;
+  font-size: 14px;
+  margin: 12px 0 4px;
+}
+.tracks {
+  margin: 0 0 10px;
+  padding-left: 22px;
+  font-size: 14px;
+  columns: 2;
+}
+.wpx {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--c, var(--line));
+  background: var(--panel);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.wpx small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.detlinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .tracks {
+    columns: 1;
+  }
+}

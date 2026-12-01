@@ -62,3 +62,10 @@ test("con el blocklist vacío no cambia nada", () => {
   assert.equal(removed, 0);
   assert.equal(world, w);
 });
+
+test("subRoot es opcional pero, si viene, debe coincidir con subs", () => {
+  assert.deepEqual(validateWorld({ ...sample(), subRoot: [-1] }, NOMIN), []);
+  assert.match(validateWorld({ ...sample(), subRoot: [] }, NOMIN).join(), /subRoot/);
+  assert.match(validateWorld({ ...sample(), subRoot: [5] }, NOMIN).join(), /subRoot/);
+  assert.match(validateWorld({ ...sample(), subRoot: "x" }, NOMIN).join(), /subRoot/);
+});

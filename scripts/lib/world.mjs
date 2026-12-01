@@ -20,6 +20,14 @@ export function validateWorld(w, min = MIN) {
     errs.push("hay fichas con un artista inexistente");
   if (bad(w.songs, 4, w.places) || bad(w.albums, 4, w.places) || bad(w.chans, 2, w.places))
     errs.push("hay fichas con un lugar inexistente");
+  // subRoot (opcional): rama principal de cada subgénero, índice en subs o -1
+  if (
+    w.subRoot !== undefined &&
+    (!Array.isArray(w.subRoot) ||
+      w.subRoot.length !== w.subs.length ||
+      w.subRoot.some((r) => !Number.isInteger(r) || r < -1 || r >= w.subs.length))
+  )
+    errs.push("subRoot no coincide con subs");
   return errs;
 }
 

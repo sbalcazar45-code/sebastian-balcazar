@@ -98,3 +98,30 @@ test("nombres para mostrar y para la URL", () => {
   assert.equal(slug("Hip hop y urbano"), "hip-hop-y-urbano");
   assert.equal(slug("Electrónica"), "electronica");
 });
+
+test("usa la rama principal de Wikidata cuando la biblioteca la trae", () => {
+  const counts = new Map([
+    ["Minimal techno", 9],
+    ["Acid techno", 3],
+    ["Eurodance", 294],
+    ["Bubblegum dance", 5],
+    ["Electro house", 125],
+    ["Música house", 663],
+    ["Techno", 144],
+  ]);
+  const hint = new Map([
+    ["Minimal techno", "Techno"],
+    ["Eurodance", "Dance"], // la rama no tiene fichas propias: se crea igual
+    ["Bubblegum dance", "Eurodance"], // cadena: termina en la rama principal
+    ["Electro house", "Música house"],
+    ["Techno", ""],
+    ["Música house", "Música electrónica"], // rama genérica: queda como principal
+  ]);
+  const t = buildTree(counts, 5, "Electrónica", hint);
+  assert.ok(t.roots.includes("Dance"));
+  assert.deepEqual(new Set(t.kids.get("Dance")), new Set(["Eurodance", "Bubblegum dance"]));
+  assert.deepEqual(new Set(t.kids.get("Música house")), new Set(["Electro house"]));
+  // «Acid techno» no trae rama de Wikidata: se deduce por el nombre
+  assert.deepEqual(new Set(t.kids.get("Techno")), new Set(["Minimal techno", "Acid techno"]));
+  assert.ok(t.members("Dance").has("Bubblegum dance"));
+});

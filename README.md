@@ -4,7 +4,8 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 
 ## Qué hay en esta versión (beta 0.11)
 
-- **Un género a la vez:** la app abre con una pantalla para elegir el género. El globo muestra toda la música de ese género, ubicada en la ciudad de origen del artista, y se afina por subgénero en dos niveles (por ejemplo Electrónica → Techno → Minimal techno). Las ramas se deducen del nombre de cada subgénero (`src/lib/subgenres.js`). El género y el subgénero quedan en la URL (`?g=electronica&s=Techno`) para compartirlos.
+- **Un género a la vez:** la app abre con una pantalla para elegir el género. El globo muestra toda la música de ese género, ubicada en la ciudad de origen del artista, y se afina por subgénero en dos niveles (por ejemplo Electrónica → Techno → Minimal techno). Las ramas salen de la jerarquía de Wikidata («subclase de»), que `scripts/build-data.mjs` guarda en `subRoot`; cuando un subgénero no la tiene, la rama se deduce de su nombre (`src/lib/subgenres.js`). La misma jerarquía clasifica géneros cuyo nombre no dice la familia («Música Oberkrainer» → folclor). El género y el subgénero quedan en la URL (`?g=electronica&s=Techno`) para compartirlos.
+- **Ficha completa de cada canción, disco o artista:** fecha exacta de lanzamiento, duración, disco, intérpretes, composición, letra, producción, sello, idioma, géneros, integrantes y lista de canciones, más el resumen de Wikipedia y enlaces a Wikipedia, MusicBrainz, Spotify y el sitio oficial. La trae `api/ficha.mjs` desde Wikidata y Wikipedia al abrir la ficha, y la CDN de Vercel la guarda una semana (Wikidata recibe una consulta por ficha, no una por visita). El texto de Wikipedia se muestra con su licencia CC BY-SA 4.0.
 - Cuando Wikidata solo sabe el país del artista, la ficha se ubica en el centro del país y su pin se dibuja con borde punteado («ubicación aproximada»).
 - Globo con países, siglas y nombres, día y noche en tiempo real y fondo de estrellas.
 - Biblioteca mundial armada desde Wikidata (CC0): canciones con su video oficial de YouTube, discos completos con su lista oficial y canales oficiales de artistas y bandas, ubicados en la ciudad de origen del artista.
@@ -68,7 +69,7 @@ npm test               corre las pruebas
 npm run build          arma dist/
 ```
 
-Sin `public/data/world.json` la app funciona igual, con las 75 canciones curadas. `/api/*` solo existe en Vercel: en local, el cobro aparece apagado.
+Sin `public/data/world.json` la app funciona igual, con las 75 canciones curadas. `npm run dev` también sirve las funciones de `api/` (adaptador de desarrollo en `vite.config.js`): la ficha completa funciona en local; el cobro y la lista de espera responden que no están disponibles si no hay variables de entorno.
 
 ## Seguridad
 
