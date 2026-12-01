@@ -1903,3 +1903,242 @@ dialog.start .lead {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* ---------- responsivo: cabecera, globo y botones fijos en cada tamaño ---------- */
+.search {
+  flex: 1 1 200px;
+}
+.morechips {
+  min-height: 40px;
+  padding: 0 6px;
+}
+/* escritorio: la cabecera en una sola fila */
+@media (min-width: 901px) {
+  header {
+    flex-wrap: nowrap;
+  }
+}
+/* etiquetas cortas en los botones de la cabecera (el nombre completo queda en aria-label) */
+@media (max-width: 1100px) {
+  .hbtn .lg {
+    display: none;
+  }
+}
+/* teléfono y tablet: globo más bajo, para que se vea el inicio del panel y se pueda bajar a la lista */
+@media (max-width: 900px) {
+  .globe {
+    height: 62vh;
+    height: min(62svh, 640px);
+    min-height: 300px;
+  }
+  /* «Escuchar» y «Viaje» en una sola fila abajo, en vez de dos barras que tapan la lista */
+  .playall {
+    right: 148px;
+    padding: 6px 14px 6px 6px;
+    gap: 10px;
+    min-height: 60px;
+  }
+  .playall .pa {
+    width: 46px;
+    height: 46px;
+  }
+  .playall b {
+    font-size: 15px;
+  }
+  .trip {
+    left: auto;
+    right: 8px;
+    bottom: 8px;
+    width: 132px;
+    min-height: 60px;
+    justify-content: center;
+    padding: 8px 12px;
+  }
+  .trip b {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  .trip small {
+    display: none;
+  }
+  body,
+  body:not(.playing) {
+    padding-bottom: 80px;
+  }
+}
+/* tablet: los dos botones juntos a la izquierda, sin cruzar toda la pantalla */
+@media (min-width: 601px) and (max-width: 900px) {
+  .playall {
+    right: auto;
+    width: 400px;
+  }
+  .trip {
+    right: auto;
+    left: 416px;
+    width: 180px;
+  }
+}
+/* teléfono: cabecera compacta (logo y botones arriba, buscador abajo) */
+@media (max-width: 600px) {
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 10px 8px;
+    padding: 10px 12px;
+    min-height: 0;
+  }
+  .search {
+    grid-column: 1 / -1;
+    order: 3;
+    max-width: none;
+  }
+  .search input {
+    min-height: 44px;
+  }
+  .mark {
+    font-size: 20px;
+  }
+  .hbtn {
+    padding: 8px 12px;
+  }
+  .globe {
+    height: 56vh;
+    height: 56svh;
+    min-height: 280px;
+  }
+  /* el reloj de día y noche es decorativo: en el teléfono deja el espacio a los pines */
+  .sunpill {
+    display: none;
+  }
+  .chipbar {
+    top: 10px;
+    left: 10px;
+    right: 66px;
+  }
+  .gtools {
+    top: 10px;
+  }
+  .pill {
+    font-size: 12.5px;
+    padding: 5px 5px 5px 11px;
+  }
+}
+@media (max-width: 420px) {
+  .playall {
+    right: 132px;
+  }
+  .playall small {
+    display: none;
+  }
+  .trip {
+    width: 116px;
+  }
+  .trip b {
+    font-size: 13px;
+  }
+  .beta {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+}
+/* teléfono en horizontal: globo y panel lado a lado, como en escritorio */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 520px) {
+  header {
+    height: 60px;
+    min-height: 0;
+    padding: 8px 16px;
+    flex-wrap: nowrap;
+  }
+  .mark {
+    font-size: 20px;
+  }
+  .search input {
+    min-height: 42px;
+  }
+  main {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    height: calc(100dvh - 60px);
+    min-height: 0;
+  }
+  .globe {
+    height: auto;
+    min-height: 0;
+  }
+  aside {
+    overflow: auto;
+    border-left: 1px solid var(--line);
+  }
+  .playall,
+  .trip,
+  .player {
+    position: absolute;
+  }
+  .playall {
+    left: 8px;
+    right: 148px;
+    width: auto;
+  }
+  .trip {
+    left: auto;
+    right: 8px;
+    width: 132px;
+  }
+  .player {
+    left: 8px;
+    right: 8px;
+  }
+  .pv {
+    height: 120px;
+  }
+  body,
+  body.playing,
+  body:not(.playing) {
+    padding-bottom: 0;
+  }
+  .sunpill {
+    display: none;
+  }
+  .chipbar {
+    top: 8px;
+    right: 66px;
+  }
+  .gtools {
+    top: 8px;
+  }
+}
+/* teléfonos angostos: logo y botones caben en una fila sin taparse */
+@media (max-width: 420px) {
+  .mark {
+    font-size: 18px;
+    gap: 6px;
+    font-variation-settings: "wdth" 112;
+  }
+  .hbtn {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  header {
+    gap: 10px 6px;
+  }
+}
+@media (max-width: 360px) {
+  .mark {
+    font-size: 16px;
+    font-variation-settings: "wdth" 100;
+  }
+  .beta {
+    font-size: 10px;
+    padding: 2px 4px;
+  }
+  .hbtn {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
+  header {
+    padding: 10px;
+  }
+}
+/* estadísticas al pie del panel: los números usaban el color de la cabecera (blanco sobre blanco) */
+#stats b {
+  color: var(--ink);
+}
