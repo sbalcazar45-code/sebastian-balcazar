@@ -2,6 +2,7 @@
 // tomadas de Wikidata (CC0). Corre en el build de Vercel, que tiene internet.
 // Si Wikidata falla, el build falla y Vercel mantiene la versión anterior publicada.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { validateWorld } from "./lib/world.mjs";
 
 const UA = "GLOBMUSIC/0.11 (https://globomusic-ten.vercel.app) data-build";
 const LANG_T = "mul,es,en,pt,fr,it,de,ja,ko,ru";
@@ -20,6 +21,8 @@ async function sparql(query, tries = 5) {
         method: "POST",
         headers: { "User-Agent": UA, Accept: "application/sparql-results+json", "Content-Type": "application/x-www-form-urlencoded" },
         body: "query=" + encodeURIComponent(query),
+        // Wikidata corta las consultas a los 60 s; si la conexión queda colgada, se reintenta.
+        signal: AbortSignal.timeout(120000),
       });
       if (r.status === 429 || r.status >= 500) throw new Error("HTTP " + r.status);
       if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).slice(-300));
@@ -209,7 +212,14 @@ out.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 albOut.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 chOut.sort((a, b) => a[2] - b[2]);
 mkdirSync("public/data", { recursive: true });
-const json = JSON.stringify({ v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, songs: out, albums: albOut, chans: chOut });
+const world = { v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, songs: out, albums: albOut, chans: chOut };
+const errs = validateWorld(world);
+if (errs.length) {
+  // Respuesta incompleta de Wikidata: no se escribe nada y queda la versión anterior.
+  console.error("La biblioteca no pasó la validación: " + errs.join("; "));
+  process.exit(1);
+}
+const json = JSON.stringify(world);
 writeFileSync("public/data/world.json", json); // Vite lo copia a dist/data/
 const famCount = FAM.map((f, i) => f + " " + out.filter((s) => s[5] === i).length).join(", ");
 console.log(`LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${out.length} canciones, ${albOut.length} discos, ${chOut.length} canales, ${places.length} lugares, ${countries.length} países, ${artistsOut.length} artistas, ${(json.length / 1e6).toFixed(1)} MB. Lugar exacto: ${exact}. Sin lugar: ${noPlace}.`);

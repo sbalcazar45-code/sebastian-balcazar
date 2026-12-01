@@ -1819,7 +1819,7 @@ $("mform").onsubmit = (e) => {
 };
 $("openMember").onclick = () => $("member").showModal();
 
-/* biblioteca mundial: se arma en cada publicación desde Wikidata (scripts/build-data.mjs) */
+/* biblioteca mundial: la arma cada semana .github/workflows/data.yml y cada publicación la descarga (scripts/fetch-data.mjs) */
 let SUBIDX = new Map();
 function refreshIndexes() {
   SUBIDX = new Map();
