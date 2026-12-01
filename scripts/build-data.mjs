@@ -3,6 +3,7 @@
 // Si Wikidata falla, el build falla y Vercel mantiene la versión anterior publicada.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { validateWorld } from "./lib/world.mjs";
+import { isGeneric } from "../src/lib/subgenres.js";
 
 const UA = "GLOBMUSIC/0.11 (https://globomusic-ten.vercel.app) data-build";
 const LANG_T = "mul,es,en,pt,fr,it,de,ja,ko,ru";
@@ -165,6 +166,69 @@ const RULES = [
 ];
 const famOf = (label) => { const n = norm(label); for (const [f, re] of RULES) if (re.test(n)) return f; return 14; };
 
+// 5b. jerarquía de géneros de Wikidata (P279, «subclase de»), hasta 5 niveles hacia arriba.
+// Sirve para clasificar géneros cuyo nombre no dice la familia («Música Oberkrainer» → folk)
+// y para saber de qué rama principal cuelga cada subgénero («Minimal techno» → «Techno»).
+const gLabel = new Map(), gLang = new Map();
+const setLabel = (q, l, lang) => { if (q && l && !isLabelId(l, q) && (!gLabel.has(q) || (lang === "es" && gLang.get(q) !== "es"))) { gLabel.set(q, l); gLang.set(q, lang); } };
+for (const x of [...songs.values(), ...albums.values(), ...artists.values()]) for (const [q, l] of x.g) setLabel(q, l, "es");
+const usedGenre = new Set(gLabel.keys()); // géneros que alguna canción, disco o artista usa directamente
+const gParents = new Map();
+let frontier = [...gLabel.keys()];
+for (let depth = 0; depth < 5 && frontier.length; depth++) {
+  const gb = []; for (let i = 0; i < frontier.length; i += 300) gb.push(frontier.slice(i, i + 300));
+  for (const q of frontier) gParents.set(q, []);
+  await pool(gb, 3, async (ids) => {
+    const rows = await sparql(`SELECT ?g ?p ?pL WHERE { VALUES ?g { ${ids.map((x) => "wd:" + x).join(" ")} } ?g wdt:P279 ?p .
+      OPTIONAL { ?p rdfs:label ?pL . FILTER(LANG(?pL) = "es" || LANG(?pL) = "en") } }`);
+    for (const b of rows) {
+      const g = qid(val(b, "g")), pq = qid(val(b, "p"));
+      if (!g || !pq) continue;
+      const arr = gParents.get(g) || [];
+      if (!arr.includes(pq)) arr.push(pq);
+      gParents.set(g, arr);
+      if (b.pL) setLabel(pq, b.pL.value, b.pL["xml:lang"]);
+    }
+  });
+  frontier = [...new Set([...gParents.values()].flat())].filter((q) => !gParents.has(q));
+}
+console.log("géneros en la jerarquía:", gParents.size);
+// ancestros en orden de cercanía: [[qid, nivel], ...]
+const ancCache = new Map();
+const ancestors = (q) => {
+  if (ancCache.has(q)) return ancCache.get(q);
+  const out = [], seen = new Set([q]);
+  let lvl = [q];
+  for (let d = 1; d <= 5 && lvl.length; d++) {
+    const next = [];
+    for (const g of lvl) for (const pq of gParents.get(g) || []) if (!seen.has(pq)) { seen.add(pq); out.push([pq, d]); next.push(pq); }
+    lvl = next;
+  }
+  ancCache.set(q, out);
+  return out;
+};
+const famCache = new Map();
+const famQ = (q, label) => {
+  if (famCache.has(q)) return famCache.get(q);
+  let f = famOf(label || gLabel.get(q) || "");
+  if (f === 14) for (const [a] of ancestors(q)) { const fa = famOf(gLabel.get(a) || ""); if (fa !== 14) { f = fa; break; } }
+  famCache.set(q, f);
+  return f;
+};
+// rama principal: el ancestro más lejano (hasta 3 niveles) de la misma familia que sea un género usado
+// por alguna ficha y no el nombre genérico de la familia. Más arriba, Wikidata llega a clases abstractas
+// («objeto», «actividad»), por eso «Otros estilos» no tiene ramas de Wikidata.
+const rootQ = (q, f) => {
+  if (f === 14) return null;
+  let best = null, bd = 0;
+  for (const [a, d] of ancestors(q)) {
+    const l = gLabel.get(a);
+    if (!l || d > 3 || d <= bd || !usedGenre.has(a) || famQ(a, l) !== f || isGeneric(cap(l), f, FAM[f])) continue;
+    best = a; bd = d;
+  }
+  return best;
+};
+
 // 6. armar salida compacta
 const places = [], placeIdx = new Map(), countries = [], countryIdx = new Map(), artistsOut = [], artistIdx = new Map(), subs = [], subIdx = new Map();
 const cIdx = (cid) => { if (!cid || !countryInfo.has(cid)) return -1; if (!countryIdx.has(cid)) { const c = countryInfo.get(cid); countryIdx.set(cid, countries.length); countries.push([c.n, c.a3, c.num || ""]); } return countryIdx.get(cid); };
@@ -172,6 +236,7 @@ const pIdx = (key, name, ci, ll) => { if (!placeIdx.has(key)) { placeIdx.set(key
 const aIdx = (n) => { if (!artistIdx.has(n)) { artistIdx.set(n, artistsOut.length); artistsOut.push(n); } return artistIdx.get(n); };
 const sIdx = (n) => { if (!subIdx.has(n)) { subIdx.set(n, subs.length); subs.push(n); } return subIdx.get(n); };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const subQid = new Map(); // etiqueta del subgénero → su QID en Wikidata
 const out = []; const seenYt = new Set(); let noPlace = 0, exact = 0;
 function placeOf(ar, x) {
   let p = -1;
@@ -183,10 +248,13 @@ function placeOf(ar, x) {
   return p;
 }
 function styleOf(ar, x) {
-  const gl = [...(x ? x.g.values() : []), ...(ar ? ar.g.values() : [])];
-  let fam = 14, sub = gl[0] || "";
-  for (const l of gl) { const f = famOf(l); if (f !== 14) { fam = f; sub = l; break; } }
-  return [fam, sub ? sIdx(cap(sub)) : -1];
+  const gl = [...(x ? x.g.entries() : []), ...(ar ? ar.g.entries() : [])];
+  let fam = 14, sub = gl[0] || null;
+  for (const [q, l] of gl) { const f = famQ(q, l); if (f !== 14) { fam = f; sub = [q, l]; break; } }
+  if (!sub) return [fam, -1];
+  const label = cap(sub[1]);
+  if (!subQid.has(label)) subQid.set(label, [sub[0], fam]);
+  return [fam, sIdx(label)];
 }
 const artOk = (aid) => { const ar = aid && artists.get(aid); return ar && !isLabelId(ar.n, aid) ? ar : null; };
 for (const x of songs.values()) {
@@ -211,8 +279,17 @@ for (const [aid, ch] of chans) {
 out.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 albOut.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 chOut.sort((a, b) => a[2] - b[2]);
+// subRoot[i]: índice en subs de la rama principal del subgénero i, o -1 si es una rama principal
+const subRoot = [];
+for (let i = 0, n = subs.length; i < n; i++) {
+  const [q, f] = subQid.get(subs[i]) || [];
+  const r = q ? rootQ(q, f) : null;
+  subRoot[i] = r && cap(gLabel.get(r)) !== subs[i] ? sIdx(cap(gLabel.get(r))) : -1;
+}
+while (subRoot.length < subs.length) subRoot.push(-1); // ramas agregadas arriba: son principales
+console.log("subgéneros con rama principal:", subRoot.filter((r) => r >= 0).length, "de", subs.length);
 mkdirSync("public/data", { recursive: true });
-const world = { v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, songs: out, albums: albOut, chans: chOut };
+const world = { v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, subRoot, songs: out, albums: albOut, chans: chOut };
 const errs = validateWorld(world);
 if (errs.length) {
   // Respuesta incompleta de Wikidata: no se escribe nada y queda la versión anterior.

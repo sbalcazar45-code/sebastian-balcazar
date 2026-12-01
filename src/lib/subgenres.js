@@ -1,5 +1,6 @@
 // Subgéneros de un género, ordenados en ramas: «Minimal techno» y «Dub techno» cuelgan de «Techno».
-// Las etiquetas vienen de Wikidata como texto, sin jerarquía, así que la rama se deduce del nombre:
+// Si la biblioteca trae la rama principal de cada subgénero (subRoot, sacada de «subclase de» en Wikidata),
+// se usa esa. Para las etiquetas que no la traen, la rama se deduce del nombre:
 // una etiqueta cuelga de otra si contiene su nombre al final («Deep house» → «House»)
 // o al principio («Techno de Detroit» → «Techno»). Si varias terminan en la misma palabra
 // («Black metal», «Death metal», «Heavy metal»), se agrupan bajo esa palabra aunque no exista como etiqueta.
@@ -17,7 +18,7 @@ const GENERIC = [
   ["folclorica", "folk", "folclore", "folklore", "tradicional", "folclor y cancion"],
   ["rock"],
   ["pop", "popular"],
-  ["hip hop", "rap", "urbano", "urbana"],
+  ["hip hop", "rap", "rapear", "urbano", "urbana"],
   ["funk soul y afrobeat"],
   ["electronica", "baile electronica"],
   ["tropical", "cumbia y tropical"],
@@ -58,11 +59,12 @@ const isAffix = (k, p) => k !== p && (k.endsWith(" " + p) || k.startsWith(p + " 
  * @param {Map<string, number>} counts etiqueta → cantidad de fichas (todas las del género)
  * @param {number} gen índice de la familia
  * @param {string} famName nombre de la familia
+ * @param {Map<string, string>} [hint] etiqueta → su rama principal según Wikidata ("" = es principal)
  * @returns {{ roots: string[], kids: Map<string, string[]>, nodeOf: Map<string, string>, members: (node: string) => Set<string> }}
  *   roots: ramas principales; kids: ramas hijas de cada una; nodeOf: etiqueta → nodo;
  *   members(nodo): etiquetas que incluye (una rama principal incluye las de sus hijas).
  */
-export function buildTree(counts, gen, famName) {
+export function buildTree(counts, gen, famName, hint = null) {
   // 1. agrupar etiquetas con la misma clave; el nombre del nodo es la etiqueta más usada
   const groups = new Map(); // clave → { label, n, labels }
   for (const [label, n] of counts) {
@@ -77,12 +79,33 @@ export function buildTree(counts, gen, famName) {
       g.label = label;
     }
   }
+  // 1b. ramas según Wikidata: clave → clave de su rama principal ("" = es principal)
+  const hinted = new Map();
+  if (hint) {
+    const raw = new Map();
+    for (const [k, g] of groups) {
+      const l = [...g.labels].find((x) => hint.has(x));
+      if (l === undefined) continue;
+      const r = hint.get(l);
+      raw.set(k, r && !isGeneric(r, gen, famName) && subKey(r) !== k ? r : "");
+    }
+    for (const [k, r] of raw) {
+      if (!r) {
+        hinted.set(k, "");
+        continue;
+      }
+      const rk = subKey(r);
+      if (!groups.has(rk)) groups.set(rk, { label: r, n: 0, best: 0, labels: new Set() });
+      if (!raw.has(rk)) hinted.set(rk, "");
+      hinted.set(k, rk);
+    }
+  }
   const keys = [...groups.keys()];
   // 2. ramas virtuales: palabra final compartida por 3 o más etiquetas («metal»)
   const heads = new Map();
   for (const k of keys) {
     const w = k.split(" ");
-    if (w.length < 2) continue;
+    if (w.length < 2 || hinted.has(k)) continue;
     const h = w.at(-1);
     if (h.length < 3 || NOT_HEAD.has(h) || ANY_GENERIC.some((g) => g === h || g.endsWith(" " + h))) continue;
     heads.set(h, (heads.get(h) || 0) + 1);
@@ -95,6 +118,10 @@ export function buildTree(counts, gen, famName) {
   // 3. padre directo: la clave más larga que aparece al final (o, si no, al principio)
   const parent = new Map();
   for (const k of keys) {
+    if (hinted.has(k)) {
+      if (hinted.get(k)) parent.set(k, hinted.get(k));
+      continue;
+    }
     let best = null,
       score = -1;
     for (const p of keys) {
