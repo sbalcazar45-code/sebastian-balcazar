@@ -1809,15 +1809,33 @@ $("mform").onsubmit = (e) => {
     email: mail.slice(0, 120),
     country: $("mCountry").value,
     role: $("mRole").value,
-    plan: "GLOBMUSIC Plus US$5 mensual (beta, sin cobro)",
-    status: "Lista de espera",
-    t: Date.now(),
   };
-  store.set("gm-member", rec);
-  $("mMsg").textContent =
-    "Por ahora tus datos quedan guardados solo en este navegador. Durante la beta no hay pagos: te avisaremos cuando se active la membresía.";
+  const btn = $("mSave");
+  btn.disabled = true;
+  $("mMsg").textContent = "Guardando…";
+  fetch("/api/waitlist", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...rec, consent: $("mOk").checked, website: $("mWeb").value, t0: memberOpenedAt }),
+  })
+    .then(async (r) => {
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(res.error || "No pudimos guardar tus datos. Intenta de nuevo en unos minutos.");
+      store.set("gm-member", { ...rec, status: "Lista de espera", t: Date.now() });
+      $("mMsg").textContent =
+        "Listo, quedaste en la lista de espera. Durante la beta no hay pagos: te escribiremos cuando se active GLOBMUSIC Plus.";
+    })
+    .catch((err) => {
+      $("mMsg").textContent =
+        err instanceof TypeError ? "No hay conexión. Intenta de nuevo en unos minutos." : err.message;
+    })
+    .finally(() => (btn.disabled = false));
 };
-$("openMember").onclick = () => $("member").showModal();
+let memberOpenedAt = Date.now();
+$("openMember").onclick = () => {
+  memberOpenedAt = Date.now();
+  $("member").showModal();
+};
 
 /* biblioteca mundial: la arma cada semana .github/workflows/data.yml y cada publicación la descarga (scripts/fetch-data.mjs) */
 let SUBIDX = new Map();
