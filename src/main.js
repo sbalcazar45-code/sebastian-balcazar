@@ -931,7 +931,8 @@ const loadYT = () =>
     sc.onerror = () => showErr("No se pudo cargar el reproductor de YouTube. Revisa tu conexión.");
     document.head.appendChild(sc);
   }));
-loadYT();
+// No se carga al abrir: el script de YouTube se descarga recién con el primer play (playAt),
+// como dice la política de privacidad. Antes de tocar play, Google no recibe nada.
 const byId = (id) => IDX.get(id);
 function drawPlayAll(shown) {
   const n = shown.filter(vid).length,

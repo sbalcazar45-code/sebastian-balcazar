@@ -28,7 +28,9 @@ export function parseWaitlist(b, now = Date.now()) {
   if (!MAIL.test(email)) return { error: "Revisa el correo: debe tener la forma nombre@dominio.com" };
   const country = clean(b.country, 80);
   if (!country) return { error: "Elige tu país." };
-  if (b.consent !== true) return { error: "Debes aceptar los Términos y la Política de privacidad." };
+  // consentimiento específico para la lista de espera (no es aceptar los términos de uso)
+  if (b.consent !== true)
+    return { error: "Marca la casilla para autorizar el uso de tus datos en la lista de espera." };
   return {
     rec: {
       email,

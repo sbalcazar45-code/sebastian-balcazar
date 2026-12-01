@@ -2087,9 +2087,6 @@ dialog.start .lead {
     left: 8px;
     right: 8px;
   }
-  .pv {
-    height: 120px;
-  }
   body,
   body.playing,
   body:not(.playing) {
