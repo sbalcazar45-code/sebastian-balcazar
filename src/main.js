@@ -9,6 +9,7 @@ import { LIBS, SND_GEN, SND_SUB } from "./data/sounds.js";
 import { CURATED } from "./data/curated.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
+import { buildTree, nice, slug } from "./lib/subgenres.js";
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const links = store.get("gm2-links", {}),
@@ -17,7 +18,8 @@ let DATA = [],
   WORLD = [],
   IDX = new Map(),
   CHBY = new Map(),
-  BLOCK = new Set();
+  BLOCK = new Set(),
+  dataVer = 0; // cambia cada vez que se arma DATA: invalida el árbol de subgéneros
 /* fichas curadas cuyo video no era del artista ni de su sello: no se reproduce ese video */
 const blocked = (d) =>
   BLOCK.size && (BLOCK.has(d.yt) || BLOCK.has(d.pl) || BLOCK.has(d.ch) || BLOCK.has(d.wd) || BLOCK.has(d.id));
@@ -44,13 +46,17 @@ const build = () => {
     .concat(WORLD)
     .filter((d) => !blocked(d));
   IDX = new Map(DATA.map((d) => [d.id, d]));
+  dataVer++;
 };
 build();
 const Y0 = 1900,
   Y1 = 2026;
+// Un solo género a la vez: gen es el índice en GEN (-1 = todavía no elegido, se ve la pantalla de inicio)
+// y sub el subgénero elegido dentro de él (una rama principal incluye sus ramas hijas).
 const state = {
-  gens: new Set(),
-  subs: new Set(),
+  gen: -1,
+  sub: "",
+  allSubs: false,
   y0: Y0,
   y1: Y1,
   country: "",
@@ -112,17 +118,37 @@ drawStats();
 const baseMatch = (d) =>
   (d.year ? Math.max(Y0, d.year) >= state.y0 && d.year <= state.y1 : state.y0 === Y0 && state.y1 === Y1) &&
   (!state.country || countryOf(d) === state.country);
+/* subgéneros del género elegido, en ramas (src/lib/subgenres.js) */
+let treeCache = { key: "", t: null },
+  selCache = { key: "", s: null };
+const treeOf = (g) => {
+  const key = g + ":" + dataVer;
+  if (treeCache.key !== key) {
+    const c = new Map();
+    for (const d of DATA) if (d.gen === g && d.sub) c.set(d.sub, (c.get(d.sub) || 0) + 1);
+    treeCache = { key, t: buildTree(c, g, GEN[g].n) };
+  }
+  return treeCache.t;
+};
+// etiquetas que cubre el subgénero elegido, o null si no hay
+const selSubs = () => {
+  const key = state.gen + ":" + state.sub + ":" + dataVer;
+  if (selCache.key !== key)
+    selCache = { key, s: state.gen >= 0 && state.sub ? treeOf(state.gen).members(state.sub) : null };
+  return selCache.s;
+};
+const rootOfSub = (t, s) => (t.roots.includes(s) ? s : t.roots.find((r) => (t.kids.get(r) || []).includes(s)) || "");
 const genMatch = (d) => {
-  if (!state.gens.size) return true;
-  if (!state.gens.has(d.gen)) return false;
-  const own = GEN[d.gen].s.filter((s) => state.subs.has(s));
-  return !own.length || own.includes(d.sub);
+  if (state.gen < 0) return true;
+  if (d.gen !== state.gen) return false;
+  const s = selSubs();
+  return !s || s.has(d.sub);
 };
 const match = (d) => baseMatch(d) && genMatch(d);
-const filtered = () => state.gens.size || state.y0 > Y0 || state.y1 < Y1 || state.country;
+const filtered = () => !!state.sub || state.y0 > Y0 || state.y1 < Y1 || !!state.country;
 const why = (d) => {
   const p = [];
-  if (state.gens.size) p.push(state.subs.has(d.sub) ? d.sub : GEN[d.gen].n);
+  if (state.sub) p.push(nice(d.sub));
   if (state.y0 > Y0 || state.y1 < Y1) p.push(`${state.y0} a ${state.y1}`);
   if (state.country) p.push(state.country);
   return "Coincide: " + p.join(", ");
@@ -169,23 +195,50 @@ const order = (arr) => {
 
 const chipHTML = (label, c, attrs, pressed, n, dis) =>
   `<button class="chip" type="button" style="--c:${c}" aria-pressed="${pressed}" ${attrs} ${dis ? "disabled" : ""}><i></i>${esc(label)} <small>${n}</small></button>`;
+const SUB_LIM = 12;
 const renderChips = () => {
-  const pool = DATA.filter(baseMatch);
-  $("chips").innerHTML = GEN.map((g, i) => {
-    const n = pool.filter((d) => d.gen === i).length;
-    return chipHTML(g.n, g.c, `data-g="${i}"`, state.gens.has(i), fmtN(n), !n && !state.gens.has(i));
-  }).join("");
-  $("subs").innerHTML = [...state.gens]
-    .map((i) => {
-      const g = GEN[i];
-      return `<div class="subs" style="--c:${g.c}"><p>Subgéneros de ${esc(g.n)}</p><div class="chips">${g.s
-        .map((s) => {
-          const n = pool.filter((d) => d.sub === s).length;
-          return chipHTML(s, g.c, `data-s="${esc(s)}"`, state.subs.has(s), n, !n && !state.subs.has(s));
-        })
-        .join("")}</div></div>`;
-    })
-    .join("");
+  const g = state.gen;
+  if (g < 0) {
+    $("genbar").innerHTML = "";
+    $("subs").innerHTML = "";
+    return;
+  }
+  const G = GEN[g],
+    pool = DATA.filter((d) => d.gen === g && baseMatch(d)),
+    t = treeOf(g);
+  $("genbar").style.setProperty("--c", G.c);
+  $("genbar").innerHTML =
+    `<span class="gname"><i></i>${esc(G.n)} <small>${fmtN(pool.length)}</small></span>` +
+    `<button class="linkbtn" type="button" id="changeGen">Cambiar género</button>`;
+  const cnt = new Map();
+  for (const d of pool) {
+    const nd = t.nodeOf.get(d.sub);
+    if (nd) cnt.set(nd, (cnt.get(nd) || 0) + 1);
+  }
+  const n = (nd) => cnt.get(nd) || 0;
+  const tot = (r) => n(r) + (t.kids.get(r) || []).reduce((a, k) => a + n(k), 0);
+  const chip = (nd, num) =>
+    chipHTML(nice(nd), G.c, `data-s="${esc(nd)}"`, state.sub === nd, fmtN(num), !num && state.sub !== nd);
+  const selRoot = state.sub ? rootOfSub(t, state.sub) : "";
+  const roots = t.roots.filter((r) => tot(r) || r === selRoot).sort((a, b) => tot(b) - tot(a));
+  let shown = state.allSubs ? roots : roots.slice(0, SUB_LIM);
+  if (selRoot && !shown.includes(selRoot)) shown = [...shown, selRoot];
+  let h = "";
+  if (roots.length)
+    h += `<div class="subs" style="--c:${G.c}"><p>Subgéneros de ${esc(G.n)}</p><div class="chips" role="group" aria-label="Subgéneros">${shown.map((r) => chip(r, tot(r))).join("")}${
+      roots.length > SUB_LIM
+        ? `<button class="linkbtn morechips" type="button" id="allSubs" aria-expanded="${state.allSubs}">${state.allSubs ? "Ver menos" : `Ver los ${roots.length}`}</button>`
+        : ""
+    }</div></div>`;
+  const kids = selRoot ? (t.kids.get(selRoot) || []).filter((k) => n(k) || k === state.sub) : [];
+  if (kids.length)
+    h += `<div class="subs lvl2" style="--c:${G.c}"><p>Ramas de ${esc(nice(selRoot))}</p><div class="chips" role="group" aria-label="Ramas de ${esc(nice(selRoot))}">${kids.map((k) => chip(k, n(k))).join("")}</div></div>`;
+  // subgénero que llegó por la búsqueda o la URL y no está en el árbol (por ejemplo, uno curado)
+  if (state.sub && !selRoot) {
+    const s = selSubs();
+    h += `<div class="subs" style="--c:${G.c}"><p>Subgénero elegido</p><div class="chips">${chip(state.sub, pool.filter((d) => s.has(d.sub)).length)}</div></div>`;
+  }
+  $("subs").innerHTML = h;
 };
 let shownObjs = [],
   listLim = 120;
@@ -220,17 +273,21 @@ const render = () => {
   $("trk").style.right = ((Y1 - state.y1) / (Y1 - Y0)) * 100 + "%";
   $("focus").hidden = !state.focus;
   if (state.focus) $("focusName").textContent = CITIES[state.focus][0];
-  const top = d3
-    .rollups(
-      all,
-      (v) => [v.length, v[0].gen],
-      (d) => d.sub,
-    )
-    .filter(([sb, [n, g]]) => sb !== GEN[g].n)
-    .sort((a, b) => b[1][0] - a[1][0])
-    .slice(0, 6);
+  const t = state.gen >= 0 ? treeOf(state.gen) : null;
+  const top =
+    t && !state.sub
+      ? d3
+          .rollups(
+            all.filter((d) => t.nodeOf.has(d.sub)),
+            (v) => v.length,
+            (d) => rootOfSub(t, t.nodeOf.get(d.sub)),
+          )
+          .filter(([r]) => r)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+      : [];
   $("pulse").innerHTML = top.length
-    ? `<p>Escenas con más canciones aquí</p><div class="chips">${top.map(([sb, [n, gi]]) => chipHTML(sb, GEN[gi].c, `data-ps="${esc(sb)}" data-pg="${gi}"`, state.subs.has(sb), fmtN(n))).join("")}</div>`
+    ? `<p>Subgéneros con más canciones aquí</p><div class="chips">${top.map(([sb, n]) => chipHTML(nice(sb), GEN[state.gen].c, `data-ps="${esc(sb)}"`, false, fmtN(n))).join("")}</div>`
     : "";
   lastShown = shown.map((d) => d.id);
   drawPlayAll(shown);
@@ -602,8 +659,9 @@ function paintPins() {
     if (c) {
       c.n += p.n;
       c.places.push(p.k);
+      c.approx = c.approx && !!CITIES[p.k][4];
       for (const [g, n] of p.by) c.g.set(g, (c.g.get(g) || 0) + n);
-    } else cl.push({ k: p.k, xy, ll: p.ll, n: p.n, places: [p.k], g: new Map(p.by) });
+    } else cl.push({ k: p.k, xy, ll: p.ll, n: p.n, places: [p.k], g: new Map(p.by), approx: !!CITIES[p.k][4] });
   }
   cl.forEach((c) => {
     c.by = [...c.g].sort((a, b) => b[1] - a[1]);
@@ -643,10 +701,11 @@ function paintPins() {
   const m = en
     .merge(sel)
     .attr("transform", (c) => `translate(${c.xy[0]},${c.xy[1]})`)
+    .classed("approx", (c) => c.approx)
     .attr(
       "aria-label",
       (c) =>
-        `${CITIES[c.k][0]}${c.places.length > 1 ? ` y ${c.places.length - 1} lugares cercanos` : ""}: ${fmtN(c.n)} canciones`,
+        `${CITIES[c.k][0]}${c.places.length > 1 ? ` y ${c.places.length - 1} lugares cercanos` : ""}: ${fmtN(c.n)} canciones${c.approx ? ". Ubicación aproximada: solo se conoce el país" : ""}`,
     );
   const R = (c) => 7 + Math.log2(c.n + 1) * 2.6;
   m.select(".sonar")
@@ -1008,7 +1067,7 @@ function journeyNext() {
   if (!c.length)
     for (let i = 0; i < 80 && !c.length; i++) {
       const x = DATA[Math.floor(Math.random() * DATA.length)];
-      if (vid(x) && countryOf(x) !== countryOf(d)) c = [x];
+      if (vid(x) && countryOf(x) !== countryOf(d) && (state.gen < 0 || x.gen === state.gen)) c = [x];
     }
   return c[0] || null;
 }
@@ -1163,14 +1222,15 @@ const openCard = (id, fromTour) => {
     url = links[d.id] || d.url || "",
     q = encodeURIComponent(d.art + " " + d.obra),
     v = vid(d);
-  const rel = DATA.filter((x) => x.id !== d.id && x.city === d.city).slice(0, 4),
+  // relacionadas: mismo lugar y mismo género (un género a la vez)
+  const rel = DATA.filter((x) => x.id !== d.id && x.city === d.city && x.gen === d.gen).slice(0, 4),
     conn = connsOf(d, 6);
   $("card").style.setProperty("--c", g.c);
   $("card").innerHTML = `<button class="linkbtn" type="button" id="back">Volver a resultados</button>
   <div class="cardtop"><span class="av bigav" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2>${esc(d.obra)}</h2><p class="by" style="margin:2px 0 0">${esc(d.art)}</p></div></div>
   <p class="photo">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
   ${DESC[d.sub] ? `<p style="margin:0 0 14px;font-size:14px;border-left:4px solid ${g.c};padding-left:10px"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
-  <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${esc(c[0])}, ${esc(c[1])}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
+  <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
   ${v ? `<p class="song">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
   <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
   <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
@@ -1358,15 +1418,9 @@ const openSounds = () => {
   if (d) {
     sGen = d.gen;
     sSub = d.sub;
-  } else if (state.subs.size) {
-    sSub = [...state.subs][0];
-    sGen = Math.max(
-      0,
-      GEN.findIndex((g) => g.s.includes(sSub)),
-    );
-  } else if (state.gens.size) {
-    sGen = [...state.gens][0];
-    sSub = "";
+  } else if (state.gen >= 0) {
+    sGen = state.gen;
+    sSub = state.sub;
   } else {
     sSub = "";
   }
@@ -1400,37 +1454,31 @@ $("gpick").addEventListener("click", (e) => {
 });
 
 /* events */
-document.querySelector(".filters").addEventListener("click", (e) => {
-  const b = e.target.closest(".chip");
-  if (!b) return;
+const setSub = (s) => {
   stopAll();
-  if (b.dataset.g !== undefined) {
-    const g = +b.dataset.g;
-    if (state.gens.has(g)) {
-      state.gens.delete(g);
-      GEN[g].s.forEach((s) => state.subs.delete(s));
-    } else state.gens.add(g);
-  } else {
-    const s = b.dataset.s;
-    state.subs.has(s) ? state.subs.delete(s) : state.subs.add(s);
-  }
+  state.sub = s;
+  syncUrl();
   showList();
   render();
+};
+document.querySelector(".filters").addEventListener("click", (e) => {
+  if (e.target.closest("#changeGen")) return openStart();
+  if (e.target.closest("#allSubs")) {
+    state.allSubs = !state.allSubs;
+    renderChips();
+    $("allSubs").focus();
+    return;
+  }
+  const b = e.target.closest(".chip");
+  if (!b || b.dataset.s === undefined) return;
+  const s = b.dataset.s,
+    root = rootOfSub(treeOf(state.gen), s);
+  // tocar el elegido lo suelta: una rama hija vuelve a su rama principal, la principal vuelve a todo el género
+  setSub(state.sub !== s ? s : root === s ? "" : root);
 });
 $("pulse").addEventListener("click", (e) => {
   const b = e.target.closest(".chip");
-  if (!b) return;
-  stopAll();
-  const s = b.dataset.ps,
-    g = +b.dataset.pg;
-  if (!GEN[g].s.includes(s)) GEN[g].s.push(s);
-  if (state.subs.has(s)) state.subs.delete(s);
-  else {
-    state.gens.add(g);
-    state.subs.add(s);
-  }
-  showList();
-  render();
+  if (b) setSub(b.dataset.ps);
 });
 const yrs = () => {
   stopYears();
@@ -1462,8 +1510,8 @@ $("sort").onchange = (e) => {
 };
 $("reset").onclick = () => {
   stopAll();
-  state.gens.clear();
-  state.subs.clear();
+  state.sub = "";
+  syncUrl();
   setYears(Y0, Y1);
   state.country = "";
   state.focus = "";
@@ -1601,8 +1649,11 @@ function applyQ(raw) {
     return;
   }
   stopAll();
-  state.gens = new Set(p.gens);
-  state.subs = new Set(p.subs);
+  // un género a la vez: el de la búsqueda, o se mantiene el elegido
+  if (p.gens.length) state.gen = p.gens[0];
+  state.sub = p.subs[0] || "";
+  state.allSubs = false;
+  syncUrl(true);
   state.country = p.country || "";
   state.focus = p.city || "";
   setYears(p.y0 || Y0, p.y1 || Y1);
@@ -1858,7 +1909,9 @@ function mergeWorld(w) {
     if (a3 && !ACT_A3[n]) ACT_A3[n] = a3;
   });
   (w.places || []).forEach((p, i) => {
-    CITIES["p" + i] = [p[0], p[1] >= 0 ? w.countries[p[1]][0] : "", p[2], p[3]];
+    const cn = p[1] >= 0 ? w.countries[p[1]][0] : "";
+    // 5.º dato: 1 si el lugar es el país entero (Wikidata no tiene la ciudad del artista)
+    CITIES["p" + i] = [p[0], cn, p[2], p[3], cn && p[0] === cn ? 1 : 0];
   });
   const have = new Set(DATA.map((d) => d.yt).filter(Boolean)),
     subOf = (i, f) => (i >= 0 ? w.subs[i] : GEN[f].n),
@@ -1930,10 +1983,76 @@ function mergeWorld(w) {
   fillCountries();
   drawStats(w);
   render();
+  if ($("start").open) drawStart();
 }
+/* pantalla de inicio: elegir un género. El género y el subgénero quedan en la URL (?g=…&s=…) */
+function syncUrl(push) {
+  const u = new URL(location.href);
+  u.searchParams.delete("g");
+  u.searchParams.delete("s");
+  if (state.gen >= 0) u.searchParams.set("g", slug(GEN[state.gen].n));
+  if (state.gen >= 0 && state.sub) u.searchParams.set("s", state.sub);
+  if (u.href !== location.href) history[push ? "pushState" : "replaceState"](null, "", u);
+}
+const fromUrl = () => {
+  const q = new URLSearchParams(location.search),
+    g = GEN.findIndex((x) => slug(x.n) === q.get("g"));
+  return { g, s: g >= 0 ? (q.get("s") || "").slice(0, 120) : "" };
+};
+function drawStart() {
+  const cnt = GEN.map(() => 0);
+  for (const d of DATA) cnt[d.gen]++;
+  $("startGrid").innerHTML = GEN.map(
+    (g, i) =>
+      `<button class="gcard" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b><i></i>${esc(g.n)}</b><small>${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span>${esc(DESC[g.n])}</span>` : ""}</button>`,
+  ).join("");
+  $("startHint").textContent = WORLD.length
+    ? ""
+    : "Cargando la biblioteca mundial: los números van a crecer en unos segundos.";
+}
+function openStart() {
+  drawStart();
+  if (!$("start").open) $("start").showModal();
+  const cur = $("startGrid").querySelector('[aria-current="true"]');
+  if (cur) cur.focus();
+}
+// sin género elegido no se puede cerrar: es la entrada a la app
+$("start").addEventListener("cancel", (e) => {
+  if (state.gen < 0) e.preventDefault();
+});
+$("startGrid").addEventListener("click", (e) => {
+  const b = e.target.closest(".gcard");
+  if (!b) return;
+  const g = +b.dataset.g;
+  $("start").close();
+  if (g === state.gen) return;
+  stopAll();
+  state.gen = g;
+  state.sub = "";
+  state.allSubs = false;
+  state.focus = "";
+  $("q").value = "";
+  $("learn").hidden = true;
+  syncUrl(true);
+  showList();
+  render();
+});
+addEventListener("popstate", () => {
+  const { g, s } = fromUrl();
+  stopAll();
+  state.gen = g;
+  state.sub = s;
+  state.focus = "";
+  showList();
+  render();
+  if (g < 0) openStart();
+  else if ($("start").open) $("start").close();
+});
+({ g: state.gen, s: state.sub } = fromUrl());
 refreshIndexes();
 sunTick();
 render();
+if (state.gen < 0) openStart();
 fetch("blocklist.json", { cache: "no-cache" })
   .then((r) => (r.ok ? r.json() : null))
   .then((b) => {

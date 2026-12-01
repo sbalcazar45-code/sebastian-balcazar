@@ -1714,3 +1714,131 @@ dialog p {
     opacity: 0;
   }
 }
+
+/* pantalla de inicio: un género a la vez */
+dialog.start .mark {
+  color: var(--ink);
+  margin: 0 0 14px;
+}
+dialog.start h2 {
+  margin: 0 0 6px;
+  font-size: clamp(26px, 4vw, 38px);
+  font-variation-settings: "wdth" 115;
+}
+dialog.start .lead {
+  font-size: 16px;
+  max-width: 62ch;
+  margin-bottom: 18px;
+}
+.ggrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.gcard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  border: 2px solid var(--line);
+  border-top: 6px solid var(--c);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 96px;
+  cursor: pointer;
+  font: inherit;
+}
+.gcard:hover,
+.gcard:focus-visible {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 10%, var(--panel));
+}
+.gcard[aria-current="true"] {
+  border-color: var(--c);
+  box-shadow: 0 0 0 2px var(--c);
+}
+.gcard b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+.gcard b i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+  flex: none;
+}
+.gcard small {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.gcard span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.genbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.genbar:empty {
+  display: none;
+}
+.gname {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 18px;
+}
+.gname i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c);
+  flex: none;
+}
+.gname small {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.subs.lvl2 {
+  margin-left: 14px;
+}
+.morechips {
+  align-self: center;
+  font-size: 13px;
+}
+/* pin de un país entero: Wikidata no tiene la ciudad del artista */
+.pin.approx .bg {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+@media (max-width: 600px) {
+  .ggrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .gcard {
+    min-height: 70px;
+    padding: 10px 11px;
+  }
+  .gcard b {
+    font-size: 15px;
+  }
+  .gcard span {
+    display: none;
+  }
+}
