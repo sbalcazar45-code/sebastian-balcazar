@@ -84,9 +84,10 @@ Polar (polar.sh) es el vendedor autorizado (merchant of record): cobra, emite el
 
 - `api/checkout.mjs`: crea el pago en Polar para la persona con sesión iniciada (Supabase).
 - `api/polar-webhook.mjs`: recibe los avisos de Polar, verifica la firma, guarda cada aviso una sola vez en `billing_events` y actualiza `members`.
+- `api/waitlist.mjs`: guarda la lista de espera de Plus en la tabla `waitlist` (funciona con el cobro apagado). Tiene un campo trampa y un tiempo mínimo de llenado contra bots; para más protección, agrega una regla de límite de peticiones a `/api/waitlist` en el firewall de Vercel.
 - `api/config.mjs`: dice a la app si el cobro está activo (sin claves secretas).
 - `lib/billing.mjs`: verificación de firmas (Standard Webhooks) y estados de la suscripción.
-- `supabase/schema.sql`: tablas `members`, `billing_events` y `saved_lists`, con seguridad por fila.
+- `supabase/schema.sql`: tablas `members`, `billing_events`, `saved_lists` y `waitlist`, con seguridad por fila.
 
 Variables de entorno en Vercel:
 

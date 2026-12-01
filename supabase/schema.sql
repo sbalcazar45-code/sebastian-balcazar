@@ -81,3 +81,15 @@ create policy "Listas propias de miembros Plus" on public.saved_lists
     (select auth.uid()) = user_id
     and exists (select 1 from public.members m where m.user_id = (select auth.uid()) and m.plus)
   );
+
+-- Lista de espera de GLOBMUSIC Plus (formulario de la app, vía /api/waitlist).
+-- Sin políticas: solo el servidor (clave secreta) lee y escribe. El correo se guarda en minúsculas.
+create table if not exists public.waitlist (
+  email text primary key check (char_length(email) between 3 and 120),
+  name text not null default '' check (char_length(name) <= 80),
+  country text not null check (char_length(country) between 1 and 80),
+  role text not null default 'Oyente',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.waitlist enable row level security;
