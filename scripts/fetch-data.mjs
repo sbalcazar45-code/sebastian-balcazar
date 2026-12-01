@@ -2,10 +2,12 @@
 // 1. Descarga la biblioteca ya armada que publica .github/workflows/data.yml (release "data" del repositorio).
 // 2. Si no se puede descargar o no pasa la validación, la arma desde Wikidata (scripts/build-data.mjs, ~25 min).
 // 3. Valida el resultado y quita las fichas del blocklist antes de publicarla.
+// 4. La escribe completa y partida por género (scripts/lib/write-data.mjs): la app descarga solo el género elegido.
 // Si nada de eso funciona, el build falla y Vercel mantiene en línea la versión anterior.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { validateWorld, applyBlocklist } from "./lib/world.mjs";
+import { writeLibrary } from "./lib/write-data.mjs";
 
 const OUT = "public/data/world.json";
 const owner = process.env.VERCEL_GIT_REPO_OWNER,
@@ -40,8 +42,7 @@ try {
 
 const ids = JSON.parse(readFileSync("public/blocklist.json", "utf8")).ids || [];
 const { world: clean, removed } = applyBlocklist(world, ids);
-mkdirSync("public/data", { recursive: true });
-writeFileSync(OUT, JSON.stringify(clean));
+writeLibrary(clean);
 console.log(
   `Lista: ${clean.songs.length} canciones, ${clean.albums.length} discos, ${clean.chans.length} canales.` +
     (ids.length ? ` Blocklist: ${ids.length} IDs, ${removed} fichas retiradas.` : ""),

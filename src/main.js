@@ -21,7 +21,12 @@ let DATA = [],
   BLOCK = new Set(),
   dataVer = 0, // cambia cada vez que se arma DATA: invalida el árbol de subgéneros
   CURWD = new Map(), // video de YouTube → código de Wikidata, para dar ficha completa a las curadas
-  SUBROOT = null; // subgénero → su rama principal según Wikidata (world.subRoot), si la biblioteca la trae
+  INDEX = null, // data/index.json: países y conteos por género
+  WORLDG = [], // fichas de cada género ya descargado
+  GLOAD = new Map(), // género → promesa de su descarga
+  LOADED = new Set(), // géneros ya descargados (o que fallaron)
+  ARTS = null, // data/artists.json: [nombre, nombre normalizado, géneros en bits], para el buscador
+  SUBROOT = new Map(); // subgénero → su rama principal según Wikidata (world.subRoot), si la biblioteca la trae
 /* fichas curadas cuyo video no era del artista ni de su sello: no se reproduce ese video */
 const blocked = (d) =>
   BLOCK.size && (BLOCK.has(d.yt) || BLOCK.has(d.pl) || BLOCK.has(d.ch) || BLOCK.has(d.wd) || BLOCK.has(d.id));
@@ -109,11 +114,11 @@ const fillSubs = () => {
 $("sGen").onchange = fillSubs;
 fillSubs();
 $("sort").value = state.sort;
-const drawStats = (w) => {
-  const nP = new Set(DATA.map((d) => d.city)).size;
-  $("stats").innerHTML =
-    `<b>${fmtN(DATA.length)}</b> canciones, discos y canales en <b>${fmtN(nP)}</b> lugares de <b>${countries.length}</b> países. Versión beta 0.12` +
-    (w ? `. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(w.built).toLocaleDateString("es-CL")}` : "");
+const worldTotal = () => (INDEX ? INDEX.counts.reduce((a, c) => a + c.songs + c.albums + c.chans, 0) : 0);
+const drawStats = () => {
+  $("stats").innerHTML = INDEX
+    ? `<b>${fmtN(worldTotal())}</b> canciones, discos y canales de <b>${INDEX.countries.length}</b> países. Versión beta 0.13. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(INDEX.built).toLocaleDateString("es-CL")}`
+    : `<b>${fmtN(DATA.length)}</b> canciones curadas. Versión beta 0.13`;
 };
 drawStats();
 
@@ -266,6 +271,7 @@ function drawList() {
   markList();
 }
 const render = () => {
+  if (state.gen >= 0 && !GLOAD.has(state.gen)) ensureGenre(state.gen);
   const all = DATA.filter(match),
     shown = order(state.focus ? all.filter((d) => d.city === state.focus) : all);
   renderChips();
@@ -1529,6 +1535,7 @@ $("gpick").addEventListener("click", (e) => {
   sGen = +b.dataset.g;
   sSub = "";
   drawSounds();
+  if (!LOADED.has(sGen)) ensureGenre(sGen).then(() => $("sounds").open && drawSounds());
 });
 
 /* events */
@@ -1721,8 +1728,24 @@ function parseQ(raw) {
 }
 function applyQ(raw) {
   const p = parseQ(raw);
+  const tg = p.gens.length ? p.gens[0] : -1;
+  if (tg >= 0 && !LOADED.has(tg)) {
+    ensureGenre(tg).then(() => applyQ(raw));
+    return;
+  }
+  // un artista de un género que todavía no se descargó: se cambia a ese género
+  if (!p.art && !p.subs.length && !p.gens.length && !p.city && !p.country && !p.y0) {
+    const hit = findArtist(norm(raw));
+    if (hit && !LOADED.has(hit.g)) {
+      goGenre(hit.g);
+      ensureGenre(hit.g).then(() => applyQ(raw));
+      return;
+    }
+  }
   if (p.art) {
     $("learn").hidden = true;
+    const a = IDX.get(p.art);
+    if (a && a.gen !== state.gen) goGenre(a.gen);
     openCard(p.art);
     return;
   }
@@ -1805,6 +1828,16 @@ function showSug() {
         if (arts.length >= 6) break;
       }
     }
+    const seen = new Set(arts.map((d) => normA(d.art)));
+    const other = [];
+    if (ARTS && t.length > 1)
+      for (const a of ARTS) {
+        if (other.length + arts.length >= 6) break;
+        if (a[1].includes(t) && !seen.has(normA(a[0]))) {
+          seen.add(normA(a[0]));
+          other.push(a);
+        }
+      }
     const sty = subsByLen
       .filter(([s]) => norm(s).includes(t))
       .slice(0, 3)
@@ -1825,6 +1858,14 @@ function showSug() {
         sugItems.push({ k: "a", id: d.id });
         const g = GEN[d.gen];
         h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${g.c}">${esc(ini(d.art))}</span><span><span class="t">${esc(d.art)}</span><span class="d">${esc(d.song || d.obra)}${d.year ? ", " + d.year : ""}. Estilo: ${esc(d.sub)}, ${esc(CITIES[d.city][0])}</span></span></button>`;
+      });
+    }
+    if (other.length) {
+      if (!arts.length) h += `<h5>Artistas y obras</h5>`;
+      other.forEach((a) => {
+        const g = genOfArt(a);
+        sugItems.push({ k: "ag", v: a[0], g });
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${GEN[g].c}">${esc(ini(a[0]))}</span><span><span class="t">${esc(a[0])}</span><span class="d">En ${esc(GEN[g].n)}</span></span></button>`;
       });
     }
     if (sty.length) {
@@ -1861,7 +1902,13 @@ const pickSug = (i) => {
     const d = DATA.find((x) => x.id === it.id);
     $("q").value = d.art;
     $("learn").hidden = true;
+    goGenre(d.gen);
     openCard(d.id);
+  } else if (it.k === "ag") {
+    $("q").value = it.v;
+    $("learn").hidden = true;
+    goGenre(it.g);
+    ensureGenre(it.g).then(() => applyQ(it.v));
   } else if (it.k === "s") {
     $("q").value = it.v;
     applyQ(it.v);
@@ -1871,7 +1918,11 @@ const pickSug = (i) => {
   }
 };
 $("q").addEventListener("focus", showSug);
-$("q").addEventListener("input", showSug);
+// la lista de artistas de toda la biblioteca se descarga recién cuando se escribe
+$("q").addEventListener("input", () => {
+  showSug();
+  if ($("q").value.trim().length > 1) loadArtists();
+});
 $("q").addEventListener("keydown", (e) => {
   const opts = [...$("sug").querySelectorAll(".opt")];
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -1981,20 +2032,65 @@ function refreshIndexes() {
     .filter(([k, c]) => c[0] !== c[1])
     .sort((a, b) => (b[0][0] !== "p") - (a[0][0] !== "p") || b[1][0].length - a[1][0].length);
 }
-function mergeWorld(w) {
-  (w.countries || []).forEach(([n, a3, num]) => {
-    if (num) NUM2ES[num] = n;
-    if (a3 && !ACT_A3[n]) ACT_A3[n] = a3;
+// Al abrir se descarga solo data/index.json (países y conteos). Cada género se descarga al elegirlo
+// (data/g/<n>.json) y se suma a lo ya descargado. Los archivos los escribe scripts/lib/write-data.mjs.
+const getJSON = (u) =>
+  fetch(u).then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
   });
-  (w.places || []).forEach((p, i) => {
-    const cn = p[1] >= 0 ? w.countries[p[1]][0] : "";
+let pillT = 0;
+const pill = (txt, ms) => {
+  clearTimeout(pillT);
+  $("loadTxt").textContent = txt;
+  $("loadPill").hidden = false;
+  if (ms) pillT = setTimeout(() => ($("loadPill").hidden = true), ms);
+};
+const indexP = getJSON("data/index.json")
+  .then((ix) => {
+    INDEX = ix;
+    for (const [n, a3, num] of ix.countries) {
+      if (num) NUM2ES[num] = n;
+      if (a3 && !ACT_A3[n]) ACT_A3[n] = a3;
+    }
+    drawStats();
+    if ($("start").open) drawStart();
+    if (!GLOAD.size || LOADED.size)
+      pill(`Biblioteca mundial: ${fmtN(worldTotal())} temas de ${ix.countries.length} países`, 6000);
+    return ix;
+  })
+  .catch(() => {
+    pill("Por ahora suenan las 75 canciones curadas: la biblioteca mundial no respondió.", 9000);
+    return null;
+  });
+function ensureGenre(g) {
+  if (g < 0) return Promise.resolve();
+  if (GLOAD.has(g)) return GLOAD.get(g);
+  pill(`Cargando ${GEN[g].n}…`);
+  const p = Promise.all([indexP, getJSON(`data/g/${g}.json`)])
+    .then(([ix, w]) => {
+      if (!ix) throw new Error("sin índice");
+      mergeGenre(g, w, ix);
+      pill(`${GEN[g].n}: ${fmtN(WORLDG[g].length)} temas de la biblioteca mundial`, 4000);
+    })
+    .catch(() => pill(`No pudimos cargar ${GEN[g].n}: por ahora suenan solo las fichas curadas.`, 9000))
+    .finally(() => LOADED.add(g));
+  GLOAD.set(g, p);
+  return p;
+}
+function mergeGenre(g, w, ix) {
+  const country = (ci) => (ci >= 0 && ix.countries[ci] ? ix.countries[ci][0] : "");
+  // cada lugar guarda su índice global: la clave es la misma en todos los géneros
+  const key = w.places.map(([gi, name, ci, lat, lon]) => {
+    const cn = country(ci);
     // 5.º dato: 1 si el lugar es el país entero (Wikidata no tiene la ciudad del artista)
-    CITIES["p" + i] = [p[0], cn, p[2], p[3], cn && p[0] === cn ? 1 : 0];
+    CITIES["p" + gi] = [name, cn, lat, lon, cn && name === cn ? 1 : 0];
+    return "p" + gi;
   });
   const have = new Set(DATA.map((d) => d.yt).filter(Boolean)),
-    subOf = (i, f) => (i >= 0 ? w.subs[i] : GEN[f].n),
+    subOf = (i) => (i >= 0 ? w.subs[i] : GEN[g].n),
     out = [];
-  for (const x of w.songs || []) {
+  for (const x of w.songs) {
     if (have.has(x[0])) {
       CURWD.set(x[0], x[7]);
       continue;
@@ -2005,29 +2101,29 @@ function mergeWorld(w) {
       obra: x[1],
       song: x[1],
       year: x[3],
-      city: "p" + x[4],
-      gen: x[5],
-      sub: subOf(x[6], x[5]),
+      city: key[x[4]],
+      gen: g,
+      sub: subOf(x[6]),
       esc: "",
       yt: x[0],
       wd: x[7],
     });
   }
-  for (const x of w.albums || [])
+  for (const x of w.albums)
     out.push({
       id: "a" + x[7],
       art: w.artists[x[2]],
       obra: x[1],
       song: x[1],
       year: x[3],
-      city: "p" + x[4],
-      gen: x[5],
-      sub: subOf(x[6], x[5]),
+      city: key[x[4]],
+      gen: g,
+      sub: subOf(x[6]),
       esc: "",
       pl: x[0],
       wd: x[7],
     });
-  for (const x of w.chans || []) {
+  for (const x of w.chans) {
     const a = w.artists[x[1]];
     out.push({
       id: "c" + x[5],
@@ -2035,38 +2131,64 @@ function mergeWorld(w) {
       obra: a,
       song: a,
       year: 0,
-      city: "p" + x[2],
-      gen: x[3],
-      sub: subOf(x[4], x[3]),
+      city: key[x[2]],
+      gen: g,
+      sub: subOf(x[4]),
       esc: "",
       ch: x[0],
       wd: x[5],
     });
+    CHBY.set(normA(a), x[0]);
   }
-  CHBY = new Map((w.chans || []).map((x) => [normA(w.artists[x[1]]), x[0]]));
-  if (Array.isArray(w.subRoot) && w.subRoot.length === w.subs.length)
-    SUBROOT = new Map(w.subs.map((s, i) => [s, w.subRoot[i] >= 0 ? w.subs[w.subRoot[i]] || "" : ""]));
-  WORLD = out;
+  if (Array.isArray(w.subRoot))
+    w.subs.forEach((s, i) => SUBROOT.set(s, w.subRoot[i] >= 0 ? w.subs[w.subRoot[i]] || "" : ""));
+  WORLDG[g] = out;
+  WORLD = WORLDG.flat();
   build();
+  // los subgéneros más usados del género se suman al vocabulario del buscador
   const cnt = new Map();
-  for (const d of WORLD) {
-    if (d.sub === GEN[d.gen].n) continue;
-    const k = d.gen + "\u0001" + d.sub;
-    cnt.set(k, (cnt.get(k) || 0) + 1);
-  }
-  const top = [...cnt].sort((a, b) => b[1] - a[1]);
-  GEN.forEach((g, i) => {
-    const mine = top
-      .filter(([k]) => +k.split("\u0001")[0] === i)
-      .slice(0, 14)
-      .map(([k]) => k.split("\u0001")[1]);
-    g.s = [...new Set([...g.s, ...mine])];
-  });
+  for (const d of out) if (d.sub !== GEN[g].n) cnt.set(d.sub, (cnt.get(d.sub) || 0) + 1);
+  const mine = [...cnt]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 14)
+    .map(([k]) => k);
+  GEN[g].s = [...new Set([...GEN[g].s, ...mine])];
   refreshIndexes();
   fillCountries();
-  drawStats(w);
+  drawStats();
   render();
   if ($("start").open) drawStart();
+}
+// artistas de toda la biblioteca, para el buscador: se descarga la primera vez que se usa
+let artsP = null;
+function loadArtists() {
+  if (!artsP)
+    artsP = getJSON("data/artists.json")
+      .then((j) => {
+        ARTS = j.a.map(([n, bits, main]) => [n, norm(n), bits, main]);
+        if (document.activeElement === $("q") && $("q").value) showSug();
+      })
+      .catch(() => (artsP = null));
+  return artsP;
+}
+// género de un artista: el elegido si el artista está en él; si no, donde tiene más fichas
+const genOfArt = (a) => (state.gen >= 0 && a[2] & (1 << state.gen) ? state.gen : (a[3] ?? 0));
+const findArtist = (t) => {
+  if (!ARTS || t.length < 3) return null;
+  const a = ARTS.find((x) => x[1] === t) || ARTS.find((x) => x[1].includes(t));
+  return a ? { name: a[0], g: genOfArt(a) } : null;
+};
+// cambia de género sin abrir la pantalla de inicio (búsqueda, sugerencias)
+function goGenre(g) {
+  if (g === state.gen) return;
+  stopAll();
+  state.gen = g;
+  state.sub = "";
+  state.allSubs = false;
+  state.focus = "";
+  syncUrl(true);
+  showList();
+  render();
 }
 /* pantalla de inicio: elegir un género. El género y el subgénero quedan en la URL (?g=…&s=…) */
 function syncUrl(push) {
@@ -2084,12 +2206,13 @@ const fromUrl = () => {
 };
 function drawStart() {
   const cnt = GEN.map(() => 0);
-  for (const d of DATA) cnt[d.gen]++;
+  if (INDEX) INDEX.counts.forEach((c, i) => (cnt[i] = c.songs + c.albums + c.chans));
+  else for (const d of DATA) cnt[d.gen]++;
   $("startGrid").innerHTML = GEN.map(
     (g, i) =>
       `<button class="gcard" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b><i></i>${esc(g.n)}</b><small>${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span>${esc(DESC[g.n])}</span>` : ""}</button>`,
   ).join("");
-  $("startHint").textContent = WORLD.length
+  $("startHint").textContent = INDEX
     ? ""
     : "Cargando la biblioteca mundial: los números van a crecer en unos segundos.";
 }
@@ -2147,20 +2270,3 @@ fetch("blocklist.json", { cache: "no-cache" })
     }
   })
   .catch(() => {});
-fetch("data/world.json")
-  .then((r) => {
-    if (!r.ok) throw new Error(r.status);
-    return r.json();
-  })
-  .then((w) => {
-    mergeWorld(w);
-    const nS = (w.songs || []).length,
-      nA = (w.albums || []).length,
-      nC = (w.chans || []).length;
-    $("loadTxt").textContent = `Biblioteca mundial: ${fmtN(nS + nA + nC)} temas de ${countries.length} países`;
-    setTimeout(() => ($("loadPill").hidden = true), 9000);
-  })
-  .catch(() => {
-    $("loadTxt").textContent = "Por ahora suenan las 75 canciones curadas: la biblioteca mundial no respondió.";
-    setTimeout(() => ($("loadPill").hidden = true), 9000);
-  });

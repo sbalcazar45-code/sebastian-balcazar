@@ -2,6 +2,7 @@
 // tomadas de Wikidata (CC0). Corre en el build de Vercel, que tiene internet.
 // Si Wikidata falla, el build falla y Vercel mantiene la versión anterior publicada.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { writeLibrary } from "./lib/write-data.mjs";
 import { validateWorld } from "./lib/world.mjs";
 import { isGeneric } from "../src/lib/subgenres.js";
 
@@ -298,6 +299,7 @@ if (errs.length) {
 }
 const json = JSON.stringify(world);
 writeFileSync("public/data/world.json", json); // Vite lo copia a dist/data/
+writeLibrary(world); // también partida por género, para usarla en local sin pasar por fetch-data
 const famCount = FAM.map((f, i) => f + " " + out.filter((s) => s[5] === i).length).join(", ");
 console.log(`LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${out.length} canciones, ${albOut.length} discos, ${chOut.length} canales, ${places.length} lugares, ${countries.length} países, ${artistsOut.length} artistas, ${(json.length / 1e6).toFixed(1)} MB. Lugar exacto: ${exact}. Sin lugar: ${noPlace}.`);
 console.log(famCount);
