@@ -1,0 +1,21 @@
+// Configuración de Cloudflare Workers (alojamiento de GLOBMUSIC).
+// Los archivos de dist/ se sirven directo desde la red de Cloudflare (gratis e ilimitados);
+// solo /api/* pasa por worker/index.mjs. Las claves (Supabase, Polar) se cargan como secretos
+// con `npx wrangler secret put NOMBRE`, nunca en este archivo.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "globmusic",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-11-25",
+  // node:crypto y Buffer para verificar las firmas de los avisos de Polar (lib/billing.mjs)
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true },
+  // Variables públicas (no secretas). SITE_URL se agrega cuando haya dominio propio.
+  "vars": {}
+}

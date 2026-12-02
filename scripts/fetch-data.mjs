@@ -12,7 +12,11 @@ import { writeLibrary } from "./lib/write-data.mjs";
 const OUT = "public/data/world.json";
 const owner = process.env.VERCEL_GIT_REPO_OWNER,
   slug = process.env.VERCEL_GIT_REPO_SLUG;
-const repo = process.env.DATA_REPO || (owner && slug ? `${owner}/${slug}` : "sbalcazar45-code/sebastian-balcazar");
+// El repositorio: el que indique DATA_REPO, el de la publicación (GitHub Actions o Vercel) o el de GLOBMUSIC.
+const repo =
+  process.env.DATA_REPO ||
+  process.env.GITHUB_REPOSITORY ||
+  (owner && slug ? `${owner}/${slug}` : "sbalcazar45-code/sebastian-balcazar");
 const url = process.env.DATA_URL || `https://github.com/${repo}/releases/download/data/world.json`;
 
 async function download() {

@@ -52,6 +52,7 @@ export default defineConfig({
         terminos: page("terminos.html"),
         privacidad: page("privacidad.html"),
         reclamos: page("reclamos.html"),
+        notFound: page("404.html"),
       },
     },
   },

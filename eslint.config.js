@@ -13,6 +13,11 @@ export default [
     languageOptions: { globals: { ...globals.node } },
   },
   {
+    // Cloudflare Workers: APIs web estándar, caches y process (modo de compatibilidad con Node)
+    files: ["worker/**"],
+    languageOptions: { globals: { ...globals.serviceworker, process: "readonly" } },
+  },
+  {
     rules: {
       "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }],
       "no-empty": ["error", { allowEmptyCatch: true }],

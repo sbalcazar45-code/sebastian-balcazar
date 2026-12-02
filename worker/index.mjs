@@ -1,0 +1,72 @@
+// Punto de entrada en Cloudflare Workers.
+// Los archivos de dist/ (páginas, JS, CSS, biblioteca) los sirve Cloudflare directamente, con las
+// cabeceras de public/_headers. Este código solo atiende /api/* (ver run_worker_first en wrangler.jsonc)
+// y llama a las mismas funciones de api/ que usaba Vercel: reciben un Request y devuelven un Response.
+import * as checkout from "../api/checkout.mjs";
+import * as config from "../api/config.mjs";
+import * as ficha from "../api/ficha.mjs";
+import * as polarWebhook from "../api/polar-webhook.mjs";
+import * as waitlist from "../api/waitlist.mjs";
+
+const ROUTES = { checkout, config, ficha, "polar-webhook": polarWebhook, waitlist };
+const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+
+// Cabeceras de seguridad para las respuestas de la API (las de los archivos están en public/_headers)
+const SECURITY = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "SAMEORIGIN",
+  "strict-transport-security": "max-age=63072000; includeSubDomains",
+};
+const secure = (res) => {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
+  return out;
+};
+
+// Las funciones de api/ leen la configuración de process.env (como en Vercel).
+// En Workers llega en `env`: se copian las variables de texto (claves de Polar y Supabase).
+function loadEnv(env) {
+  for (const [k, v] of Object.entries(env)) if (typeof v === "string") process.env[k] = v;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const m = url.pathname.match(/^\/api\/([a-z-]+)\/?$/);
+    const route = m && Object.hasOwn(ROUTES, m[1]) ? ROUTES[m[1]] : null;
+    if (!route) {
+      // fuera de /api/* responde la página de archivos (incluida su página 404)
+      return url.pathname.startsWith("/api/")
+        ? secure(Response.json({ error: "No existe." }, { status: 404 }))
+        : env.ASSETS.fetch(request);
+    }
+    const handler = route[request.method];
+    if (!handler)
+      return secure(
+        new Response("Método no permitido", {
+          status: 405,
+          headers: { allow: METHODS.filter((x) => route[x]).join(", ") },
+        }),
+      );
+    loadEnv(env);
+
+    // La ficha completa se guarda en la caché de Cloudflare según su Cache-Control (una semana):
+    // Wikidata recibe una consulta por ficha y centro de datos, no una por visita.
+    if (m[1] === "ficha" && request.method === "GET") {
+      const cache = caches.default;
+      const key = new Request(url.toString(), { method: "GET" });
+      const hit = await cache.match(key);
+      if (hit) return secure(hit);
+      const res = await handler(request);
+      if (res.ok) ctx.waitUntil(cache.put(key, res.clone()));
+      return secure(res);
+    }
+    try {
+      return secure(await handler(request));
+    } catch (e) {
+      console.error("api", m[1], e);
+      return secure(Response.json({ error: "Error interno." }, { status: 500 }));
+    }
+  },
+};
