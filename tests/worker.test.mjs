@@ -11,10 +11,14 @@ globalThis.caches = {
   },
 };
 let wikidataCalls = 0;
-globalThis.fetch = async (url) => {
+const agents = [];
+globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
   if (u.startsWith("https://query.wikidata.org/")) {
     wikidataCalls++;
+    agents.push(init.headers?.["user-agent"]);
+    // Q999 simula una caída de Wikidata
+    if (decodeURIComponent(String(init.body)).includes("wd:Q999")) return new Response("caída", { status: 503 });
     return Response.json({ results: { bindings: [] } });
   }
   throw new Error("URL inesperada " + u);
@@ -47,7 +51,7 @@ test("rutas de la API: existentes, inexistentes y métodos no permitidos", async
   assert.equal((await call("/api/__proto__")).status, 404);
   const m = await call("/api/config", { method: "POST" });
   assert.equal(m.status, 405);
-  assert.equal(m.headers.get("allow"), "GET");
+  assert.equal(m.headers.get("allow"), "GET, HEAD");
 });
 
 test("las respuestas de la API llevan cabeceras de seguridad", async () => {
@@ -64,4 +68,31 @@ test("la ficha completa se guarda en la caché y no vuelve a consultar Wikidata"
   assert.equal(b.status, 200);
   assert.equal(wikidataCalls, 1);
   assert.equal((await call("/api/ficha?id=malo")).status, 400);
+});
+
+test("HEAD responde como GET pero sin cuerpo", async () => {
+  const r = await call("/api/config", { method: "HEAD" });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type"), /json/);
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(await r.text(), "");
+  assert.equal((await call("/api/waitlist", { method: "HEAD" })).status, 405);
+});
+
+test("un fallo de Wikidata se guarda en la caché y no se reintenta en cada visita", async () => {
+  const before = wikidataCalls;
+  const a = await call("/api/ficha?id=Q999");
+  assert.equal(a.status, 502);
+  await Promise.all(waits);
+  const b = await call("/api/ficha?id=Q999");
+  assert.equal(b.status, 502);
+  assert.equal(wikidataCalls - before, 1);
+});
+
+test("el User-Agent ante Wikidata no apunta a Vercel", () => {
+  assert.ok(agents.length > 0);
+  for (const ua of agents) {
+    assert.doesNotMatch(ua, /vercel\.app/);
+    assert.match(ua, /^GLOBMUSIC\/[\d.]+ \(https:\/\/\S+\) ficha$/);
+  }
 });

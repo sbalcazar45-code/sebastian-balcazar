@@ -41,32 +41,49 @@ export default {
         ? secure(Response.json({ error: "No existe." }, { status: 404 }))
         : env.ASSETS.fetch(request);
     }
-    const handler = route[request.method];
+    // HEAD sin función propia se responde con la de GET y sin cuerpo (monitores, vistas previas de enlaces)
+    const head = request.method === "HEAD" && !route.HEAD && !!route.GET;
+    const method = head ? "GET" : request.method;
+    const handler = route[method];
     if (!handler)
       return secure(
         new Response("Método no permitido", {
           status: 405,
-          headers: { allow: METHODS.filter((x) => route[x]).join(", ") },
+          headers: { allow: allowed(route).join(", ") },
         }),
       );
     loadEnv(env);
+    const res = await respond(m[1], method, handler, request, url, ctx);
+    return secure(head ? new Response(null, res) : res);
+  },
+};
 
-    // La ficha completa se guarda en la caché de Cloudflare según su Cache-Control (una semana):
+const allowed = (route) => {
+  const list = METHODS.filter((x) => route[x]);
+  if (route.GET && !route.HEAD) list.splice(list.indexOf("GET") + 1, 0, "HEAD");
+  return list;
+};
+
+// Respuestas de la ficha que se guardan en la caché: la ficha (una semana) y el fallo de Wikidata
+// (60 s, para no consultarla en cada visita mientras está caída), cada una según su Cache-Control.
+const CACHEABLE = (res) => res.ok || res.status === 502;
+
+async function respond(name, method, handler, request, url, ctx) {
+  try {
+    // La ficha completa se guarda en la caché de Cloudflare según su Cache-Control:
     // Wikidata recibe una consulta por ficha y centro de datos, no una por visita.
-    if (m[1] === "ficha" && request.method === "GET") {
+    if (name === "ficha" && method === "GET") {
       const cache = caches.default;
       const key = new Request(url.toString(), { method: "GET" });
       const hit = await cache.match(key);
-      if (hit) return secure(hit);
+      if (hit) return hit;
       const res = await handler(request);
-      if (res.ok) ctx.waitUntil(cache.put(key, res.clone()));
-      return secure(res);
+      if (CACHEABLE(res)) ctx.waitUntil(cache.put(key, res.clone()));
+      return res;
     }
-    try {
-      return secure(await handler(request));
-    } catch (e) {
-      console.error("api", m[1], e);
-      return secure(Response.json({ error: "Error interno." }, { status: 500 }));
-    }
-  },
-};
+    return await handler(request);
+  } catch (e) {
+    console.error("api", name, e);
+    return Response.json({ error: "Error interno." }, { status: 500 });
+  }
+}
