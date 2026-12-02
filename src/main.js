@@ -958,7 +958,35 @@ function playQueue(ids, start) {
   qi = Math.max(0, queue.indexOf(start));
   playAt(qi, true);
 }
+// Permiso para cargar YouTube: se pide una vez, antes del primer play (en la UE, cargar un
+// reproductor de terceros que guarda datos en el dispositivo requiere consentimiento previo).
+const YT_OK = "gm-yt-ok";
+let ytAsk = null;
+function askYouTube() {
+  if (store.get(YT_OK, 0)) return Promise.resolve(true);
+  if (ytAsk) return ytAsk;
+  ytAsk = new Promise((res) => {
+    const dlg = $("ytok");
+    const done = (ok) => {
+      if (ok) store.set(YT_OK, Date.now());
+      dlg.onclose = null;
+      if (dlg.open) dlg.close();
+      ytAsk = null;
+      res(ok);
+    };
+    $("ytokYes").onclick = () => done(true);
+    $("ytokNo").onclick = () => done(false);
+    dlg.onclose = () => done(false);
+    dlg.showModal();
+    $("ytokYes").focus();
+  });
+  return ytAsk;
+}
 function playAt(i, fly) {
+  if (!store.get(YT_OK, 0)) {
+    askYouTube().then((ok) => ok && playAt(i, fly));
+    return;
+  }
   clearTimeout(errT);
   qi = (i + queue.length) % queue.length;
   const d = byId(queue[qi]);
@@ -1967,14 +1995,14 @@ $("q").addEventListener("blur", () => setTimeout(hideSug, 150));
 /* membership and community */
 /* GLOBMUSIC Plus: el pago lo procesa Polar (vendedor autorizado). /api/config dice si el cobro está activo. */
 const BETA_PAY =
-  "Durante la beta no hay pagos. Cuando se active, el pago lo procesa Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante, cobra los impuestos que correspondan en tu país y te deja cancelar cuando quieras. Tendrás 10 días desde el primer pago para arrepentirte con devolución completa.";
+  "Durante la beta no hay pagos. Cuando se active, el pago lo procesa Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante, cobra los impuestos que correspondan en tu país y te deja cancelar cuando quieras. Tendrás 14 días desde el primer pago para arrepentirte con devolución completa.";
 $("ppTxt").textContent = BETA_PAY;
 fetch("/api/config", { cache: "no-store" })
   .then((r) => (r.ok ? r.json() : null))
   .then((c) => {
     if (c && c.billing) {
       $("ppTxt").textContent =
-        "El pago se abre en Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante y cobra los impuestos de tu país. Cancelas cuando quieras y tienes 10 días desde el primer pago para arrepentirte con devolución completa.";
+        "El pago se abre en Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante y cobra los impuestos de tu país. Cancelas cuando quieras y tienes 14 días desde el primer pago para arrepentirte con devolución completa.";
       $("ppBtn").hidden = false;
     }
   })
@@ -2011,7 +2039,6 @@ $("mform").onsubmit = (e) => {
     .then(async (r) => {
       const res = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(res.error || "No pudimos guardar tus datos. Intenta de nuevo en unos minutos.");
-      store.set("gm-member", { ...rec, status: "Lista de espera", t: Date.now() });
       $("mMsg").textContent =
         "Listo, quedaste en la lista de espera. Durante la beta no hay pagos: te escribiremos cuando se active GLOBMUSIC Plus.";
     })
