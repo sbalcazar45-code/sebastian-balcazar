@@ -22,6 +22,8 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 - Páginas `terminos.html`, `privacidad.html` y `reclamos.html` (formulario de retiro de contenido que prepara un correo).
 - Enlaces a los Términos de servicio de YouTube y a la Política de privacidad de Google en la app y en el reproductor.
 - Reproductor en modo de privacidad mejorada (`youtube-nocookie.com`), sin tapar ni quitar anuncios.
+- **Permiso antes de YouTube:** antes del primer play, la app pide permiso para cargar el reproductor (en la UE, un reproductor de terceros que guarda datos en el dispositivo requiere consentimiento previo). Sin permiso no se conecta con Google. La decisión queda en el navegador (`gm-yt-ok`) y se retira desde la política de privacidad.
+- **Unión Europea:** la política de privacidad tiene una sección para la UE y el EEE (bases legales del RGPD, transferencias, derechos y autoridad de control) y los términos dan 14 días de retracto con devolución completa a todos. Antes de cobrar a usuarios de la UE hace falta, además: un representante en la UE (art. 27 RGPD), los acuerdos de tratamiento de datos firmados con Vercel y Supabase, y el precio con impuestos incluidos en Polar (modo «Location-based»).
 - Botón «Reportar video» en el reproductor y «Reportar un problema» en cada ficha.
 - `public/blocklist.json`: para retirar una ficha tras un reclamo, agrega su ID de YouTube (video, lista o canal) o su código de Wikidata (Q…) y publica (en un minuto queda en línea). Desaparece del mapa y del archivo público de datos.
 - Seis fichas curadas con videos subidos por fans ya no reproducen ese video: usan el canal oficial del artista si existe en Wikidata.
