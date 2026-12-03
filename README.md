@@ -62,7 +62,6 @@ tests/             pruebas (node --test)
 - Los archivos de `dist/` los sirve Cloudflare directamente; solo `/api/*` pasa por `worker/index.mjs` (configuración en `wrangler.jsonc`). Las cabeceras de seguridad y caché están en `public/_headers`.
 - La acción `.github/workflows/deploy.yml` publica con cada cambio en `main` (después de lint y pruebas) y cuando termina la biblioteca semanal. Necesita los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` en GitHub.
 - Probar en local con el motor de Cloudflare: `npm run cf:dev` (secretos de prueba en `.dev.vars`, que no va al repositorio).
-- `vercel.json` queda mientras el proyecto de Vercel (pausado) sirve de respaldo.
 
 ## Desarrollo
 
@@ -84,11 +83,11 @@ Sin `public/data/` la app funciona igual, con las 75 canciones curadas. Para ten
 
 El repositorio es público. Por eso:
 
-- Ninguna clave va al repositorio: están como secretos del Worker en Cloudflare (`npx wrangler secret put NOMBRE`). `.gitignore` excluye `.env*`, `.dev.vars*`, `.wrangler/` y `.vercel/`.
+- Ninguna clave va al repositorio: están como secretos del Worker en Cloudflare (`npx wrangler secret put NOMBRE`). `.gitignore` excluye `.env*`, `.dev.vars*`, `.wrangler/` y `.vercel/` (este último por si alguien vincula Vercel en local).
 - La CI (`.github/workflows/ci.yml`) corre lint, pruebas, build, `npm audit` y Gitleaks (búsqueda de secretos) en cada cambio, con permisos de solo lectura y acciones fijadas por commit.
 - Dependabot avisa las actualizaciones de npm y de las acciones.
 - `.npmrc` impide que las dependencias ejecuten scripts al instalarse y fija las versiones exactas.
-- `vercel.json` envía una política de seguridad de contenido (CSP) estricta y cabeceras de seguridad. Si agregas un servicio externo (por ejemplo Supabase en el navegador), súmalo a la CSP o el navegador lo bloqueará.
+- `public/_headers` envía una política de seguridad de contenido (CSP) estricta y cabeceras de seguridad (las respuestas de `/api/*` llevan las suyas desde `worker/index.mjs`). Si agregas un servicio externo (por ejemplo Supabase en el navegador), súmalo a la CSP o el navegador lo bloqueará.
 
 ## GLOBMUSIC Plus: cobro con Polar
 
@@ -96,7 +95,7 @@ Polar (polar.sh) es el vendedor autorizado (merchant of record): cobra, emite el
 
 - `api/checkout.mjs`: crea el pago en Polar para la persona con sesión iniciada (Supabase).
 - `api/polar-webhook.mjs`: recibe los avisos de Polar, verifica la firma, guarda cada aviso una sola vez en `billing_events` y actualiza `members`.
-- `api/waitlist.mjs`: guarda la lista de espera de Plus en la tabla `waitlist` (funciona con el cobro apagado). Tiene un campo trampa y un tiempo mínimo de llenado contra bots; para más protección, agrega una regla de límite de peticiones a `/api/waitlist` en el firewall de Vercel.
+- `api/waitlist.mjs`: guarda la lista de espera de Plus en la tabla `waitlist` (funciona con el cobro apagado). Tiene un campo trampa y un tiempo mínimo de llenado contra bots; para más protección, agrega una regla de límite de peticiones a `/api/waitlist` en las reglas de seguridad (WAF) de Cloudflare.
 - `api/config.mjs`: dice a la app si el cobro está activo (sin claves secretas).
 - `lib/billing.mjs`: verificación de firmas (Standard Webhooks) y estados de la suscripción.
 - `supabase/schema.sql`: tablas `members`, `billing_events`, `saved_lists` y `waitlist`, con seguridad por fila.
@@ -112,7 +111,7 @@ Secretos del Worker en Cloudflare (`npx wrangler secret put NOMBRE`):
 | `POLAR_WEBHOOK_SECRET` | Secreto `whsec_` del webhook apuntado a `/api/polar-webhook`. Secreto. |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Datos públicos del proyecto de Supabase (sirve también la antigua `SUPABASE_ANON_KEY`). |
 | `SUPABASE_SECRET_KEY` | Clave secreta de Supabase (`sb_secret_...`, o la antigua `SUPABASE_SERVICE_ROLE_KEY`). Solo como secreto del Worker. |
-| `SITE_URL` | `https://globmusic.com` cuando el dominio esté conectado. |
+| `SITE_URL` | Dirección oficial del sitio. Variable pública en `wrangler.jsonc` (hoy `https://globmusic.sbalcazar45.workers.dev`); cambiarla por el dominio propio cuando esté conectado. |
 
 ## Antes del primer cobro real
 

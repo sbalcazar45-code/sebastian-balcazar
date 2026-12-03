@@ -5,7 +5,7 @@ dist/
 /public/data/
 /data/
 
-# Secretos: nunca al repositorio (es público). Las claves van solo en las variables de entorno de Vercel.
+# Secretos: nunca al repositorio (es público). Las claves van solo como secretos del Worker en Cloudflare.
 .env
 .env.*
 !.env.example

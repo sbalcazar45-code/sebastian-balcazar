@@ -12,7 +12,6 @@
     "build": "vite build",
     "build:data": "node scripts/build-data.mjs",
     "fetch:data": "node scripts/fetch-data.mjs",
-    "build:vercel": "node scripts/fetch-data.mjs && vite build",
     "build:prod": "node scripts/fetch-data.mjs && vite build",
     "cf:dev": "vite build && wrangler dev",
     "cf:deploy": "wrangler deploy",

@@ -16,6 +16,8 @@
     "not_found_handling": "404-page"
   },
   "observability": { "enabled": true },
-  // Variables públicas (no secretas). SITE_URL se agrega cuando haya dominio propio.
-  "vars": {}
+  // Variables públicas (no secretas).
+  // SITE_URL: dirección oficial del sitio (regreso del pago en Polar y contacto ante Wikidata).
+  // Cambiarla por el dominio propio cuando esté conectado.
+  "vars": { "SITE_URL": "https://globmusic.sbalcazar45.workers.dev" }
 }
