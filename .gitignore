@@ -17,3 +17,7 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# secretos locales de Cloudflare (wrangler dev)
+.dev.vars*
+.wrangler/

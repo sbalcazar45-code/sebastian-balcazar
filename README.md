@@ -5,7 +5,7 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 ## Qué hay en esta versión (beta 0.11)
 
 - **Un género a la vez:** la app abre con una pantalla para elegir el género. El globo muestra toda la música de ese género, ubicada en la ciudad de origen del artista, y se afina por subgénero en dos niveles (por ejemplo Electrónica → Techno → Minimal techno). Las ramas salen de la jerarquía de Wikidata («subclase de»), que `scripts/build-data.mjs` guarda en `subRoot`; cuando un subgénero no la tiene, la rama se deduce de su nombre (`src/lib/subgenres.js`). La misma jerarquía clasifica géneros cuyo nombre no dice la familia («Música Oberkrainer» → folclor). Las etiquetas de Wikidata que no son géneros musicales (cine, comedia, televisión, literatura…) nunca se muestran como subgénero (`isNotMusic` en `src/lib/subgenres.js`). El género y el subgénero quedan en la URL (`?g=electronica&s=Techno`) para compartirlos.
-- **Ficha completa de cada canción, disco o artista:** fecha exacta de lanzamiento, duración, disco, intérpretes, composición, letra, producción, sello, idioma, géneros, integrantes y lista de canciones, más el resumen de Wikipedia y enlaces a Wikipedia, MusicBrainz, Spotify y el sitio oficial. La trae `api/ficha.mjs` desde Wikidata y Wikipedia al abrir la ficha, y la CDN de Vercel la guarda una semana (Wikidata recibe una consulta por ficha, no una por visita). El texto de Wikipedia se muestra con su licencia CC BY-SA 4.0. Si no existe en español, se muestra en inglés con un aviso. Las 75 fichas curadas tienen su código de Wikidata en `src/data/curated.js` (`wd`): de la canción, del disco que la contiene o, si no hubo coincidencia segura, del artista (`wdk`).
+- **Ficha completa de cada canción, disco o artista:** fecha exacta de lanzamiento, duración, disco, intérpretes, composición, letra, producción, sello, idioma, géneros, integrantes y lista de canciones, más el resumen de Wikipedia y enlaces a Wikipedia, MusicBrainz, Spotify y el sitio oficial. La trae `api/ficha.mjs` desde Wikidata y Wikipedia al abrir la ficha, y la caché de Cloudflare la guarda una semana (Wikidata recibe una consulta por ficha, no una por visita). El texto de Wikipedia se muestra con su licencia CC BY-SA 4.0. Si no existe en español, se muestra en inglés con un aviso. Las 75 fichas curadas tienen su código de Wikidata en `src/data/curated.js` (`wd`): de la canción, del disco que la contiene o, si no hubo coincidencia segura, del artista (`wdk`).
 - Cuando Wikidata solo sabe el país del artista, la ficha se ubica en el centro del país y su pin se dibuja con borde punteado («ubicación aproximada»).
 - Globo con países, siglas y nombres, día y noche en tiempo real y fondo de estrellas.
 - Biblioteca mundial armada desde Wikidata (CC0): canciones con su video oficial de YouTube, discos completos con su lista oficial y canales oficiales de artistas y bandas, ubicados en la ciudad de origen del artista.
@@ -23,7 +23,7 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 - Enlaces a los Términos de servicio de YouTube y a la Política de privacidad de Google en la app y en el reproductor.
 - Reproductor en modo de privacidad mejorada (`youtube-nocookie.com`), sin tapar ni quitar anuncios.
 - **Permiso antes de YouTube:** antes del primer play, la app pide permiso para cargar el reproductor (en la UE, un reproductor de terceros que guarda datos en el dispositivo requiere consentimiento previo). Sin permiso no se conecta con Google. La decisión queda en el navegador (`gm-yt-ok`) y se retira desde la política de privacidad.
-- **Unión Europea:** la política de privacidad tiene una sección para la UE y el EEE (bases legales del RGPD, transferencias, derechos y autoridad de control) y los términos dan 14 días de retracto con devolución completa a todos. Antes de cobrar a usuarios de la UE hace falta, además: un representante en la UE (art. 27 RGPD), el acuerdo de tratamiento de datos con Vercel (solo existe en los planes Pro y Enterprise; el de Supabase ya rige por sus términos), y el precio con impuestos incluidos en Polar (modo «Location-based»).
+- **Unión Europea:** la política de privacidad tiene una sección para la UE y el EEE (bases legales del RGPD, transferencias, derechos y autoridad de control) y los términos dan 14 días de retracto con devolución completa a todos. Antes de cobrar a usuarios de la UE hace falta, además: un representante en la UE (art. 27 RGPD), los acuerdos de tratamiento de datos (los de Cloudflare y Supabase rigen por sus términos, también en el plan gratis), y el precio con impuestos incluidos en Polar (modo «Location-based»).
 - Botón «Reportar video» en el reproductor y «Reportar un problema» en cada ficha.
 - `public/blocklist.json`: para retirar una ficha tras un reclamo, agrega su ID de YouTube (video, lista o canal) o su código de Wikidata (Q…) y publica (en un minuto queda en línea). Desaparece del mapa y del archivo público de datos.
 - Seis fichas curadas con videos subidos por fans ya no reproducen ese video: usan el canal oficial del artista si existe en Wikidata.
@@ -44,7 +44,8 @@ src/
 public/            se copia tal cual: mapa detallado, blocklist, fuente y licencias
   data/            biblioteca mundial (generada, no va al repositorio):
                    world.json completa; index.json, g/<n>.json y artists.json para la app
-api/, lib/         funciones de Vercel para el cobro (ver más abajo)
+api/, lib/         funciones del servidor: ficha completa, lista de espera y cobro (ver más abajo)
+worker/            punto de entrada en Cloudflare Workers: dirige /api/* a las funciones de api/
 scripts/           build-data.mjs arma la biblioteca desde Wikidata; fetch-data.mjs la descarga ya armada
 tests/             pruebas (node --test)
 ```
@@ -52,12 +53,16 @@ tests/             pruebas (node --test)
 - d3 y topojson-client vienen de npm con la versión fija y quedan dentro del paquete (sin CDN).
 - `public/countries-50m.json`: mapa detallado de países (world-atlas, Natural Earth, dominio público).
 - **Descarga por género:** al abrir, la app descarga solo `data/index.json` (unos 2 KB comprimido: países y cuántos temas tiene cada género). Cada género se descarga al elegirlo (`data/g/<n>.json`, de 1 KB en Tango a unos 590 KB en Pop, comprimidos) y se suma a lo ya descargado. El buscador descarga `data/artists.json` (unos 270 KB) la primera vez que se escribe en él, para encontrar artistas de otros géneros y cambiar a ese género. Antes se descargaban 2,4 MB en cada visita. Los archivos los escribe `scripts/lib/write-data.mjs` a partir de la biblioteca ya validada y sin las fichas del blocklist.
-- **Biblioteca mundial:** la arma una vez por semana la acción `.github/workflows/data.yml` (lunes a las 03:17 de Chile, unos 25 minutos) y la sube al release `data` del repositorio. Cada publicación de Vercel solo la descarga con `scripts/fetch-data.mjs`, en segundos. Si la descarga falla, la arma desde Wikidata como respaldo. Si tampoco funciona, la publicación falla y queda en línea la versión anterior.
+- **Biblioteca mundial:** la arma una vez por semana la acción `.github/workflows/data.yml` (lunes a las 03:17 de Chile, unos 25 minutos) y la sube al release `data` del repositorio. Cada publicación solo la descarga con `scripts/fetch-data.mjs`, en segundos. Si la descarga falla, la arma desde Wikidata como respaldo. Si tampoco funciona, la publicación falla y queda en línea la versión anterior.
 - Antes de publicarla se valida (mínimos de canciones, discos, canales, países y lugares, y que cada ficha apunte a un artista y lugar existentes) y se le quitan las fichas de `public/blocklist.json`. Una ficha retirada desaparece también del archivo público, no solo del mapa.
-- Para actualizarla antes del lunes: pestaña **Actions → Biblioteca mundial → Run workflow** (o `gh workflow run data.yml`). Cuando termine, hay que volver a publicar en Vercel para que la tome.
+- Para actualizarla antes del lunes: pestaña **Actions → Biblioteca mundial → Run workflow** (o `gh workflow run data.yml`). Cuando termine, la acción «Publicar en Cloudflare» publica el sitio con ella.
 - Las fichas curadas están en `src/data/curated.js`, cada una con su id fijo (`f0`…`f74`): no hay que cambiarlo ni reutilizarlo.
 
-Vercel publica solo con cada cambio en GitHub; la configuración está en `vercel.json`.
+**Alojamiento: Cloudflare Workers** (plan gratis, que permite uso comercial e incluye el acuerdo de tratamiento de datos).
+- Los archivos de `dist/` los sirve Cloudflare directamente; solo `/api/*` pasa por `worker/index.mjs` (configuración en `wrangler.jsonc`). Las cabeceras de seguridad y caché están en `public/_headers`.
+- La acción `.github/workflows/deploy.yml` publica con cada cambio en `main` (después de lint y pruebas) y cuando termina la biblioteca semanal. Necesita los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` en GitHub.
+- Probar en local con el motor de Cloudflare: `npm run cf:dev` (secretos de prueba en `.dev.vars`, que no va al repositorio).
+- `vercel.json` queda mientras el proyecto de Vercel (pausado) sirve de respaldo.
 
 ## Desarrollo
 
@@ -79,7 +84,7 @@ Sin `public/data/` la app funciona igual, con las 75 canciones curadas. Para ten
 
 El repositorio es público. Por eso:
 
-- Ninguna clave va al repositorio: todas están en las variables de entorno de Vercel. `.gitignore` excluye `.env*` y `.vercel/`.
+- Ninguna clave va al repositorio: están como secretos del Worker en Cloudflare (`npx wrangler secret put NOMBRE`). `.gitignore` excluye `.env*`, `.dev.vars*`, `.wrangler/` y `.vercel/`.
 - La CI (`.github/workflows/ci.yml`) corre lint, pruebas, build, `npm audit` y Gitleaks (búsqueda de secretos) en cada cambio, con permisos de solo lectura y acciones fijadas por commit.
 - Dependabot avisa las actualizaciones de npm y de las acciones.
 - `.npmrc` impide que las dependencias ejecuten scripts al instalarse y fija las versiones exactas.
@@ -96,7 +101,7 @@ Polar (polar.sh) es el vendedor autorizado (merchant of record): cobra, emite el
 - `lib/billing.mjs`: verificación de firmas (Standard Webhooks) y estados de la suscripción.
 - `supabase/schema.sql`: tablas `members`, `billing_events`, `saved_lists` y `waitlist`, con seguridad por fila.
 
-Variables de entorno en Vercel:
+Secretos del Worker en Cloudflare (`npx wrangler secret put NOMBRE`):
 
 | Variable | Qué es |
 |---|---|
@@ -106,13 +111,13 @@ Variables de entorno en Vercel:
 | `POLAR_PRODUCT_ID` | ID del producto "GLOBMUSIC Plus" en Polar. |
 | `POLAR_WEBHOOK_SECRET` | Secreto `whsec_` del webhook apuntado a `/api/polar-webhook`. Secreto. |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Datos públicos del proyecto de Supabase (sirve también la antigua `SUPABASE_ANON_KEY`). |
-| `SUPABASE_SECRET_KEY` | Clave secreta de Supabase (`sb_secret_...`, o la antigua `SUPABASE_SERVICE_ROLE_KEY`). Solo en Vercel. |
+| `SUPABASE_SECRET_KEY` | Clave secreta de Supabase (`sb_secret_...`, o la antigua `SUPABASE_SERVICE_ROLE_KEY`). Solo como secreto del Worker. |
 | `SITE_URL` | `https://globmusic.com` cuando el dominio esté conectado. |
 
 ## Antes del primer cobro real
 
 1. Crear la SpA y hacer el inicio de actividades en el SII.
 2. Crear la cuenta de Polar a nombre de la SpA y probar todo en `sandbox`.
-3. Pasar Vercel al plan Pro: el plan Hobby es solo para uso no comercial.
+3. Alojamiento: Cloudflare Workers en plan gratis permite cobrar (el plan Hobby de Vercel no). No pedir datos de tarjeta en el sitio: el pago se hace en la página de Polar.
 4. Revisión de un contador: cómo se documentan en Chile los pagos que transfiere Polar.
 5. Actualizar en los términos y la privacidad el nombre y RUT de la SpA como responsable.

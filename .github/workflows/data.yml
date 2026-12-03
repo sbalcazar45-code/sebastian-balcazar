@@ -1,8 +1,8 @@
 # Arma la biblioteca mundial desde Wikidata una vez por semana y la publica en el release "data".
-# Los deploys de Vercel solo la descargan (scripts/fetch-data.mjs): pasan de ~25 min a ~1 min
+# Las publicaciones solo la descargan (scripts/fetch-data.mjs): pasan de ~25 min a ~1 min
 # y Wikidata recibe una consulta grande por semana en vez de una por cada publicación.
 # Para actualizarla a mano: pestaña Actions → "Biblioteca mundial" → Run workflow
-# (o `gh workflow run data.yml`). Después hay que publicar de nuevo en Vercel para que la tome.
+# (o `gh workflow run data.yml`). Al terminar, «Publicar en Cloudflare» (deploy.yml) publica el sitio con ella.
 name: Biblioteca mundial
 
 on:

@@ -31,8 +31,12 @@ jobs:
       - run: npm audit --omit=dev
       - run: npm run lint
       - run: npm test
-      # Build sin la biblioteca mundial (esa la arma Vercel desde Wikidata al publicar).
+      # Build sin la biblioteca mundial (la publicación la descarga del release "data").
       - run: npm run build
+      # Valida el Worker y la configuración de Cloudflare sin publicar (no necesita credenciales).
+      - run: npx wrangler deploy --dry-run --outdir .wrangler/dry-run
+        env:
+          WRANGLER_SEND_METRICS: "false"
       - name: Buscar secretos en el historial
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner --redact

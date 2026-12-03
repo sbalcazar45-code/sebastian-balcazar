@@ -6,7 +6,8 @@ import { writeLibrary } from "./lib/write-data.mjs";
 import { validateWorld } from "./lib/world.mjs";
 import { isGeneric, isNotMusic } from "../src/lib/subgenres.js";
 
-const UA = "GLOBMUSIC/0.11 (https://globomusic-ten.vercel.app) data-build";
+// Contacto para Wikimedia (política de User-Agent): el repositorio de GLOBMUSIC.
+const UA = "GLOBMUSIC/0.11 (https://github.com/sbalcazar45-code/sebastian-balcazar) data-build";
 const LANG_T = "mul,es,en,pt,fr,it,de,ja,ko,ru";
 const LANG_P = "es,en,mul";
 const TYPES = ["Q7366", "Q134556", "Q105543609"]; // canción, single, obra musical

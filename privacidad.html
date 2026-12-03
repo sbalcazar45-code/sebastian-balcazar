@@ -26,7 +26,7 @@
 <thead><tr><th scope="col">Cuándo</th><th scope="col">Qué datos</th><th scope="col">Dónde quedan</th></tr></thead>
 <tbody>
 <tr><td>Al navegar el globo</td><td>Tu orden de resultados preferido, los videos que no se pudieron reproducir o que ocultaste, las fichas o enlaces que sugeriste y si diste permiso para cargar YouTube.</td><td>Solo en tu navegador (almacenamiento local). No nos llegan. Son necesarios para que el sitio haga lo que pides y no se usan para seguirte.</td></tr>
-<tr><td>Al visitar el sitio</td><td>Datos técnicos de la conexión, como dirección IP, navegador y página pedida.</td><td>En los registros de Vercel, la empresa que aloja el sitio, por seguridad y para que funcione.</td></tr>
+<tr><td>Al visitar el sitio</td><td>Datos técnicos de la conexión, como dirección IP, navegador y página pedida.</td><td>En los registros de Cloudflare, la empresa que aloja el sitio, por seguridad y para que funcione.</td></tr>
 <tr><td>Al tocar play</td><td>Se carga el reproductor de YouTube. Google puede recibir tu dirección IP y datos de reproducción, y usar cookies.</td><td>En Google, bajo su propia <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">política de privacidad</a>.</td></tr>
 <tr><td>Al sumarte a la lista de espera de Plus</td><td>Nombre, correo, país y cómo te sumas (oyente, artista, sello u otro).</td><td>En nuestra base de datos, alojada por Supabase. Los usamos solo para avisarte cuando se active Plus.</td></tr>
 <tr><td>Al crear tu cuenta, cuando se active</td><td>Tu correo, el estado de tu suscripción a Plus y tus listas y viajes guardados.</td><td>En nuestra base de datos, alojada por Supabase.</td></tr>
@@ -51,12 +51,12 @@
 </ul>
 
 <h2>Con quién se comparten</h2>
-<p>Solo con los proveedores que hacen funcionar el servicio: Vercel (alojamiento del sitio), Google (reproductor de YouTube), Supabase (base de datos de la lista de espera y, cuando se activen, de las cuentas) y Polar con Stripe (pagos de Plus, cuando se activen). Estas empresas tienen servidores fuera de Chile, principalmente en Estados Unidos, y aplican sus propias medidas de protección. Con Supabase, que guarda los datos de la lista de espera, tenemos un acuerdo de tratamiento de datos que lo obliga a usarlos solo para prestarnos el servicio. Vercel aloja el sitio en un plan sin cobros que no incluye ese acuerdo: a Vercel solo llegan los datos técnicos de la conexión, y firmaremos su acuerdo de tratamiento de datos antes de activar los pagos de Plus. Compartiremos datos con autoridades solo si la ley lo exige.</p>
+<p>Solo con los proveedores que hacen funcionar el servicio: Cloudflare (alojamiento del sitio), Google (reproductor de YouTube), Supabase (base de datos de la lista de espera y, cuando se activen, de las cuentas) y Polar con Stripe (pagos de Plus, cuando se activen). Estas empresas tienen servidores fuera de Chile, principalmente en Estados Unidos, y aplican sus propias medidas de protección. Con Cloudflare, que aloja el sitio, y con Supabase, que guarda los datos de la lista de espera, tenemos acuerdos de tratamiento de datos que los obligan a usarlos solo para prestarnos el servicio. Compartiremos datos con autoridades solo si la ley lo exige.</p>
 
 <h2>Cuánto tiempo los guardamos</h2>
 <ul>
 <li>Datos de tu navegador: hasta que los borres. Puedes hacerlo con el botón de abajo.</li>
-<li>Registros técnicos de Vercel (dirección IP y página pedida): el tiempo que Vercel los conserva para seguridad, en general pocos días.</li>
+<li>Registros técnicos de Cloudflare (dirección IP y página pedida): el tiempo que Cloudflare los conserva para seguridad y funcionamiento, en general pocos días.</li>
 <li>Lista de espera: hasta que se active Plus y te avisemos, o hasta que nos pidas salir de ella. Si no creas una cuenta, los borramos dentro de un año desde ese aviso.</li>
 <li>Datos de tu cuenta y de Plus: mientras tengas la cuenta. Si la cierras, los borramos dentro de 30 días, salvo los registros de pago que la ley tributaria nos obliga a guardar.</li>
 <li>Reclamos: hasta resolverlos y un año después, por si el caso se reabre.</li>
@@ -70,7 +70,7 @@
 <p>Cuando usas GLOBMUSIC desde la UE o el EEE, tus datos se tratan conforme al Reglamento General de Protección de Datos (RGPD):</p>
 <ul>
 <li><b>Bases legales.</b> Cuenta y suscripción a Plus: ejecución del contrato (art. 6.1.b). Lista de espera y reproductor de YouTube: tu consentimiento (art. 6.1.a), que puedes retirar en cualquier momento sin afectar lo hecho antes. Seguridad y funcionamiento del sitio: interés legítimo (art. 6.1.f). Registros de pago: obligación legal (art. 6.1.c).</li>
-<li><b>Transferencias fuera del EEE.</b> El responsable está en Chile y los proveedores tienen servidores en Estados Unidos. Las transferencias a Supabase se amparan en las cláusulas contractuales tipo aprobadas por la Comisión Europea, incluidas en su acuerdo de tratamiento de datos. Vercel está certificado en el Marco de Privacidad de Datos UE-EE. UU. Google (YouTube) aplica los mecanismos que describe su propia política de privacidad. Puedes pedirnos una copia de esas garantías.</li>
+<li><b>Transferencias fuera del EEE.</b> El responsable está en Chile y los proveedores tienen servidores en Estados Unidos. Las transferencias a Supabase se amparan en las cláusulas contractuales tipo aprobadas por la Comisión Europea, incluidas en su acuerdo de tratamiento de datos. Cloudflare está certificado en el Marco de Privacidad de Datos UE-EE. UU. y su acuerdo incluye también las cláusulas contractuales tipo. Google (YouTube) aplica los mecanismos que describe su propia política de privacidad. Puedes pedirnos una copia de esas garantías.</li>
 <li><b>Tus derechos.</b> Acceso, rectificación, supresión, limitación, portabilidad, oposición y retirar tu consentimiento, escribiéndonos al correo de contacto. También puedes reclamar ante la autoridad de protección de datos de tu país de residencia, de tu trabajo o del lugar de la supuesta infracción.</li>
 <li><b>Decisiones automatizadas.</b> No tomamos decisiones sobre ti basadas solo en tratamientos automatizados ni hacemos perfiles.</li>
 <li><b>Datos obligatorios.</b> Para la lista de espera necesitamos tu correo y país; para Plus, una cuenta. Sin ellos no podemos avisarte ni darte el servicio. Todo lo demás es opcional.</li>
