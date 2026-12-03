@@ -121,7 +121,7 @@ $("sort").value = state.sort;
 const worldTotal = () => (INDEX ? INDEX.counts.reduce((a, c) => a + c.songs + c.albums + c.chans, 0) : 0);
 const drawStats = () => {
   $("stats").innerHTML = INDEX
-    ? `<b>${fmtN(worldTotal())}</b> canciones, discos y canales de <b>${INDEX.countries.length}</b> países. Versión beta 0.13. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(INDEX.built).toLocaleDateString("es-CL")}. Imágenes de la Tierra: NASA Earth Observatory`
+    ? `<b>${fmtN(worldTotal())}</b> canciones, discos y canales de <b>${INDEX.countries.length}</b> países. Versión beta 0.13. Biblioteca mundial: ${esc(INDEX.source || "Wikidata (CC0)")}, actualizada el ${new Date(INDEX.built).toLocaleDateString("es-CL")}. Imágenes de la Tierra: NASA Earth Observatory`
     : `<b>${fmtN(DATA.length)}</b> canciones curadas. Versión beta 0.13. Imágenes de la Tierra: NASA Earth Observatory`;
 };
 drawStats();
@@ -1383,7 +1383,7 @@ const openCard = (id, fromTour) => {
   <div class="acts mt-3.5"><button class="btn btn-ghost" type="button" id="cardSounds">Sonidos para crear en este estilo</button></div>
   ${rel.length ? `<div class="${TW.rel}"><p>Relacionadas por escena y lugar</p>${rel.map((x) => relRow(x, x.year || "s/f")).join("")}</div>` : ""}
   ${conn.length ? `<div class="${TW.rel}"><p>Conexiones: ${esc(d.sub && d.sub !== g.n ? d.sub : g.n)} en otros países</p>${conn.map((x) => relRow(x, esc(countryOf(x)), ";font-size:15px")).join("")}</div>` : ""}
-  ${d.wd ? `<p class="${TW.src}">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : ""}
+  ${d.wd ? `<p class="${TW.src}">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : d.mb ? `<p class="${TW.src}">Dato de <a href="https://musicbrainz.org/" target="_blank" rel="noopener">MusicBrainz</a>, la enciclopedia abierta de la música. Lugar: origen del artista.</p>` : ""}
   <p class="${TW.src}"><a href="${repUrl(d)}" target="_blank" rel="noopener">Reportar un problema con esta ficha</a>: derechos, video no oficial o datos equivocados.</p>`;
   $("list").hidden = true;
   $("card").hidden = false;
@@ -2029,6 +2029,20 @@ const indexP = getJSON("data/index.json")
     pill("Por ahora suenan las 75 canciones curadas: la biblioteca mundial no respondió.", 9000);
     return null;
   });
+// Las demás partes del género (data/g/<n>-<i>.json) llegan después, de a una, sin hacer esperar:
+// la primera ya se puede escuchar mientras tanto.
+async function loadParts(g, n, ix) {
+  for (let i = 1; i < n; i++) {
+    let w;
+    try {
+      w = await getJSON(`data/g/${g}-${i}.json`);
+    } catch {
+      return;
+    }
+    mergeGenre(g, w, ix, i);
+  }
+  if (n > 1) pill(`${GEN[g].n}: ${fmtN(WORLDG[g].length)} temas de la biblioteca mundial`, 4000);
+}
 function ensureGenre(g) {
   if (g < 0) return Promise.resolve();
   if (GLOAD.has(g)) return GLOAD.get(g);
@@ -2038,6 +2052,7 @@ function ensureGenre(g) {
       if (!ix) throw new Error("sin índice");
       mergeGenre(g, w, ix);
       pill(`${GEN[g].n}: ${fmtN(WORLDG[g].length)} temas de la biblioteca mundial`, 4000);
+      loadParts(g, w.parts || 1, ix);
     })
     .catch(() => pill(`No pudimos cargar ${GEN[g].n}: por ahora suenan solo las fichas curadas.`, 9000))
     .finally(() => LOADED.add(g));
@@ -2045,7 +2060,7 @@ function ensureGenre(g) {
   return p;
 }
 // Las columnas del archivo las lee src/lib/format.js (decodeGenre); aquí solo se arman las fichas de la app.
-function mergeGenre(g, w, ix) {
+function mergeGenre(g, w, ix, part = 0) {
   const lib = decodeGenre(w, ix.countries);
   // cada lugar guarda su índice global: la clave es la misma en todos los géneros
   // 5.º dato: 1 si el lugar es el país entero (Wikidata no tiene la ciudad del artista)
@@ -2055,11 +2070,12 @@ function mergeGenre(g, w, ix) {
     out = [];
   for (const x of lib.songs) {
     if (have.has(x.yt)) {
-      CURWD.set(x.yt, x.qid);
+      if (x.qid) CURWD.set(x.yt, x.qid);
       continue;
     }
+    // las canciones de MusicBrainz no tienen código de Wikidata: su clave es el video
     out.push({
-      id: x.qid,
+      id: x.qid || "y" + x.yt,
       art: x.art,
       obra: x.title,
       song: x.title,
@@ -2069,7 +2085,8 @@ function mergeGenre(g, w, ix) {
       sub: subOf(x.sub),
       esc: "",
       yt: x.yt,
-      wd: x.qid,
+      wd: x.qid || undefined,
+      mb: !x.qid,
     });
   }
   for (const x of lib.albums)
@@ -2088,7 +2105,7 @@ function mergeGenre(g, w, ix) {
     });
   for (const x of lib.chans) {
     out.push({
-      id: "c" + x.qid,
+      id: "c" + (x.qid || x.ch),
       art: x.art,
       obra: x.art,
       song: x.art,
@@ -2098,22 +2115,25 @@ function mergeGenre(g, w, ix) {
       sub: subOf(x.sub),
       esc: "",
       ch: x.ch,
-      wd: x.qid,
+      wd: x.qid || undefined,
+      mb: !x.qid,
     });
     CHBY.set(normA(x.art), x.ch);
   }
   if (lib.subRoot) for (const [s, r] of lib.subRoot) SUBROOT.set(s, r);
-  WORLDG[g] = out;
+  WORLDG[g] = part ? WORLDG[g].concat(out) : out;
   WORLD = WORLDG.flat();
   build();
-  // los subgéneros más usados del género se suman al vocabulario del buscador
-  const cnt = new Map();
-  for (const d of out) if (d.sub !== GEN[g].n) cnt.set(d.sub, (cnt.get(d.sub) || 0) + 1);
-  const mine = [...cnt]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 14)
-    .map(([k]) => k);
-  GEN[g].s = [...new Set([...GEN[g].s, ...mine])];
+  // los subgéneros más usados del género (en su primera parte) se suman al vocabulario del buscador
+  if (!part) {
+    const cnt = new Map();
+    for (const d of out) if (d.sub !== GEN[g].n) cnt.set(d.sub, (cnt.get(d.sub) || 0) + 1);
+    const mine = [...cnt]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 14)
+      .map(([k]) => k);
+    GEN[g].s = [...new Set([...GEN[g].s, ...mine])];
+  }
   refreshIndexes();
   fillCountries();
   drawStats();

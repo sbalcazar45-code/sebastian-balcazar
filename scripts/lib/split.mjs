@@ -2,20 +2,30 @@
 // Entrada: el formato de public/data/world.json (ya validado y sin las fichas del blocklist).
 // Salida:
 //   index    { v, built, source, fam, countries, counts }: lo que la app necesita al abrir
-//   genres[] un archivo por género, con sus artistas, subgéneros y lugares renumerados
+//   genres[] la primera parte de cada género, con sus artistas, subgéneros y lugares renumerados
 //            (cada lugar guarda su índice global, para que su clave sea la misma en todos los géneros)
+//            y parts: cuántas partes tiene el género en total
+//   extra[]  las demás partes de cada género (g/<n>-<i>.json): la app las descarga después, de a una
 //   artists  { v, built, a: [[nombre, géneros como bits, género con más fichas]] }: para buscar artistas de otros géneros
 //
+// Cada parte lleva hasta `partSize` fichas. Las de Wikidata van primero (tienen ficha completa y
+// están revisadas), después las que solo vienen de MusicBrainz.
 // Las columnas de las filas y la versión del formato están en src/lib/format.js (las comparte la app).
 import { COLS, FORMAT_VERSION, MAX_GENRES } from "../../src/lib/format.js";
 
-export function splitWorld(w) {
+export const PART_SIZE = 15000;
+
+export function splitWorld(w, partSize = PART_SIZE) {
   // los géneros de cada artista se guardan como bits en artists.json
   if (w.fam.length > MAX_GENRES) throw new Error(`hay ${w.fam.length} géneros: el máximo es ${MAX_GENRES}`);
+  const KINDS = ["songs", "albums", "chans"];
   const counts = w.fam.map(() => ({ songs: 0, albums: 0, chans: 0 }));
   const artGenres = new Map(); // índice global de artista → bits de géneros
   const artCount = new Map(); // índice global de artista → fichas por género
-  const genres = w.fam.map((_, g) => {
+  const subGlobal = new Map(w.subs.map((s, i) => [s, i]));
+
+  // un archivo con sus propias listas de artistas, lugares y subgéneros
+  const makeFile = (g, rows) => {
     const artists = [],
       artIdx = new Map(),
       places = [],
@@ -27,9 +37,6 @@ export function splitWorld(w) {
         artIdx.set(i, artists.length);
         artists.push(w.artists[i]);
       }
-      artGenres.set(i, (artGenres.get(i) || 0) | (1 << g));
-      const c = artCount.get(i) || artCount.set(i, []).get(i);
-      c[g] = (c[g] || 0) + 1;
       return artIdx.get(i);
     };
     const place = (i) => {
@@ -48,31 +55,61 @@ export function splitWorld(w) {
       return subIdx.get(i);
     };
     const out = { v: FORMAT_VERSION, built: w.built, gen: g, places, artists, subs };
-    for (const k of ["songs", "albums", "chans"]) {
+    for (const k of KINDS) {
       const c = COLS[k];
-      out[k] = w[k]
-        .filter((r) => r[c.fam] === g)
-        .map((r) => {
-          const x = [...r];
-          x[c.art] = art(r[c.art]);
-          x[c.place] = place(r[c.place]);
-          x[c.sub] = sub(r[c.sub]);
-          return x;
-        });
-      counts[g][k] = out[k].length;
+      out[k] = rows[k].map((r) => {
+        const x = [...r];
+        x[c.art] = art(r[c.art]);
+        x[c.place] = place(r[c.place]);
+        x[c.sub] = sub(r[c.sub]);
+        return x;
+      });
     }
     // rama principal de cada subgénero (si la biblioteca la trae); la rama se agrega aunque no tenga fichas propias
     if (Array.isArray(w.subRoot)) {
       for (let j = 0; j < subs.length; j++) {
-        const gs = w.subs.indexOf(subs[j]);
+        const gs = subGlobal.get(subs[j]);
         if (gs >= 0 && w.subRoot[gs] >= 0) sub(w.subRoot[gs]);
       }
       out.subRoot = subs.map((s) => {
-        const r = w.subRoot[w.subs.indexOf(s)];
+        const r = w.subRoot[subGlobal.get(s)];
         return r >= 0 ? subIdx.get(r) : -1;
       });
     }
     return out;
+  };
+
+  const extra = [];
+  const genres = w.fam.map((_, g) => {
+    // fichas del género, primero las de Wikidata (qid no vacío)
+    const all = {};
+    for (const k of KINDS) {
+      const c = COLS[k];
+      const rows = w[k].filter((r) => r[c.fam] === g);
+      all[k] = [...rows.filter((r) => r[c.qid]), ...rows.filter((r) => !r[c.qid])];
+      counts[g][k] = rows.length;
+      for (const r of rows) {
+        const i = r[c.art];
+        artGenres.set(i, (artGenres.get(i) || 0) | (1 << g));
+        const n = artCount.get(i) || artCount.set(i, []).get(i);
+        n[g] = (n[g] || 0) + 1;
+      }
+    }
+    // partes de hasta partSize fichas: canciones, discos y canales se reparten en proporción
+    const total = KINDS.reduce((a, k) => a + all[k].length, 0),
+      n = Math.max(1, Math.ceil(total / partSize));
+    const files = [];
+    for (let p = 0; p < n; p++) {
+      const rows = {};
+      for (const k of KINDS) {
+        const len = all[k].length;
+        rows[k] = all[k].slice(Math.round((len * p) / n), Math.round((len * (p + 1)) / n));
+      }
+      files.push(makeFile(g, rows));
+    }
+    files[0].parts = n;
+    extra[g] = files.slice(1);
+    return files[0];
   });
   const index = {
     v: FORMAT_VERSION,
@@ -93,5 +130,5 @@ export function splitWorld(w) {
     built: w.built,
     a: [...artGenres].map(([i, bits]) => [w.artists[i], bits, main(i)]),
   };
-  return { index, genres, artists };
+  return { index, genres, extra, artists };
 }

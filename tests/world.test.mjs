@@ -1,11 +1,12 @@
 // Pruebas de la validación de la biblioteca mundial y del retiro de fichas del blocklist.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { FORMAT_VERSION } from "../src/lib/format.js";
 import { validateWorld, applyBlocklist } from "../scripts/lib/world.mjs";
 
 const NOMIN = { songs: 1, albums: 1, chans: 1, countries: 1, places: 1 };
 const sample = () => ({
-  v: 1,
+  v: FORMAT_VERSION,
   built: "2026-11-30T00:00:00.000Z",
   fam: ["Rock"],
   countries: [["Chile", "CHL", "152"]],
