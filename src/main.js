@@ -192,7 +192,7 @@ const renderChips = () => {
   if (roots.length)
     h += `<div class="subs" style="--c:${G.c}"><p>Subgéneros de ${esc(G.n)}</p><div class="chips" role="group" aria-label="Subgéneros">${shown.map((r) => chip(r, tot(r))).join("")}${
       roots.length > SUB_LIM
-        ? `<button class="linkbtn morechips" type="button" id="allSubs" aria-expanded="${state.allSubs}">${state.allSubs ? "Ver menos" : `Ver los ${roots.length}`}</button>`
+        ? `<button class="linkbtn min-h-10 self-center px-1.5! text-[13px]!" type="button" id="allSubs" aria-expanded="${state.allSubs}">${state.allSubs ? "Ver menos" : `Ver los ${roots.length}`}</button>`
         : ""
     }</div></div>`;
   const kids = selRoot ? (t.kids.get(selRoot) || []).filter((k) => n(k) || k === state.sub) : [];
@@ -205,6 +205,33 @@ const renderChips = () => {
   }
   $("subs").innerHTML = h;
 };
+// Clases de Tailwind de la lista y la ficha (tokens en src/styles/theme.css, btn y av en components.css).
+// trk, ip, item, it, nowtag y rel también son enganches del JS (markList, clics): no se quitan.
+const TW = {
+  trk: "trk group flex items-center border-b border-edge pl-3.5 [&.on]:bg-neon/10",
+  ip: "ip grid size-11 flex-none cursor-pointer place-items-center rounded-full bg-(--c) transition hover:brightness-110 group-[.on]:bg-neon group-[.on]:shadow-glow group-[.on]:[&_path]:fill-void [&_.eq_i]:bg-white [&_.eq_i]:shadow-none group-[.on]:[&_.eq_i]:bg-void",
+  item: "item grid w-full cursor-pointer grid-cols-[58px_minmax(0,1fr)] gap-3 border-b border-edge py-3 pr-5 pl-5 text-left transition hover:bg-raise",
+  itemIn:
+    "item grid w-full cursor-pointer grid-cols-[58px_minmax(0,1fr)] gap-3 py-3 pr-5 pl-2 text-left transition hover:bg-raise",
+  yr: "font-mono text-[19px] leading-[1.1] font-extrabold tracking-tight tabular-nums",
+  it: "it m-0 font-bold",
+  is: "m-0 text-sm text-dim",
+  gt: "mt-[3px] inline-flex items-center gap-1.5 text-[12.5px] font-semibold",
+  dot: "size-[9px] rounded-full bg-(--c)",
+  why: "mt-0.5 mb-0 text-[12.5px] text-dim",
+  pend: "ml-1.5 inline-block rounded-md border border-neon-ink px-1.5 font-mono text-xs font-semibold text-neon-ink",
+  now: "nowtag ml-1.5 inline-block font-mono text-xs font-bold text-pulse",
+  more: "mx-5 mt-3.5 mb-5 block min-h-[46px] w-[calc(100%-40px)] cursor-pointer rounded-full border border-edge bg-deep font-bold transition hover:border-neon hover:shadow-glow",
+  empty: "px-5 py-7 [&_p]:mt-0 [&_p]:mb-3",
+  dl: "mt-0 mb-4 grid grid-cols-[8em_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[15px] [&_dd]:m-0 [&_dt]:text-dim",
+  detload: "m-0 text-sm text-dim",
+  rel: "rel mt-4.5 [&>p]:mt-0 [&>p]:mb-1.5 [&>p]:text-sm [&>p]:font-bold",
+  src: "mt-2.5 mb-3.5 rounded-xl border border-dashed border-edge px-3.5 py-3 text-sm text-dim",
+};
+const NOWTAG = `<span class="${TW.now}">Sonando</span>`;
+// fila de una canción en la lista de la ficha (relacionadas y conexiones)
+const relRow = (x, label, style = "") =>
+  `<button class="${TW.item}" type="button" data-id="${x.id}"><span class="${TW.yr}" style="color:${GEN[x.gen].c}${style}">${label}</span><span><p class="${TW.it}">${esc(x.song || x.obra)}</p><p class="${TW.is}">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`;
 let shownObjs = [],
   listLim = 120;
 function drawList() {
@@ -216,13 +243,13 @@ function drawList() {
           const g = GEN[d.gen],
             v = vid(d),
             on = d.id === nowId;
-          return `<div class="trk ${on ? "on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="ip" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="item" type="button" data-id="${d.id}"><span class="yr" style="color:${g.c}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="it">${esc(d.song || d.obra)}${on ? '<span class="nowtag">Sonando</span>' : ""}${d.pend ? '<span class="pend">Pendiente</span>' : ""}</p><p class="is">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="gt" style="--c:${g.c}"><i></i>${esc(d.sub)}</span>${filtered() ? `<p class="why">${esc(why(d))}</p>` : ""}</span></button></div>`;
+          return `<div class="${TW.trk}${on ? " on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="${TW.ip}" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="${TW.itemIn}" type="button" data-id="${d.id}"><span class="${TW.yr}" style="color:${g.c}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="${TW.it}">${esc(d.song || d.obra)}${on ? NOWTAG : ""}${d.pend ? `<span class="${TW.pend}">Pendiente</span>` : ""}</p><p class="${TW.is}">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="${TW.gt}"><i class="${TW.dot}"></i>${esc(d.sub)}</span>${filtered() ? `<p class="${TW.why}">${esc(why(d))}</p>` : ""}</span></button></div>`;
         })
         .join("") +
       (shown.length > listLim
-        ? `<button class="morebtn" type="button" id="moreRows">Mostrar ${fmtN(Math.min(150, shown.length - listLim))} más, quedan ${fmtN(shown.length - listLim)}</button>`
+        ? `<button class="${TW.more}" type="button" id="moreRows">Mostrar ${fmtN(Math.min(150, shown.length - listLim))} más, quedan ${fmtN(shown.length - listLim)}</button>`
         : "")
-    : `<div class="empty"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
+    : `<div class="${TW.empty}"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
   const es = $("emptySuggest");
   if (es) es.onclick = openSuggest;
   markList();
@@ -1150,7 +1177,7 @@ function markList() {
     const t = r.querySelector(".it");
     if (t) {
       const tag = t.querySelector(".nowtag");
-      if (on && !tag) t.insertAdjacentHTML("beforeend", '<span class="nowtag">Sonando</span>');
+      if (on && !tag) t.insertAdjacentHTML("beforeend", NOWTAG);
       if (!on && tag) tag.remove();
     }
   });
@@ -1242,21 +1269,21 @@ const openCard = (id, fromTour) => {
     conn = connsOf(d, 6);
   $("card").style.setProperty("--c", g.c);
   $("card").innerHTML = `<button class="linkbtn" type="button" id="back">Volver a resultados</button>
-  <div class="cardtop"><span class="av bigav" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2>${esc(d.obra)}</h2><p class="by" style="margin:2px 0 0">${esc(d.art)}</p></div></div>
-  <p class="photo">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
-  ${DESC[d.sub] ? `<p style="margin:0 0 14px;font-size:14px;border-left:4px solid ${g.c};padding-left:10px"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
-  <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
-  ${v ? `<p class="song">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
-  <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
-  ${d.wd || d.wdx ? `<section class="det" id="det" aria-live="polite" aria-busy="true"><h3>${esc(detTitle(d))}</h3><p class="detload">Buscando los datos de ${d.ch || d.wdk === "artista" ? "este artista" : d.pl || d.wdk === "disco" ? "este disco" : "esta canción"}…</p></section>` : ""}
+  <div class="flex items-center gap-3.5"><span class="av size-14! text-xl!" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2 class="mt-1.5 mb-1 text-[30px] leading-[1.05] font-bold tracking-tight text-balance max-[520px]:text-[26px]">${esc(d.obra)}</h2><p class="mt-0.5 mb-0 text-lg font-semibold">${esc(d.art)}</p></div></div>
+  <p class="mt-1.5 mb-3 text-[12.5px] text-dim">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
+  ${DESC[d.sub] ? `<p class="mt-0 mb-3.5 border-l-4 border-(--c) pl-2.5 text-sm"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
+  <dl class="${TW.dl}"><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
+  ${v ? `<p class="mt-0 mb-3.5 text-[15px]">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
+  <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn btn-ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn btn-ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
+  ${d.wd || d.wdx ? `<section class="my-4 border-t border-edge pt-3.5 [&_h3]:mt-0 [&_h3]:mb-2 [&_h3]:text-[17px]" id="det" aria-live="polite" aria-busy="true"><h3>${esc(detTitle(d))}</h3><p class="${TW.detload}">Buscando los datos de ${d.ch || d.wdk === "artista" ? "este artista" : d.pl || d.wdk === "disco" ? "este disco" : "esta canción"}…</p></section>` : ""}
   <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
-  <form class="inline" id="lform" style="margin-top:10px"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
+  <form class="mt-2.5 flex flex-wrap gap-2 [&_input]:flex-[1_1_220px]" id="lform"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn btn-ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
   <p class="msg" id="lmsg" role="status"></p>
-  <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" id="cardSounds">Sonidos para crear en este estilo</button></div>
-  ${rel.length ? `<div class="rel"><p>Relacionadas por escena y lugar</p>${rel.map((x) => `<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c}">${x.year || "s/f"}</span><span><p class="it">${esc(x.song || x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>` : ""}
-  ${conn.length ? `<div class="rel"><p>Conexiones: ${esc(d.sub && d.sub !== g.n ? d.sub : g.n)} en otros países</p>${conn.map((x) => `<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c};font-size:15px">${esc(countryOf(x))}</span><span><p class="it">${esc(x.song || x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>` : ""}
-  ${d.wd ? `<p class="src">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : ""}
-  <p class="src"><a href="${repUrl(d)}" target="_blank" rel="noopener">Reportar un problema con esta ficha</a>: derechos, video no oficial o datos equivocados.</p>`;
+  <div class="acts mt-3.5"><button class="btn btn-ghost" type="button" id="cardSounds">Sonidos para crear en este estilo</button></div>
+  ${rel.length ? `<div class="${TW.rel}"><p>Relacionadas por escena y lugar</p>${rel.map((x) => relRow(x, x.year || "s/f")).join("")}</div>` : ""}
+  ${conn.length ? `<div class="${TW.rel}"><p>Conexiones: ${esc(d.sub && d.sub !== g.n ? d.sub : g.n)} en otros países</p>${conn.map((x) => relRow(x, esc(countryOf(x)), ";font-size:15px")).join("")}</div>` : ""}
+  ${d.wd ? `<p class="${TW.src}">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : ""}
+  <p class="${TW.src}"><a href="${repUrl(d)}" target="_blank" rel="noopener">Reportar un problema con esta ficha</a>: derechos, video no oficial o datos equivocados.</p>`;
   $("list").hidden = true;
   $("card").hidden = false;
   $("back").onclick = () => {
@@ -1326,7 +1353,7 @@ function drawDetail(d, f) {
   if (!box) return;
   box.setAttribute("aria-busy", "false");
   if (!f) {
-    box.innerHTML = `<h3>${esc(detTitle(d))}</h3><p class="detload">No pudimos traer los datos ahora. Vuelve a abrir la ficha en unos minutos.</p>`;
+    box.innerHTML = `<h3>${esc(detTitle(d))}</h3><p class="${TW.detload}">No pudimos traer los datos ahora. Vuelve a abrir la ficha en unos minutos.</p>`;
     return;
   }
   const art = !!d.ch || d.wdk === "artista",
@@ -1352,18 +1379,19 @@ function drawDetail(d, f) {
   const links = LINKS.filter(([k]) => f.links && f.links[k] && !(k === "wikipediaEn" && f.links.wikipedia));
   let h = `<h3>${esc(detTitle(d))}</h3>`;
   // si Wikidata o Wikipedia no lo tienen en español, se muestra en inglés y se avisa
-  const en = (lang) => (lang && lang !== "es" ? ` <span class="detlang" lang="es">(en inglés)</span>` : "");
-  if (f.desc) h += `<p class="detdesc" lang="${esc(f.descLang || "es")}">${esc(capF(f.desc))}.${en(f.descLang)}</p>`;
-  if (rows.length) h += `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+  const en = (lang) => (lang && lang !== "es" ? ` <span class="text-xs text-dim" lang="es">(en inglés)</span>` : "");
+  if (f.desc)
+    h += `<p class="mt-0 mb-2.5 text-sm text-dim" lang="${esc(f.descLang || "es")}">${esc(capF(f.desc))}.${en(f.descLang)}</p>`;
+  if (rows.length) h += `<dl class="${TW.dl}">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
   const tracks = alb ? f.tracks || f.members : null;
   if (tracks)
-    h += `<p class="dettl">Canciones del disco</p><ol class="tracks">${tracks.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
+    h += `<p class="mt-3 mb-1 text-sm font-bold">Canciones del disco</p><ol class="mt-0 mb-2.5 list-decimal columns-2 pl-[22px] text-sm max-[600px]:columns-1">${tracks.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
   if (f.wiki)
-    h += `<blockquote class="wpx" lang="${esc(f.wiki.lang)}">${esc(f.wiki.extract)} <a href="${esc(f.wiki.url)}" target="_blank" rel="noopener">Seguir leyendo en Wikipedia</a><small lang="es">${f.wiki.lang !== "es" ? "Wikipedia no tiene este artículo en español: el resumen está en inglés. " : ""}Texto de Wikipedia bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></blockquote>`;
+    h += `<blockquote class="mx-0 my-3 border-l-4 border-(--c) bg-panel px-3 py-2.5 text-sm leading-normal [&_small]:mt-1.5 [&_small]:block [&_small]:text-xs [&_small]:text-dim" lang="${esc(f.wiki.lang)}">${esc(f.wiki.extract)} <a href="${esc(f.wiki.url)}" target="_blank" rel="noopener">Seguir leyendo en Wikipedia</a><small lang="es">${f.wiki.lang !== "es" ? "Wikipedia no tiene este artículo en español: el resumen está en inglés. " : ""}Texto de Wikipedia bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></blockquote>`;
   if (!rows.length && !f.wiki && !f.desc)
-    h += `<p class="detload">Wikidata todavía no tiene más datos de esta ficha. Si los conoces, puedes completarlos ahí.</p>`;
+    h += `<p class="${TW.detload}">Wikidata todavía no tiene más datos de esta ficha. Si los conoces, puedes completarlos ahí.</p>`;
   if (links.length)
-    h += `<p class="detlinks">${links.map(([k, n]) => `<a href="${esc(f.links[k])}" target="_blank" rel="noopener">${n}</a>`).join("")}</p>`;
+    h += `<p class="mt-2 mb-0 flex flex-wrap gap-x-3.5 gap-y-1.5 text-sm">${links.map(([k, n]) => `<a href="${esc(f.links[k])}" target="_blank" rel="noopener">${n}</a>`).join("")}</p>`;
   box.innerHTML = h;
 }
 function loadDetail(d) {
