@@ -6,7 +6,7 @@ const page = (f) => resolve(import.meta.dirname, f);
 
 // Solo se publica lo que sale en dist/: las páginas, el JS y CSS empaquetados y lo que está en public/.
 // El código del servidor (api/, lib/), los scripts y el esquema SQL ya no quedan accesibles por URL.
-// Solo en desarrollo (npm run dev): sirve las funciones de api/ como lo hace Vercel,
+// Solo en desarrollo (npm run dev): sirve las funciones de api/ como lo hace el Worker en producción,
 // para probar la ficha completa y los formularios en local. No afecta al build.
 const devApi = () => ({
   name: "dev-api",

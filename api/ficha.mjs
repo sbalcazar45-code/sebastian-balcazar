@@ -1,5 +1,5 @@
 // Ficha detallada de una canción, disco o artista (GET /api/ficha?id=Q123).
-// Datos de Wikidata y resumen de Wikipedia. La CDN de Vercel guarda cada respuesta una semana:
+// Datos de Wikidata y resumen de Wikipedia. La caché de Cloudflare guarda cada respuesta una semana (worker/index.mjs):
 // Wikidata recibe una consulta por ficha y no una por cada visita.
 import { QID, fetchFicha } from "../lib/ficha.mjs";
 

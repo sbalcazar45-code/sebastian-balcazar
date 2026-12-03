@@ -3,20 +3,15 @@
 // 2. Si no se puede descargar o no pasa la validación, la arma desde Wikidata (scripts/build-data.mjs, ~25 min).
 // 3. Valida el resultado y quita las fichas del blocklist antes de publicarla.
 // 4. La escribe completa y partida por género (scripts/lib/write-data.mjs): la app descarga solo el género elegido.
-// Si nada de eso funciona, el build falla y Vercel mantiene en línea la versión anterior.
+// Si nada de eso funciona, el build falla y Cloudflare mantiene en línea la versión anterior.
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { validateWorld, applyBlocklist } from "./lib/world.mjs";
 import { writeLibrary } from "./lib/write-data.mjs";
 
 const OUT = "public/data/world.json";
-const owner = process.env.VERCEL_GIT_REPO_OWNER,
-  slug = process.env.VERCEL_GIT_REPO_SLUG;
-// El repositorio: el que indique DATA_REPO, el de la publicación (GitHub Actions o Vercel) o el de GLOBMUSIC.
-const repo =
-  process.env.DATA_REPO ||
-  process.env.GITHUB_REPOSITORY ||
-  (owner && slug ? `${owner}/${slug}` : "sbalcazar45-code/sebastian-balcazar");
+// El repositorio: el que indique DATA_REPO, el de la publicación (GitHub Actions) o el de GLOBMUSIC.
+const repo = process.env.DATA_REPO || process.env.GITHUB_REPOSITORY || "sbalcazar45-code/sebastian-balcazar";
 const url = process.env.DATA_URL || `https://github.com/${repo}/releases/download/data/world.json`;
 
 async function download() {

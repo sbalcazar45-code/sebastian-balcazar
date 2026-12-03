@@ -1,6 +1,6 @@
 // Construye public/data/world.json: canciones de todo el mundo con video de YouTube,
-// tomadas de Wikidata (CC0). Corre en el build de Vercel, que tiene internet.
-// Si Wikidata falla, el build falla y Vercel mantiene la versión anterior publicada.
+// tomadas de Wikidata (CC0). Corre una vez por semana en GitHub Actions (.github/workflows/data.yml),
+// o como respaldo de scripts/fetch-data.mjs. Si Wikidata falla, falla sin tocar la versión publicada.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { writeLibrary } from "./lib/write-data.mjs";
 import { validateWorld } from "./lib/world.mjs";
