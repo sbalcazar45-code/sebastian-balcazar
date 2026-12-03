@@ -1,0 +1,121 @@
+/* Tema "holograma neón" de GLOBMUSIC, como tokens de Tailwind CSS v4.
+   Cada token de @theme crea una clase (bg-neon, text-dim, font-mono…) y una variable CSS
+   (--color-neon…) que también usa el CSS heredado de legacy.css.
+   IDEA: el globo como holograma en una sala oscura; la música brilla como señal en un radar.
+   COLOR: fondo casi negro, superficies azul noche, cian para acciones y magenta para Plus y
+   lo que está sonando; los colores de cada género quedan para pines, chips y tarjetas.
+   TIPOGRAFÍA: Space Grotesk para el texto, JetBrains Mono para cifras, años y etiquetas. */
+
+@theme {
+  --font-sans: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-void: #03050c; /* fondo de la página */
+  --color-deep: #070b18; /* superficies: lista, diálogos */
+  --color-panel: #0b1224; /* superficies elevadas: filtros, tarjetas */
+  --color-raise: #111a33; /* hover */
+  --color-edge: #1b2748; /* líneas */
+  --color-edge-hi: #2c3d6b; /* líneas destacadas */
+  --color-ink: #e7f3ff; /* texto */
+  --color-dim: #8d9dc2; /* texto secundario (contraste 7:1 sobre deep) */
+  --color-neon: #2ee6ff; /* acción principal */
+  --color-neon-ink: #7ff0ff; /* enlaces y cifras destacadas */
+  --color-pulse: #ff3ec8; /* Plus, lo que suena, recorridos */
+  --color-volt: #b8ff4a; /* ecualizador */
+
+  --shadow-glow: 0 0 0 1px rgb(46 230 255 / 0.45), 0 0 24px -4px rgb(46 230 255 / 0.6);
+  --shadow-glow-pulse: 0 0 0 1px rgb(255 62 200 / 0.5), 0 0 24px -4px rgb(255 62 200 / 0.6);
+  --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.8);
+
+  --animate-scan: scan 6s linear infinite;
+  @keyframes scan {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 0 -200px;
+    }
+  }
+}
+
+/* panel de vidrio: superficie translúcida con desenfoque y borde cian tenue */
+@utility glass {
+  background: color-mix(in oklab, var(--color-deep) 70%, transparent);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid color-mix(in oklab, var(--color-neon) 20%, transparent);
+}
+@utility glow {
+  box-shadow: var(--shadow-glow);
+}
+@utility glow-pulse {
+  box-shadow: var(--shadow-glow-pulse);
+}
+@utility text-glow {
+  text-shadow: 0 0 14px color-mix(in oklab, var(--color-neon) 70%, transparent);
+}
+/* texto con degradado cian a magenta (logo y títulos) */
+@utility text-holo {
+  background: linear-gradient(90deg, var(--color-neon), var(--color-pulse));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* teléfono en horizontal: globo y panel lado a lado */
+@custom-variant land (@media (max-width: 900px) and (orientation: landscape) and (max-height: 520px));
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    /* nombres que usa legacy.css, ahora con los colores del tema */
+    --bg: var(--color-deep);
+    --panel: var(--color-panel);
+    --ink: var(--color-ink);
+    --muted: var(--color-dim);
+    --line: var(--color-edge);
+    --hot: var(--color-neon);
+    --hotink: var(--color-neon-ink);
+    --on-hot: var(--color-void); /* texto sobre un fondo --hot */
+    --sea2: var(--color-void);
+  }
+  body {
+    background: var(--color-void);
+    color: var(--color-ink);
+    font: 16px/1.5 var(--font-sans);
+    overflow-x: clip;
+    scrollbar-color: var(--color-edge-hi) transparent;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-neon) 35%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-neon);
+    outline-offset: 2px;
+  }
+  a {
+    color: var(--color-neon-ink);
+  }
+  /* Tailwind deja los títulos con el peso del texto: el CSS de antes contaba con títulos en negrita */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 700;
+  }
+  /* Tailwind quita las viñetas de las listas: el contenido escrito las conserva */
+  dialog ol,
+  dialog ul,
+  .card ol,
+  .card ul {
+    list-style: revert;
+  }
+  /* cifras con ancho fijo en toda la app */
+  output,
+  .yr,
+  .ppos,
+  .count,
+  small {
+    font-variant-numeric: tabular-nums;
+  }
+}

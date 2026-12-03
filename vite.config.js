@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -41,7 +42,8 @@ const devApi = () => ({
 });
 
 export default defineConfig({
-  plugins: [devApi()],
+  // Tailwind CSS v4: procesa src/styles.css (tema en src/styles/theme.css)
+  plugins: [tailwindcss(), devApi()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

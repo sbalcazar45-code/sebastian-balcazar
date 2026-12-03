@@ -290,7 +290,22 @@ fetch("countries-50m.json")
     }
   })
   .catch(() => {});
-const SHADES = ["#f3dfb0", "#efd7a2", "#eacf98", "#f1dbab"];
+// Colores del globo, tema holograma neón (los de la interfaz están en src/styles/theme.css)
+const GC = {
+  aura: ["rgba(46,230,255,.32)", "rgba(46,230,255,0)"], // halo alrededor de la esfera
+  sea: ["#0e3557", "#071c35", "#020814"], // océano, de la zona iluminada al borde
+  grat: "rgba(46,230,255,.07)", // meridianos y paralelos
+  land: ["#0f1d36", "#0e1b33", "#11213d", "#0d1a31"], // países, en cuatro tonos
+  landOn: "#123f5c", // países con música en el filtro actual
+  border: "rgba(46,230,255,.22)", // fronteras
+  coastGlow: "rgba(46,230,255,.18)", // costas: trazo ancho y tenue…
+  coast: "rgba(120,240,255,.85)", // …y trazo fino y brillante encima
+  night: "2,4,12", // sombra de la noche (rgb)
+  shine: ["rgba(160,240,255,.10)", "rgba(4,10,30,0)", "rgba(2,6,20,.55)"], // brillo y borde oscuro
+  label: { halo: "rgba(3,5,12,.85)", on: "#7ff0ff", off: "#8d9dc2" }, // nombres de países
+  pin: { hot: "#ff3ec8", base: "#03050c", num: "#03050c" }, // fondo del pin (sonando / normal) y cifra
+  sky: ["#071026", "#010207"], // fondo del espacio, del centro al borde
+};
 let W = 0,
   H = 0,
   base = 1,
@@ -325,39 +340,44 @@ function paintGlobe() {
     L = moving && !HI ? LO : moving ? LO : HI || LO;
   ctx.clearRect(0, 0, W, H);
   let g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.16);
-  g.addColorStop(0, "rgba(120,160,255,.45)");
-  g.addColorStop(1, "rgba(120,160,255,0)");
+  g.addColorStop(0, GC.aura[0]);
+  g.addColorStop(1, GC.aura[1]);
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(cx, cy, R * 1.16, 0, 7);
   ctx.fill();
   g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R);
-  g.addColorStop(0, "#4f70f2");
-  g.addColorStop(0.55, "#2238b8");
-  g.addColorStop(1, "#101a6a");
+  g.addColorStop(0, GC.sea[0]);
+  g.addColorStop(0.55, GC.sea[1]);
+  g.addColorStop(1, GC.sea[2]);
   ctx.fillStyle = g;
   ctx.beginPath();
   pathC({ type: "Sphere" });
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,.09)";
+  ctx.strokeStyle = GC.grat;
   ctx.lineWidth = 0.7;
   ctx.beginPath();
   pathC(grat);
   ctx.stroke();
   L.f.forEach((f, i) => {
     const es = NUM2ES[f.id] || EN2ES[f.properties.name];
-    ctx.fillStyle = es && activeC.has(es) ? "#fbc979" : SHADES[i % 4];
+    ctx.fillStyle = es && activeC.has(es) ? GC.landOn : GC.land[i % 4];
     ctx.beginPath();
     pathC(f);
     ctx.fill();
   });
-  ctx.strokeStyle = "rgba(140,100,40,.45)";
+  ctx.strokeStyle = GC.border;
   ctx.lineWidth = 0.6;
   ctx.beginPath();
   pathC(L.b);
   ctx.stroke();
-  ctx.strokeStyle = "#c79f55";
-  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = GC.coastGlow;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  pathC(L.c);
+  ctx.stroke();
+  ctx.strokeStyle = GC.coast;
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
   pathC(L.c);
   ctx.stroke();
@@ -369,7 +389,7 @@ function paintGlobe() {
     [94, 0.08],
     [90, 0.3],
   ].forEach(([r, a]) => {
-    ctx.fillStyle = `rgba(3,6,30,${a})`;
+    ctx.fillStyle = `rgba(${GC.night},${a})`;
     ctx.beginPath();
     pathC(d3.geoCircle().center(anti).radius(r).precision(3)());
     ctx.fill();
@@ -387,9 +407,9 @@ function paintGlobe() {
     ctx.fill();
   }
   g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.2, cx, cy, R * 1.02);
-  g.addColorStop(0, "rgba(255,255,255,.10)");
-  g.addColorStop(0.6, "rgba(10,16,70,0)");
-  g.addColorStop(1, "rgba(6,10,50,.5)");
+  g.addColorStop(0, GC.shine[0]);
+  g.addColorStop(0.6, GC.shine[1]);
+  g.addColorStop(1, GC.shine[2]);
   ctx.fillStyle = g;
   ctx.beginPath();
   pathC({ type: "Sphere" });
@@ -414,7 +434,7 @@ const rnd = (() => {
   let s = 20261126;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 })();
-const TEMP = ["#cfdcff", "#e6ecff", "#ffffff", "#fff3dc", "#ffdcb4"];
+const TEMP = ["#bfefff", "#e6f6ff", "#ffffff", "#ffd6f3", "#c8d4ff"];
 function buildSky() {
   const dpr = Math.min(2, devicePixelRatio || 1),
     LW = W + 240,
@@ -435,8 +455,8 @@ function buildSky() {
           py = LH * (0.5 + 0.18 * Math.sin((px / LW) * Math.PI * 2)),
           rr = 70 + rnd() * 110,
           g = x.createRadialGradient(px, py, 0, px, py, rr);
-        g.addColorStop(0, i % 3 ? "rgba(120,140,230,.035)" : "rgba(255,220,190,.03)");
-        g.addColorStop(1, "rgba(120,140,230,0)");
+        g.addColorStop(0, i % 3 ? "rgba(46,200,255,.035)" : "rgba(255,62,200,.025)");
+        g.addColorStop(1, "rgba(46,200,255,0)");
         x.fillStyle = g;
         x.fillRect(px - rr, py - rr, rr * 2, rr * 2);
       }
@@ -453,9 +473,9 @@ function buildSky() {
       const rr = L.bokeh ? r : L.glow ? r * 3.2 : r * 2,
         g = x.createRadialGradient(px, py, 0, px, py, rr);
       if (L.bokeh) {
-        g.addColorStop(0, `rgba(200,215,255,${a})`);
-        g.addColorStop(0.75, `rgba(200,215,255,${a * 0.8})`);
-        g.addColorStop(1, "rgba(200,215,255,0)");
+        g.addColorStop(0, `rgba(150,230,255,${a})`);
+        g.addColorStop(0.75, `rgba(150,230,255,${a * 0.8})`);
+        g.addColorStop(1, "rgba(150,230,255,0)");
       } else {
         x.globalAlpha = a;
         g.addColorStop(0, "#fff");
@@ -478,8 +498,8 @@ function paintSky() {
   sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   sctx.clearRect(0, 0, W, H);
   const vg = sctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
-  vg.addColorStop(0, "#0a1033");
-  vg.addColorStop(1, "#010208");
+  vg.addColorStop(0, GC.sky[0]);
+  vg.addColorStop(1, GC.sky[1]);
   sctx.fillStyle = vg;
   sctx.fillRect(0, 0, W, H);
   skyL.forEach((L) => {
@@ -508,7 +528,7 @@ function paintLabels() {
     const p = proj([L[2], L[3]]),
       a = act.has(L[0]),
       txt = names ? L[1] : L[0];
-    ctx.font = `${a ? 800 : 600} ${names ? 12 : 10.5}px Archivo, system-ui, sans-serif`;
+    ctx.font = `${a ? 800 : 600} ${names ? 12 : 10.5}px "Space Grotesk Variable", system-ui, sans-serif`;
     const w = ctx.measureText(txt).width + 8,
       h = names ? 16 : 14,
       bx = [p[0] - w / 2, p[1] - h / 2, w, h];
@@ -516,9 +536,9 @@ function paintLabels() {
       continue;
     boxes.push(bx);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = "rgba(255,246,226,.9)";
+    ctx.strokeStyle = GC.label.halo;
     ctx.strokeText(txt, p[0], p[1]);
-    ctx.fillStyle = a ? "#8a2c06" : "#5f4a2a";
+    ctx.fillStyle = a ? GC.label.on : GC.label.off;
     ctx.fillText(txt, p[0], p[1]);
   }
 }
@@ -652,7 +672,7 @@ function paintPins() {
     .attr("text-anchor", "middle")
     .attr("dy", "0.35em")
     .attr("font-weight", 800)
-    .attr("fill", "#0b1352")
+    .attr("fill", GC.pin.num)
     .style("pointer-events", "none");
   en.append("text").attr("class", "clabel");
   en.on("click", (e, c) => {
@@ -679,7 +699,7 @@ function paintPins() {
     .attr("stroke", (c) => GEN[c.by[0][0]].c);
   m.select(".bg")
     .attr("r", (c) => R(c) + (hot(c) ? 7 : 2.5))
-    .attr("fill", (c) => (hot(c) ? "#ffffff" : "#0b1352"))
+    .attr("fill", (c) => (hot(c) ? GC.pin.hot : GC.pin.base))
     .attr("opacity", (c) => (hot(c) ? 0.95 : 0.55));
   m.select(".core").attr("r", (c) => (c.n > 1 ? R(c) * 0.55 : R(c) * 0.32));
   m.select(".num")
@@ -1746,7 +1766,7 @@ function showSug() {
       pls.forEach(([k, c]) => {
         const n = DATA.filter((d) => d.city === k).length;
         sugItems.push({ k: "c", v: k });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="dot" style="--c:#14207c"></span><span><span class="t">${esc(c[0])}</span><span class="d">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="dot" style="--c:#2ee6ff"></span><span><span class="t">${esc(c[0])}</span><span class="d">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
       });
     }
   }
@@ -2009,13 +2029,16 @@ const fromUrl = () => {
     g = GEN.findIndex((x) => slug(x.n) === q.get("g"));
   return { g, s: g >= 0 ? (q.get("s") || "").slice(0, 120) : "" };
 };
+// tarjeta de cada género en la pantalla de inicio (clases de Tailwind; --c es el color del género)
+const GCARD =
+  "gcard relative flex min-h-24 cursor-pointer flex-col items-start gap-1 overflow-hidden rounded-xl border border-edge bg-panel px-3.5 pt-4 pb-3 text-left text-ink transition before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-(--c) before:shadow-[0_0_12px_var(--c)] hover:-translate-y-0.5 hover:border-(--c) hover:bg-[color-mix(in_oklab,var(--c)_10%,var(--color-panel))] hover:shadow-[0_0_24px_-6px_var(--c)] focus-visible:border-(--c) aria-[current=true]:border-(--c) aria-[current=true]:shadow-[0_0_0_1px_var(--c),0_0_24px_-6px_var(--c)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 max-[600px]:min-h-[70px] max-[600px]:px-[11px] max-[600px]:pt-3 max-[600px]:pb-2.5";
 function drawStart() {
   const cnt = GEN.map(() => 0);
   if (INDEX) INDEX.counts.forEach((c, i) => (cnt[i] = c.songs + c.albums + c.chans));
   else for (const d of DATA) cnt[d.gen]++;
   $("startGrid").innerHTML = GEN.map(
     (g, i) =>
-      `<button class="gcard" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b><i></i>${esc(g.n)}</b><small>${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span>${esc(DESC[g.n])}</span>` : ""}</button>`,
+      `<button class="${GCARD}" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b class="flex items-center gap-2 text-[17px] font-semibold max-[600px]:text-[15px]"><i class="size-3 flex-none rounded-full bg-(--c) shadow-[0_0_8px_var(--c)]"></i>${esc(g.n)}</b><small class="font-mono text-[13px] text-dim">${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span class="text-[13px] leading-snug text-dim max-[600px]:hidden">${esc(DESC[g.n])}</span>` : ""}</button>`,
   ).join("");
   $("startHint").textContent = INDEX
     ? ""
