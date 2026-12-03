@@ -192,7 +192,7 @@ const renderChips = () => {
   if (roots.length)
     h += `<div class="subs" style="--c:${G.c}"><p>Subgéneros de ${esc(G.n)}</p><div class="chips" role="group" aria-label="Subgéneros">${shown.map((r) => chip(r, tot(r))).join("")}${
       roots.length > SUB_LIM
-        ? `<button class="linkbtn morechips" type="button" id="allSubs" aria-expanded="${state.allSubs}">${state.allSubs ? "Ver menos" : `Ver los ${roots.length}`}</button>`
+        ? `<button class="linkbtn min-h-10 self-center px-1.5! text-[13px]!" type="button" id="allSubs" aria-expanded="${state.allSubs}">${state.allSubs ? "Ver menos" : `Ver los ${roots.length}`}</button>`
         : ""
     }</div></div>`;
   const kids = selRoot ? (t.kids.get(selRoot) || []).filter((k) => n(k) || k === state.sub) : [];
@@ -205,6 +205,33 @@ const renderChips = () => {
   }
   $("subs").innerHTML = h;
 };
+// Clases de Tailwind de la lista y la ficha (tokens en src/styles/theme.css, btn y av en components.css).
+// trk, ip, item, it, nowtag y rel también son enganches del JS (markList, clics): no se quitan.
+const TW = {
+  trk: "trk group flex items-center border-b border-edge pl-3.5 [&.on]:bg-neon/10",
+  ip: "ip grid size-11 flex-none cursor-pointer place-items-center rounded-full bg-(--c) transition hover:brightness-110 group-[.on]:bg-neon group-[.on]:shadow-glow group-[.on]:[&_path]:fill-void [&_.eq_i]:bg-white [&_.eq_i]:shadow-none group-[.on]:[&_.eq_i]:bg-void",
+  item: "item grid w-full cursor-pointer grid-cols-[58px_minmax(0,1fr)] gap-3 border-b border-edge py-3 pr-5 pl-5 text-left transition hover:bg-raise",
+  itemIn:
+    "item grid w-full cursor-pointer grid-cols-[58px_minmax(0,1fr)] gap-3 py-3 pr-5 pl-2 text-left transition hover:bg-raise",
+  yr: "font-mono text-[19px] leading-[1.1] font-extrabold tracking-tight tabular-nums",
+  it: "it m-0 font-bold",
+  is: "m-0 text-sm text-dim",
+  gt: "mt-[3px] inline-flex items-center gap-1.5 text-[12.5px] font-semibold",
+  dot: "size-[9px] rounded-full bg-(--c)",
+  why: "mt-0.5 mb-0 text-[12.5px] text-dim",
+  pend: "ml-1.5 inline-block rounded-md border border-neon-ink px-1.5 font-mono text-xs font-semibold text-neon-ink",
+  now: "nowtag ml-1.5 inline-block font-mono text-xs font-bold text-pulse",
+  more: "mx-5 mt-3.5 mb-5 block min-h-[46px] w-[calc(100%-40px)] cursor-pointer rounded-full border border-edge bg-deep font-bold transition hover:border-neon hover:shadow-glow",
+  empty: "px-5 py-7 [&_p]:mt-0 [&_p]:mb-3",
+  dl: "mt-0 mb-4 grid grid-cols-[8em_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[15px] [&_dd]:m-0 [&_dt]:text-dim",
+  detload: "m-0 text-sm text-dim",
+  rel: "rel mt-4.5 [&>p]:mt-0 [&>p]:mb-1.5 [&>p]:text-sm [&>p]:font-bold",
+  src: "mt-2.5 mb-3.5 rounded-xl border border-dashed border-edge px-3.5 py-3 text-sm text-dim",
+};
+const NOWTAG = `<span class="${TW.now}">Sonando</span>`;
+// fila de una canción en la lista de la ficha (relacionadas y conexiones)
+const relRow = (x, label, style = "") =>
+  `<button class="${TW.item}" type="button" data-id="${x.id}"><span class="${TW.yr}" style="color:${GEN[x.gen].c}${style}">${label}</span><span><p class="${TW.it}">${esc(x.song || x.obra)}</p><p class="${TW.is}">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`;
 let shownObjs = [],
   listLim = 120;
 function drawList() {
@@ -216,13 +243,13 @@ function drawList() {
           const g = GEN[d.gen],
             v = vid(d),
             on = d.id === nowId;
-          return `<div class="trk ${on ? "on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="ip" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="item" type="button" data-id="${d.id}"><span class="yr" style="color:${g.c}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="it">${esc(d.song || d.obra)}${on ? '<span class="nowtag">Sonando</span>' : ""}${d.pend ? '<span class="pend">Pendiente</span>' : ""}</p><p class="is">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="gt" style="--c:${g.c}"><i></i>${esc(d.sub)}</span>${filtered() ? `<p class="why">${esc(why(d))}</p>` : ""}</span></button></div>`;
+          return `<div class="${TW.trk}${on ? " on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="${TW.ip}" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="${TW.itemIn}" type="button" data-id="${d.id}"><span class="${TW.yr}" style="color:${g.c}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="${TW.it}">${esc(d.song || d.obra)}${on ? NOWTAG : ""}${d.pend ? `<span class="${TW.pend}">Pendiente</span>` : ""}</p><p class="${TW.is}">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="${TW.gt}"><i class="${TW.dot}"></i>${esc(d.sub)}</span>${filtered() ? `<p class="${TW.why}">${esc(why(d))}</p>` : ""}</span></button></div>`;
         })
         .join("") +
       (shown.length > listLim
-        ? `<button class="morebtn" type="button" id="moreRows">Mostrar ${fmtN(Math.min(150, shown.length - listLim))} más, quedan ${fmtN(shown.length - listLim)}</button>`
+        ? `<button class="${TW.more}" type="button" id="moreRows">Mostrar ${fmtN(Math.min(150, shown.length - listLim))} más, quedan ${fmtN(shown.length - listLim)}</button>`
         : "")
-    : `<div class="empty"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
+    : `<div class="${TW.empty}"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
   const es = $("emptySuggest");
   if (es) es.onclick = openSuggest;
   markList();
@@ -290,7 +317,22 @@ fetch("countries-50m.json")
     }
   })
   .catch(() => {});
-const SHADES = ["#f3dfb0", "#efd7a2", "#eacf98", "#f1dbab"];
+// Colores del globo, tema holograma neón (los de la interfaz están en src/styles/theme.css)
+const GC = {
+  aura: ["rgba(46,230,255,.32)", "rgba(46,230,255,0)"], // halo alrededor de la esfera
+  sea: ["#0e3557", "#071c35", "#020814"], // océano, de la zona iluminada al borde
+  grat: "rgba(46,230,255,.07)", // meridianos y paralelos
+  land: ["#0f1d36", "#0e1b33", "#11213d", "#0d1a31"], // países, en cuatro tonos
+  landOn: "#123f5c", // países con música en el filtro actual
+  border: "rgba(46,230,255,.22)", // fronteras
+  coastGlow: "rgba(46,230,255,.18)", // costas: trazo ancho y tenue…
+  coast: "rgba(120,240,255,.85)", // …y trazo fino y brillante encima
+  night: "2,4,12", // sombra de la noche (rgb)
+  shine: ["rgba(160,240,255,.10)", "rgba(4,10,30,0)", "rgba(2,6,20,.55)"], // brillo y borde oscuro
+  label: { halo: "rgba(3,5,12,.85)", on: "#7ff0ff", off: "#8d9dc2" }, // nombres de países
+  pin: { hot: "#ff3ec8", base: "#03050c", num: "#03050c" }, // fondo del pin (sonando / normal) y cifra
+  sky: ["#071026", "#010207"], // fondo del espacio, del centro al borde
+};
 let W = 0,
   H = 0,
   base = 1,
@@ -325,39 +367,44 @@ function paintGlobe() {
     L = moving && !HI ? LO : moving ? LO : HI || LO;
   ctx.clearRect(0, 0, W, H);
   let g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.16);
-  g.addColorStop(0, "rgba(120,160,255,.45)");
-  g.addColorStop(1, "rgba(120,160,255,0)");
+  g.addColorStop(0, GC.aura[0]);
+  g.addColorStop(1, GC.aura[1]);
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(cx, cy, R * 1.16, 0, 7);
   ctx.fill();
   g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R);
-  g.addColorStop(0, "#4f70f2");
-  g.addColorStop(0.55, "#2238b8");
-  g.addColorStop(1, "#101a6a");
+  g.addColorStop(0, GC.sea[0]);
+  g.addColorStop(0.55, GC.sea[1]);
+  g.addColorStop(1, GC.sea[2]);
   ctx.fillStyle = g;
   ctx.beginPath();
   pathC({ type: "Sphere" });
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,.09)";
+  ctx.strokeStyle = GC.grat;
   ctx.lineWidth = 0.7;
   ctx.beginPath();
   pathC(grat);
   ctx.stroke();
   L.f.forEach((f, i) => {
     const es = NUM2ES[f.id] || EN2ES[f.properties.name];
-    ctx.fillStyle = es && activeC.has(es) ? "#fbc979" : SHADES[i % 4];
+    ctx.fillStyle = es && activeC.has(es) ? GC.landOn : GC.land[i % 4];
     ctx.beginPath();
     pathC(f);
     ctx.fill();
   });
-  ctx.strokeStyle = "rgba(140,100,40,.45)";
+  ctx.strokeStyle = GC.border;
   ctx.lineWidth = 0.6;
   ctx.beginPath();
   pathC(L.b);
   ctx.stroke();
-  ctx.strokeStyle = "#c79f55";
-  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = GC.coastGlow;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  pathC(L.c);
+  ctx.stroke();
+  ctx.strokeStyle = GC.coast;
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
   pathC(L.c);
   ctx.stroke();
@@ -369,7 +416,7 @@ function paintGlobe() {
     [94, 0.08],
     [90, 0.3],
   ].forEach(([r, a]) => {
-    ctx.fillStyle = `rgba(3,6,30,${a})`;
+    ctx.fillStyle = `rgba(${GC.night},${a})`;
     ctx.beginPath();
     pathC(d3.geoCircle().center(anti).radius(r).precision(3)());
     ctx.fill();
@@ -387,9 +434,9 @@ function paintGlobe() {
     ctx.fill();
   }
   g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.2, cx, cy, R * 1.02);
-  g.addColorStop(0, "rgba(255,255,255,.10)");
-  g.addColorStop(0.6, "rgba(10,16,70,0)");
-  g.addColorStop(1, "rgba(6,10,50,.5)");
+  g.addColorStop(0, GC.shine[0]);
+  g.addColorStop(0.6, GC.shine[1]);
+  g.addColorStop(1, GC.shine[2]);
   ctx.fillStyle = g;
   ctx.beginPath();
   pathC({ type: "Sphere" });
@@ -414,7 +461,7 @@ const rnd = (() => {
   let s = 20261126;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 })();
-const TEMP = ["#cfdcff", "#e6ecff", "#ffffff", "#fff3dc", "#ffdcb4"];
+const TEMP = ["#bfefff", "#e6f6ff", "#ffffff", "#ffd6f3", "#c8d4ff"];
 function buildSky() {
   const dpr = Math.min(2, devicePixelRatio || 1),
     LW = W + 240,
@@ -435,8 +482,8 @@ function buildSky() {
           py = LH * (0.5 + 0.18 * Math.sin((px / LW) * Math.PI * 2)),
           rr = 70 + rnd() * 110,
           g = x.createRadialGradient(px, py, 0, px, py, rr);
-        g.addColorStop(0, i % 3 ? "rgba(120,140,230,.035)" : "rgba(255,220,190,.03)");
-        g.addColorStop(1, "rgba(120,140,230,0)");
+        g.addColorStop(0, i % 3 ? "rgba(46,200,255,.035)" : "rgba(255,62,200,.025)");
+        g.addColorStop(1, "rgba(46,200,255,0)");
         x.fillStyle = g;
         x.fillRect(px - rr, py - rr, rr * 2, rr * 2);
       }
@@ -453,9 +500,9 @@ function buildSky() {
       const rr = L.bokeh ? r : L.glow ? r * 3.2 : r * 2,
         g = x.createRadialGradient(px, py, 0, px, py, rr);
       if (L.bokeh) {
-        g.addColorStop(0, `rgba(200,215,255,${a})`);
-        g.addColorStop(0.75, `rgba(200,215,255,${a * 0.8})`);
-        g.addColorStop(1, "rgba(200,215,255,0)");
+        g.addColorStop(0, `rgba(150,230,255,${a})`);
+        g.addColorStop(0.75, `rgba(150,230,255,${a * 0.8})`);
+        g.addColorStop(1, "rgba(150,230,255,0)");
       } else {
         x.globalAlpha = a;
         g.addColorStop(0, "#fff");
@@ -478,8 +525,8 @@ function paintSky() {
   sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   sctx.clearRect(0, 0, W, H);
   const vg = sctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
-  vg.addColorStop(0, "#0a1033");
-  vg.addColorStop(1, "#010208");
+  vg.addColorStop(0, GC.sky[0]);
+  vg.addColorStop(1, GC.sky[1]);
   sctx.fillStyle = vg;
   sctx.fillRect(0, 0, W, H);
   skyL.forEach((L) => {
@@ -508,7 +555,7 @@ function paintLabels() {
     const p = proj([L[2], L[3]]),
       a = act.has(L[0]),
       txt = names ? L[1] : L[0];
-    ctx.font = `${a ? 800 : 600} ${names ? 12 : 10.5}px Archivo, system-ui, sans-serif`;
+    ctx.font = `${a ? 800 : 600} ${names ? 12 : 10.5}px "Space Grotesk Variable", system-ui, sans-serif`;
     const w = ctx.measureText(txt).width + 8,
       h = names ? 16 : 14,
       bx = [p[0] - w / 2, p[1] - h / 2, w, h];
@@ -516,9 +563,9 @@ function paintLabels() {
       continue;
     boxes.push(bx);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = "rgba(255,246,226,.9)";
+    ctx.strokeStyle = GC.label.halo;
     ctx.strokeText(txt, p[0], p[1]);
-    ctx.fillStyle = a ? "#8a2c06" : "#5f4a2a";
+    ctx.fillStyle = a ? GC.label.on : GC.label.off;
     ctx.fillText(txt, p[0], p[1]);
   }
 }
@@ -652,7 +699,7 @@ function paintPins() {
     .attr("text-anchor", "middle")
     .attr("dy", "0.35em")
     .attr("font-weight", 800)
-    .attr("fill", "#0b1352")
+    .attr("fill", GC.pin.num)
     .style("pointer-events", "none");
   en.append("text").attr("class", "clabel");
   en.on("click", (e, c) => {
@@ -679,7 +726,7 @@ function paintPins() {
     .attr("stroke", (c) => GEN[c.by[0][0]].c);
   m.select(".bg")
     .attr("r", (c) => R(c) + (hot(c) ? 7 : 2.5))
-    .attr("fill", (c) => (hot(c) ? "#ffffff" : "#0b1352"))
+    .attr("fill", (c) => (hot(c) ? GC.pin.hot : GC.pin.base))
     .attr("opacity", (c) => (hot(c) ? 0.95 : 0.55));
   m.select(".core").attr("r", (c) => (c.n > 1 ? R(c) * 0.55 : R(c) * 0.32));
   m.select(".num")
@@ -1130,7 +1177,7 @@ function markList() {
     const t = r.querySelector(".it");
     if (t) {
       const tag = t.querySelector(".nowtag");
-      if (on && !tag) t.insertAdjacentHTML("beforeend", '<span class="nowtag">Sonando</span>');
+      if (on && !tag) t.insertAdjacentHTML("beforeend", NOWTAG);
       if (!on && tag) tag.remove();
     }
   });
@@ -1222,21 +1269,21 @@ const openCard = (id, fromTour) => {
     conn = connsOf(d, 6);
   $("card").style.setProperty("--c", g.c);
   $("card").innerHTML = `<button class="linkbtn" type="button" id="back">Volver a resultados</button>
-  <div class="cardtop"><span class="av bigav" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2>${esc(d.obra)}</h2><p class="by" style="margin:2px 0 0">${esc(d.art)}</p></div></div>
-  <p class="photo">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
-  ${DESC[d.sub] ? `<p style="margin:0 0 14px;font-size:14px;border-left:4px solid ${g.c};padding-left:10px"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
-  <dl><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
-  ${v ? `<p class="song">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
-  <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
-  ${d.wd || d.wdx ? `<section class="det" id="det" aria-live="polite" aria-busy="true"><h3>${esc(detTitle(d))}</h3><p class="detload">Buscando los datos de ${d.ch || d.wdk === "artista" ? "este artista" : d.pl || d.wdk === "disco" ? "este disco" : "esta canción"}…</p></section>` : ""}
+  <div class="flex items-center gap-3.5"><span class="av size-14! text-xl!" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2 class="mt-1.5 mb-1 text-[30px] leading-[1.05] font-bold tracking-tight text-balance max-[520px]:text-[26px]">${esc(d.obra)}</h2><p class="mt-0.5 mb-0 text-lg font-semibold">${esc(d.art)}</p></div></div>
+  <p class="mt-1.5 mb-3 text-[12.5px] text-dim">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
+  ${DESC[d.sub] ? `<p class="mt-0 mb-3.5 border-l-4 border-(--c) pl-2.5 text-sm"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
+  <dl class="${TW.dl}"><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
+  ${v ? `<p class="mt-0 mb-3.5 text-[15px]">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
+  <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn btn-ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn btn-ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
+  ${d.wd || d.wdx ? `<section class="my-4 border-t border-edge pt-3.5 [&_h3]:mt-0 [&_h3]:mb-2 [&_h3]:text-[17px]" id="det" aria-live="polite" aria-busy="true"><h3>${esc(detTitle(d))}</h3><p class="${TW.detload}">Buscando los datos de ${d.ch || d.wdk === "artista" ? "este artista" : d.pl || d.wdk === "disco" ? "este disco" : "esta canción"}…</p></section>` : ""}
   <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
-  <form class="inline" id="lform" style="margin-top:10px"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
+  <form class="mt-2.5 flex flex-wrap gap-2 [&_input]:flex-[1_1_220px]" id="lform"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn btn-ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
   <p class="msg" id="lmsg" role="status"></p>
-  <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" id="cardSounds">Sonidos para crear en este estilo</button></div>
-  ${rel.length ? `<div class="rel"><p>Relacionadas por escena y lugar</p>${rel.map((x) => `<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c}">${x.year || "s/f"}</span><span><p class="it">${esc(x.song || x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>` : ""}
-  ${conn.length ? `<div class="rel"><p>Conexiones: ${esc(d.sub && d.sub !== g.n ? d.sub : g.n)} en otros países</p>${conn.map((x) => `<button class="item" type="button" data-id="${x.id}"><span class="yr" style="color:${GEN[x.gen].c};font-size:15px">${esc(countryOf(x))}</span><span><p class="it">${esc(x.song || x.obra)}</p><p class="is">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`).join("")}</div>` : ""}
-  ${d.wd ? `<p class="src">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : ""}
-  <p class="src"><a href="${repUrl(d)}" target="_blank" rel="noopener">Reportar un problema con esta ficha</a>: derechos, video no oficial o datos equivocados.</p>`;
+  <div class="acts mt-3.5"><button class="btn btn-ghost" type="button" id="cardSounds">Sonidos para crear en este estilo</button></div>
+  ${rel.length ? `<div class="${TW.rel}"><p>Relacionadas por escena y lugar</p>${rel.map((x) => relRow(x, x.year || "s/f")).join("")}</div>` : ""}
+  ${conn.length ? `<div class="${TW.rel}"><p>Conexiones: ${esc(d.sub && d.sub !== g.n ? d.sub : g.n)} en otros países</p>${conn.map((x) => relRow(x, esc(countryOf(x)), ";font-size:15px")).join("")}</div>` : ""}
+  ${d.wd ? `<p class="${TW.src}">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : ""}
+  <p class="${TW.src}"><a href="${repUrl(d)}" target="_blank" rel="noopener">Reportar un problema con esta ficha</a>: derechos, video no oficial o datos equivocados.</p>`;
   $("list").hidden = true;
   $("card").hidden = false;
   $("back").onclick = () => {
@@ -1306,7 +1353,7 @@ function drawDetail(d, f) {
   if (!box) return;
   box.setAttribute("aria-busy", "false");
   if (!f) {
-    box.innerHTML = `<h3>${esc(detTitle(d))}</h3><p class="detload">No pudimos traer los datos ahora. Vuelve a abrir la ficha en unos minutos.</p>`;
+    box.innerHTML = `<h3>${esc(detTitle(d))}</h3><p class="${TW.detload}">No pudimos traer los datos ahora. Vuelve a abrir la ficha en unos minutos.</p>`;
     return;
   }
   const art = !!d.ch || d.wdk === "artista",
@@ -1332,18 +1379,19 @@ function drawDetail(d, f) {
   const links = LINKS.filter(([k]) => f.links && f.links[k] && !(k === "wikipediaEn" && f.links.wikipedia));
   let h = `<h3>${esc(detTitle(d))}</h3>`;
   // si Wikidata o Wikipedia no lo tienen en español, se muestra en inglés y se avisa
-  const en = (lang) => (lang && lang !== "es" ? ` <span class="detlang" lang="es">(en inglés)</span>` : "");
-  if (f.desc) h += `<p class="detdesc" lang="${esc(f.descLang || "es")}">${esc(capF(f.desc))}.${en(f.descLang)}</p>`;
-  if (rows.length) h += `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+  const en = (lang) => (lang && lang !== "es" ? ` <span class="text-xs text-dim" lang="es">(en inglés)</span>` : "");
+  if (f.desc)
+    h += `<p class="mt-0 mb-2.5 text-sm text-dim" lang="${esc(f.descLang || "es")}">${esc(capF(f.desc))}.${en(f.descLang)}</p>`;
+  if (rows.length) h += `<dl class="${TW.dl}">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
   const tracks = alb ? f.tracks || f.members : null;
   if (tracks)
-    h += `<p class="dettl">Canciones del disco</p><ol class="tracks">${tracks.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
+    h += `<p class="mt-3 mb-1 text-sm font-bold">Canciones del disco</p><ol class="mt-0 mb-2.5 list-decimal columns-2 pl-[22px] text-sm max-[600px]:columns-1">${tracks.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
   if (f.wiki)
-    h += `<blockquote class="wpx" lang="${esc(f.wiki.lang)}">${esc(f.wiki.extract)} <a href="${esc(f.wiki.url)}" target="_blank" rel="noopener">Seguir leyendo en Wikipedia</a><small lang="es">${f.wiki.lang !== "es" ? "Wikipedia no tiene este artículo en español: el resumen está en inglés. " : ""}Texto de Wikipedia bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></blockquote>`;
+    h += `<blockquote class="mx-0 my-3 border-l-4 border-(--c) bg-panel px-3 py-2.5 text-sm leading-normal [&_small]:mt-1.5 [&_small]:block [&_small]:text-xs [&_small]:text-dim" lang="${esc(f.wiki.lang)}">${esc(f.wiki.extract)} <a href="${esc(f.wiki.url)}" target="_blank" rel="noopener">Seguir leyendo en Wikipedia</a><small lang="es">${f.wiki.lang !== "es" ? "Wikipedia no tiene este artículo en español: el resumen está en inglés. " : ""}Texto de Wikipedia bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></blockquote>`;
   if (!rows.length && !f.wiki && !f.desc)
-    h += `<p class="detload">Wikidata todavía no tiene más datos de esta ficha. Si los conoces, puedes completarlos ahí.</p>`;
+    h += `<p class="${TW.detload}">Wikidata todavía no tiene más datos de esta ficha. Si los conoces, puedes completarlos ahí.</p>`;
   if (links.length)
-    h += `<p class="detlinks">${links.map(([k, n]) => `<a href="${esc(f.links[k])}" target="_blank" rel="noopener">${n}</a>`).join("")}</p>`;
+    h += `<p class="mt-2 mb-0 flex flex-wrap gap-x-3.5 gap-y-1.5 text-sm">${links.map(([k, n]) => `<a href="${esc(f.links[k])}" target="_blank" rel="noopener">${n}</a>`).join("")}</p>`;
   box.innerHTML = h;
 }
 function loadDetail(d) {
@@ -1746,7 +1794,7 @@ function showSug() {
       pls.forEach(([k, c]) => {
         const n = DATA.filter((d) => d.city === k).length;
         sugItems.push({ k: "c", v: k });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="dot" style="--c:#14207c"></span><span><span class="t">${esc(c[0])}</span><span class="d">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="dot" style="--c:#2ee6ff"></span><span><span class="t">${esc(c[0])}</span><span class="d">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
       });
     }
   }
@@ -2009,13 +2057,16 @@ const fromUrl = () => {
     g = GEN.findIndex((x) => slug(x.n) === q.get("g"));
   return { g, s: g >= 0 ? (q.get("s") || "").slice(0, 120) : "" };
 };
+// tarjeta de cada género en la pantalla de inicio (clases de Tailwind; --c es el color del género)
+const GCARD =
+  "gcard relative flex min-h-24 cursor-pointer flex-col items-start gap-1 overflow-hidden rounded-xl border border-edge bg-panel px-3.5 pt-4 pb-3 text-left text-ink transition before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-(--c) before:shadow-[0_0_12px_var(--c)] hover:-translate-y-0.5 hover:border-(--c) hover:bg-[color-mix(in_oklab,var(--c)_10%,var(--color-panel))] hover:shadow-[0_0_24px_-6px_var(--c)] focus-visible:border-(--c) aria-[current=true]:border-(--c) aria-[current=true]:shadow-[0_0_0_1px_var(--c),0_0_24px_-6px_var(--c)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 max-[600px]:min-h-[70px] max-[600px]:px-[11px] max-[600px]:pt-3 max-[600px]:pb-2.5";
 function drawStart() {
   const cnt = GEN.map(() => 0);
   if (INDEX) INDEX.counts.forEach((c, i) => (cnt[i] = c.songs + c.albums + c.chans));
   else for (const d of DATA) cnt[d.gen]++;
   $("startGrid").innerHTML = GEN.map(
     (g, i) =>
-      `<button class="gcard" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b><i></i>${esc(g.n)}</b><small>${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span>${esc(DESC[g.n])}</span>` : ""}</button>`,
+      `<button class="${GCARD}" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b class="flex items-center gap-2 text-[17px] font-semibold max-[600px]:text-[15px]"><i class="size-3 flex-none rounded-full bg-(--c) shadow-[0_0_8px_var(--c)]"></i>${esc(g.n)}</b><small class="font-mono text-[13px] text-dim">${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span class="text-[13px] leading-snug text-dim max-[600px]:hidden">${esc(DESC[g.n])}</span>` : ""}</button>`,
   ).join("");
   $("startHint").textContent = INDEX
     ? ""
