@@ -12,7 +12,7 @@
   <div class="relative max-w-[620px] flex-[1_1_200px] max-[600px]:order-3 max-[600px]:col-span-full max-[600px]:max-w-none" role="search">
     <svg class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-neon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     <input id="q" class="min-h-[46px] w-full rounded-full border border-edge-hi bg-white/5 py-2.5 pr-[18px] pl-11 text-base text-ink transition placeholder:text-dim focus:border-neon focus:bg-white/[0.07] focus:shadow-glow focus:outline-none max-[600px]:min-h-11 land:min-h-[42px]" type="search" autocomplete="off" placeholder="Busca artista, estilo, lugar o época: rock de Concepción años 90" aria-label="Buscar música" role="combobox" aria-expanded="false" aria-controls="sug">
-    <div class="sug" id="sug" role="listbox" hidden></div>
+    <div class="absolute inset-x-0 top-[calc(100%+8px)] z-20 max-h-[min(70vh,560px)] overflow-auto rounded-2xl bg-deep py-2 text-ink shadow-[var(--shadow-float),0_0_0_1px_var(--color-edge-hi)]" id="sug" role="listbox" hidden></div>
   </div>
   <button class="min-h-11 cursor-pointer rounded-full bg-neon px-4 py-[9px] font-semibold whitespace-nowrap text-void shadow-glow transition hover:brightness-110 max-[600px]:px-3 max-[600px]:py-2 max-[420px]:px-2.5 max-[420px]:text-sm max-[360px]:px-[9px] max-[360px]:text-[13px]" id="openSounds" type="button" aria-label="Sonidos para crear">Sonidos<span class="max-[1100px]:hidden"> para crear</span></button>
   <button class="min-h-11 cursor-pointer rounded-full border border-pulse/70 bg-pulse/10 px-4 py-[9px] font-semibold whitespace-nowrap text-pulse transition hover:bg-pulse/20 hover:shadow-glow-pulse max-[600px]:px-3 max-[600px]:py-2 max-[420px]:px-2.5 max-[420px]:text-sm max-[360px]:px-[9px] max-[360px]:text-[13px]" id="openMember" type="button" aria-label="GLOBMUSIC Plus"><span class="max-[1100px]:hidden">GLOBMUSIC </span>Plus</button>
@@ -31,43 +31,43 @@
     <div class="sunpill" id="sunpill"></div>
     <button class="playall" id="playAll" type="button"><span class="pa"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#2ee6ff"/></svg></span><span><b id="paTitle">Escuchar todo el mapa</b><small id="paSub"></small></span></button>
     <button class="trip" id="tripBtn" type="button"><b>Viaje por el mundo</b><small>Una canción por país, conectadas por su estilo</small></button>
-    <div class="player" id="player" hidden>
-      <div class="pv"><div id="ytplayer"></div></div>
-      <div class="pmeta" aria-live="polite"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><b id="pTitle"></b><small id="pSub"></small></div><span class="ppos" id="pPos"></span></div>
-      <p class="pconn" id="pConn" hidden></p>
-      <p class="perr" id="pErr" hidden></p>
-      <div class="pctl">
+    <div class="absolute bottom-3.5 left-3.5 z-4 w-96 max-w-[calc(100%-86px)] rounded-[18px] border border-neon/20 bg-deep/85 p-2.5 text-ink shadow-[var(--shadow-float),0_0_40px_-18px_var(--color-neon)] backdrop-blur-[14px] backdrop-saturate-[1.4] max-[900px]:fixed max-[900px]:inset-x-2 max-[900px]:bottom-2 max-[900px]:z-30 max-[900px]:w-auto max-[900px]:max-w-none land:absolute!" id="player" hidden>
+      <div class="aspect-video min-h-[200px] w-full overflow-hidden rounded-[10px] bg-black max-[900px]:aspect-auto max-[900px]:h-[200px] [&_iframe]:block [&_iframe]:size-full [&_iframe]:border-0"><div class="size-full" id="ytplayer"></div></div>
+      <div class="mx-1 mt-2.5 mb-1.5 flex items-center gap-2.5" aria-live="polite"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="min-w-0"><b class="block truncate text-[17px] leading-[1.2]" id="pTitle"></b><small class="block truncate text-[13px] text-dim" id="pSub"></small></div><span class="ml-auto flex-none font-mono text-[13px] tracking-tight whitespace-nowrap text-dim tabular-nums" id="pPos"></span></div>
+      <p class="mx-1 mt-0 mb-2 text-[13px] text-pulse" id="pConn" hidden></p>
+      <p class="mx-1 mt-0 mb-2 text-[13px] text-pulse [&_a]:text-ink" id="pErr" hidden></p>
+      <div class="flex items-center gap-1.5 px-1 pb-0.5 max-[420px]:gap-1">
         <button class="rb" type="button" id="pPrev" aria-label="Canción anterior"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M16 4L7 10l9 6z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
-        <button class="rb big" type="button" id="pToggle" aria-label="Pausar"></button>
+        <button class="rb rb-big" type="button" id="pToggle" aria-label="Pausar"></button>
         <button class="rb" type="button" id="pNext" aria-label="Canción siguiente"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4v12M4 4l9 6-9 6z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
         <button class="rb" type="button" id="pTrip" aria-pressed="false" aria-label="Viaje por el mundo: seguir con el mismo estilo en otros países"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M2.8 10h14.4M10 2.8c2.4 2.2 2.4 12.2 0 14.4M10 2.8c-2.4 2.2-2.4 12.2 0 14.4" fill="none" stroke="#fff" stroke-width="1.5"/></svg></button>
-        <a class="pyt" id="pYt" target="_blank" rel="noopener" aria-label="Ver en YouTube"><span class="pyt1">Ver en </span>YouTube</a>
+        <a class="mr-1 ml-auto text-sm font-semibold whitespace-nowrap text-neon-ink" id="pYt" target="_blank" rel="noopener" aria-label="Ver en YouTube"><span class="max-[420px]:hidden">Ver en </span>YouTube</a>
         <button class="rb" type="button" id="pClose" aria-label="Cerrar el reproductor"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       </div>
-      <p class="pfoot"><span>Desde YouTube, bajo sus <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">términos</a>.</span><button type="button" id="pRep">Reportar video</button></p>
+      <p class="mx-1 mt-2 mb-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12.5px] text-dim [&_a]:text-ink"><span>Desde YouTube, bajo sus <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">términos</a>.</span><button class="ml-auto cursor-pointer border-0 bg-transparent py-1 text-pulse underline" type="button" id="pRep">Reportar video</button></p>
     </div>
     <div class="gtools"><button type="button" id="zin" aria-label="Acercar">+</button><button type="button" id="zout" aria-label="Alejar">−</button></div>
   </section>
   <aside>
-    <div class="filters">
-      <div class="genbar" id="genbar"></div>
+    <div class="filters border-b border-edge bg-panel bg-[linear-gradient(180deg,color-mix(in_oklab,var(--color-neon)_6%,transparent),transparent_120px)] px-5 pt-[18px] pb-3">
+      <div class="mb-3 flex items-center justify-between gap-2.5 empty:hidden" id="genbar"></div>
       <div id="subs"></div>
-      <p class="fl"><span>Años <output id="yrOut"></output></span><button class="play" type="button" id="playYears" aria-pressed="false">Recorrer décadas</button></p>
-      <div class="years">
-        <div class="track"><i id="trk"></i></div>
-        <input type="range" id="y0" min="1900" max="2026" step="1" value="1900" aria-label="Desde el año">
-        <input type="range" id="y1" min="1900" max="2026" step="1" value="2026" aria-label="Hasta el año">
+      <p class="mt-0 mb-2 flex items-center justify-between gap-2 text-sm font-bold"><span>Años <output class="font-mono font-semibold tracking-tight text-neon-ink" id="yrOut"></output></span><button class="min-h-8 cursor-pointer rounded-full border-[1.5px] border-edge bg-deep px-3 text-[13px] font-semibold hover:shadow-glow aria-pressed:border-neon aria-pressed:bg-neon aria-pressed:text-void" type="button" id="playYears" aria-pressed="false">Recorrer décadas</button></p>
+      <div class="relative mb-3 h-9">
+        <div class="absolute top-4 right-[11px] left-[11px] h-1 rounded-sm bg-edge"><i class="absolute inset-y-0 rounded-sm bg-neon shadow-[0_0_10px_var(--color-neon)]" id="trk"></i></div>
+        <input class="dual-range" type="range" id="y0" min="1900" max="2026" step="1" value="1900" aria-label="Desde el año">
+        <input class="dual-range" type="range" id="y1" min="1900" max="2026" step="1" value="2026" aria-label="Hasta el año">
       </div>
-      <div class="row">
+      <div class="grid grid-cols-2 gap-2.5 max-[520px]:grid-cols-1">
         <label><span class="lbl">Lugar</span><select id="country"></select></label>
         <label><span class="lbl">Orden</span><select id="sort">
           <option value="rel">Relevancia</option><option value="old">Más antiguos</option>
           <option value="new">Más recientes</option><option value="rnd">Sorpréndeme</option></select></label>
       </div>
     </div>
-    <div class="learn" id="learn" hidden></div>
-    <div class="pulse" id="pulse"></div>
-    <div class="bar"><span><span class="count" id="count"></span> <span id="countTxt"></span></span>
+    <div class="border-b border-edge bg-panel px-5 py-3.5 text-sm [&_p]:mt-0 [&_p]:mb-1.5" id="learn" hidden></div>
+    <div class="border-b border-edge px-5 py-3 text-sm empty:hidden" id="pulse"></div>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-edge px-5 py-3 text-sm"><span><span class="font-mono font-bold tracking-tight" id="count"></span> <span id="countTxt"></span></span>
       <span><button class="linkbtn" id="reset" type="button">Limpiar filtros</button></span></div>
     <div class="list" id="list"></div>
     <div class="card border-t-[6px] border-(--c) bg-[linear-gradient(180deg,color-mix(in_oklab,var(--c)_10%,transparent),transparent_220px)] p-5" id="card" hidden></div>
@@ -85,74 +85,74 @@
   <div class="acts"><button class="btn" type="button" id="ytokYes">Activar YouTube y escuchar</button><button class="btn btn-ghost" type="button" id="ytokNo">Ahora no</button></div>
 </dialog>
 
-<dialog id="start" class="wide start" aria-labelledby="startTitle">
-  <div class="sb relative overflow-hidden">
+<dialog id="start" class="dlg-wide" aria-labelledby="startTitle">
+  <div class="relative overflow-hidden px-6 py-5">
     <div class="pointer-events-none absolute -top-40 -right-32 size-96 rounded-full bg-neon/10 blur-3xl" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -bottom-48 -left-32 size-96 rounded-full bg-pulse/10 blur-3xl" aria-hidden="true"></div>
     <p class="relative m-0 mb-4 flex items-center gap-2 text-[22px] leading-none font-bold tracking-[0.06em]"><span class="text-holo">GLOBMUSIC</span> <span class="rounded-md border border-pulse/60 bg-pulse/10 px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold tracking-wider text-pulse uppercase">Beta</span></p>
     <h2 class="relative m-0 mb-1.5 text-[clamp(26px,4vw,40px)] leading-tight font-bold tracking-tight" id="startTitle">¿Qué quieres <span class="text-holo">escuchar</span>?</h2>
     <p class="relative m-0 mb-5 max-w-[62ch] text-base text-dim">Elige un género. El globo te muestra toda su música, ubicada donde nació cada artista. Después puedes afinar por subgénero, época y lugar.</p>
     <div class="relative grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2.5 max-[600px]:grid-cols-2 max-[600px]:gap-2" id="startGrid"></div>
-    <p class="hint relative" id="startHint" role="status"></p>
+    <p class="relative mt-3 mb-1.5 text-[13.5px] text-dim" id="startHint" role="status"></p>
   </div>
 </dialog>
 
-<dialog id="sounds" class="wide" aria-labelledby="sndTitle">
-  <div class="sh"><div><h3 id="sndTitle">Sonidos para crear</h3><p>Elige qué quieres, elige un estilo y toca una tarjeta.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>
-  <div class="sb">
-    <p class="stepn">1. ¿Qué quieres hacer?</p>
-    <div class="modes" role="tablist" aria-label="Qué quieres hacer">
+<dialog id="sounds" class="dlg-wide" aria-labelledby="sndTitle">
+  <div class="dlg-head"><div><h3 id="sndTitle">Sonidos para crear</h3><p>Elige qué quieres, elige un estilo y toca una tarjeta.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>
+  <div class="px-6 py-5">
+    <p class="mt-0 mb-2.5 text-[15px] font-extrabold">1. ¿Qué quieres hacer?</p>
+    <div class="modes grid grid-cols-2 gap-2.5 max-[520px]:grid-cols-1" role="tablist" aria-label="Qué quieres hacer">
       <button class="mode" type="button" role="tab" data-mode="music" aria-selected="true"><b>Escuchar música</b><span>Canciones de ese estilo</span></button>
       <button class="mode" type="button" role="tab" data-mode="sfx" aria-selected="false"><b>Buscar sonidos</b><span>Instrumentos y grabaciones en bibliotecas abiertas</span></button>
     </div>
-    <p class="stepn">2. Elige un estilo</p>
-    <div class="gpick" id="gpick" role="group" aria-label="Estilo"></div>
-    <p class="stepn">3. Toca para escuchar</p>
-    <div class="tiles" id="tiles"></div>
-    <p class="hint" id="hint"></p>
-    <details class="more"><summary>Más bibliotecas de sonidos</summary><div class="cards" id="sndLibs" style="margin-top:12px"></div></details>
-    <p class="note">GLOBMUSIC no vende, no aloja y no licencia sonidos de terceros: cada descarga ocurre en la biblioteca de origen, bajo su propia licencia. Antes de usar un sonido en un tema que vayas a publicar o vender, revisa su licencia.</p>
+    <p class="mt-[18px] mb-2.5 text-[15px] font-extrabold">2. Elige un estilo</p>
+    <div class="flex flex-wrap gap-2" id="gpick" role="group" aria-label="Estilo"></div>
+    <p class="mt-[18px] mb-2.5 text-[15px] font-extrabold">3. Toca para escuchar</p>
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-2.5" id="tiles"></div>
+    <p class="mt-3 mb-1.5 text-[13.5px] text-dim" id="hint"></p>
+    <details class="mt-[18px] border-t border-edge pt-3"><summary class="min-h-8 cursor-pointer font-bold">Más bibliotecas de sonidos</summary><div class="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3" id="sndLibs"></div></details>
+    <p class="mt-4 mb-0 border-t border-edge pt-3 text-[13px]! text-dim">GLOBMUSIC no vende, no aloja y no licencia sonidos de terceros: cada descarga ocurre en la biblioteca de origen, bajo su propia licencia. Antes de usar un sonido en un tema que vayas a publicar o vender, revisa su licencia.</p>
   </div>
 </dialog>
 
 
-<dialog id="member" class="wide" aria-labelledby="memTitle">
-  <div class="sh"><div><h3 id="memTitle">GLOBMUSIC Plus</h3><p>Funciones extra para quienes usan el mapa todos los días. Escuchar sigue siendo gratis.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>
-  <div class="sb">
-    <p class="betanote"><b>GLOBMUSIC está en beta.</b> Es una versión de prueba, gratuita y sin cobros. Las funciones de Plus se van activando durante la beta y el cobro empieza solo cuando estén disponibles. Súmate a la lista de espera y te avisamos.</p>
-    <div class="memgrid">
-      <div class="memcard">
+<dialog id="member" class="dlg-wide" aria-labelledby="memTitle">
+  <div class="dlg-head"><div><h3 id="memTitle">GLOBMUSIC Plus</h3><p>Funciones extra para quienes usan el mapa todos los días. Escuchar sigue siendo gratis.</p></div><button class="xbtn" type="button" data-close aria-label="Cerrar">×</button></div>
+  <div class="px-6 py-5">
+    <p class="mt-0 mb-3.5 rounded-[10px] border border-pulse/45 bg-[color-mix(in_oklab,var(--color-pulse)_10%,var(--color-deep))] px-3 py-2.5 text-sm text-ink"><b>GLOBMUSIC está en beta.</b> Es una versión de prueba, gratuita y sin cobros. Las funciones de Plus se van activando durante la beta y el cobro empieza solo cuando estén disponibles. Súmate a la lista de espera y te avisamos.</p>
+    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-5 max-[760px]:grid-cols-1">
+      <div class="flex flex-col gap-2 rounded-2xl border border-pulse/60 bg-[color-mix(in_oklab,var(--color-pulse)_5%,var(--color-deep))] p-[18px] shadow-glow-pulse">
         <b>GLOBMUSIC Plus</b>
-        <span class="price">US$5 <small>al mes, después de la beta</small></span>
-        <p style="margin:0;color:var(--muted);font-size:14px">Durante la beta no cobramos. Te avisamos antes de activar el pago y decides si te sumas.</p>
-        <p class="free"><b>Escuchar es gratis para todos y lo seguirá siendo.</b> Plus agrega herramientas para guardar, armar y seguir tu música en el mapa.</p>
-        <ul>
+        <span class="text-[40px] leading-none font-extrabold">US$5 <small class="text-[15px] font-semibold text-dim">al mes, después de la beta</small></span>
+        <p class="m-0 text-sm text-dim">Durante la beta no cobramos. Te avisamos antes de activar el pago y decides si te sumas.</p>
+        <p class="mt-2.5 mb-0 rounded-[10px] bg-neon/8 px-3 py-2.5 text-sm"><b>Escuchar es gratis para todos y lo seguirá siendo.</b> Plus agrega herramientas para guardar, armar y seguir tu música en el mapa.</p>
+        <ul class="my-1 pl-5 [&_li]:mb-1.5">
           <li><b>Tus listas y viajes guardados</b> en tu cuenta, en todos tus dispositivos.</li>
           <li><b>Viajes a medida</b>: eliges estilos, países y época, y el mapa arma el recorrido.</li>
           <li><b>Tu historial en el mapa</b>: los países y escenas que ya recorriste.</li>
           <li><b>Para artistas y sellos</b>: ficha verificada, datos corregidos y su música oficial destacada.</li>
           <li><b>Acceso anticipado</b> a las funciones nuevas.</li>
         </ul>
-        <p class="no">No incluye descargas de música ni quita los anuncios de YouTube: los videos suenan con el reproductor oficial de YouTube, con sus reglas.</p>
+        <p class="mt-2 mb-0 text-[13.5px] text-dim">No incluye descargas de música ni quita los anuncios de YouTube: los videos suenan con el reproductor oficial de YouTube, con sus reglas.</p>
       </div>
       <div>
-        <div class="step"><h4>1. Lista de espera</h4>
+        <div class="mb-3 rounded-[14px] border-[1.5px] border-edge p-4"><h4 class="mt-0 mb-2.5 text-lg">1. Lista de espera</h4>
           <form id="mform">
-            <div class="fgrid">
+            <div class="grid grid-cols-2 gap-2.5 max-[760px]:grid-cols-1">
               <label><span class="lbl">Nombre</span><input type="text" id="mName" required maxlength="80" autocomplete="name"></label>
               <label><span class="lbl">Correo</span><input type="email" id="mMail" required maxlength="120" autocomplete="email"></label>
               <label><span class="lbl">País</span><select id="mCountry" required></select></label>
               <label><span class="lbl">Te sumas como</span><select id="mRole"><option>Oyente</option><option>Artista o banda</option><option>Productor o productora</option><option>DJ o selector</option><option>Sello o colectivo</option><option>Medio, radio o curador</option></select></label>
             </div>
             <label aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Sitio web<input type="text" id="mWeb" tabindex="-1" autocomplete="off"></label>
-            <label class="check" style="margin:12px 0"><input type="checkbox" id="mOk" required><span>Autorizo a GLOBMUSIC a usar mi nombre, correo, país y rol solo para avisarme cuando se active Plus. Puedo retirar esta autorización cuando quiera escribiendo a sbalcazar45@gmail.com, y borrarán mis datos de la lista. Más detalles en la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</span></label>
+            <label class="check my-3"><input type="checkbox" id="mOk" required><span>Autorizo a GLOBMUSIC a usar mi nombre, correo, país y rol solo para avisarme cuando se active Plus. Puedo retirar esta autorización cuando quiera escribiendo a sbalcazar45@gmail.com, y borrarán mis datos de la lista. Más detalles en la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</span></label>
             <button class="btn" type="submit" id="mSave">Sumarme a la lista de espera</button>
             <p class="msg" id="mMsg" role="status"></p>
           </form>
         </div>
-        <div class="step"><h4>2. Pago</h4>
-          <p style="margin:0 0 10px;font-size:14px" id="ppTxt"></p>
-          <button class="pp" id="ppBtn" type="button" hidden>Suscribirme a Plus por US$5 al mes</button>
+        <div class="mb-3 rounded-[14px] border-[1.5px] border-edge p-4"><h4 class="mt-0 mb-2.5 text-lg">2. Pago</h4>
+          <p class="mt-0 mb-2.5 text-sm" id="ppTxt"></p>
+          <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-pulse px-6 font-extrabold text-void shadow-glow-pulse aria-disabled:cursor-not-allowed aria-disabled:opacity-55" id="ppBtn" type="button" hidden>Suscribirme a Plus por US$5 al mes</button>
         </div>
       </div>
     </div>
@@ -163,16 +163,16 @@
   <h3>Sugerir una ficha</h3>
   <p>Queda pendiente hasta que un curador la revise. Comparte música oficial: la tuya o la de un canal del artista o sello.</p>
   <form id="sform">
-    <div class="grid2">
+    <div class="mb-3 grid grid-cols-2 gap-2.5 max-[520px]:grid-cols-1">
       <label><span class="lbl">Artista</span><input type="text" id="sArt" required maxlength="80"></label>
       <label><span class="lbl">Obra</span><input type="text" id="sObra" required maxlength="80"></label>
       <label><span class="lbl">Año</span><input type="number" id="sYear" required min="1900" max="2026"></label>
       <label><span class="lbl">Ciudad</span><select id="sCity"></select></label>
       <label><span class="lbl">Género</span><select id="sGen"></select></label>
       <label><span class="lbl">Subgénero</span><select id="sSub"></select></label>
-      <label class="full"><span class="lbl">Enlace oficial (YouTube, Bandcamp, SoundCloud, Audius o Spotify)</span><input type="url" id="sUrl" placeholder="https://"></label>
+      <label class="col-span-full"><span class="lbl">Enlace oficial (YouTube, Bandcamp, SoundCloud, Audius o Spotify)</span><input type="url" id="sUrl" placeholder="https://"></label>
     </div>
-    <label class="check" style="margin:12px 0"><input type="checkbox" id="sOk" required><span>Confirmo que el enlace es del artista, de su sello o de un canal oficial, o que tengo derecho a compartirlo.</span></label>
+    <label class="check my-3"><input type="checkbox" id="sOk" required><span>Confirmo que el enlace es del artista, de su sello o de un canal oficial, o que tengo derecho a compartirlo.</span></label>
     <p class="msg" id="smsg"></p>
     <div class="acts"><button class="btn" type="submit">Enviar a revisión</button><button class="btn btn-ghost" type="button" data-close>Cancelar</button></div>
   </form>
