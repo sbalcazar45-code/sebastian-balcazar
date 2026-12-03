@@ -103,6 +103,35 @@
   h4 {
     font-weight: 700;
   }
+  /* El reset de Tailwind quita los márgenes del navegador y el CSS de antes contaba con ellos.
+     Se devuelven aquí, en la capa base: cualquier regla de legacy.css o clase que fije su margen gana. */
+  p,
+  ul,
+  ol,
+  dl,
+  blockquote {
+    margin-block: 1em;
+  }
+  blockquote {
+    margin-inline: 40px;
+  }
+  ul,
+  ol {
+    padding-inline-start: 40px;
+  }
+  h2 {
+    margin-block: 0.83em;
+  }
+  h3 {
+    margin-block: 1em;
+  }
+  h4 {
+    margin-block: 1.33em;
+  }
+  /* sin margin: auto los diálogos quedan pegados arriba a la izquierda en vez de centrados */
+  dialog {
+    margin: auto;
+  }
   /* Tailwind quita las viñetas de las listas: el contenido escrito las conserva */
   dialog ol,
   dialog ul,
