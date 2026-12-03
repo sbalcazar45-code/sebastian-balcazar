@@ -5,10 +5,11 @@ import TOPO110 from "./data/topo110.json";
 import { CITIES, NUM2ES, EN2ES, ACT_A3, ADJ } from "./data/places.js";
 import { GEN, DESC, FAMSYN } from "./data/genres.js";
 import { LABELS } from "./data/labels.js";
-import { LIBS, SND_GEN, SND_SUB } from "./data/sounds.js";
 import { CURATED } from "./data/curated.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
+import { setupSounds } from "./ui/sounds.js";
+import { setupMember } from "./ui/member.js";
 import { buildTree, isNotMusic, nice, slug } from "./lib/subgenres.js";
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1488,92 +1489,16 @@ $("playYears").onclick = () => {
   yearsT = setInterval(tick, RM ? 2200 : 1400);
 };
 
-/* sounds universe */
-const fsq = (q) => "https://freesound.org/search/?q=" + encodeURIComponent(q);
-let sMode = "music",
-  sGen = 0,
-  sSub = "",
-  sPool = [];
-function drawSounds() {
-  document.querySelectorAll("#sounds .mode").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === sMode));
-  $("gpick").innerHTML = GEN.map(
-    (g, i) =>
-      `<button class="gbtn" type="button" style="--c:${g.c}" data-g="${i}" aria-pressed="${i === sGen}"><i></i>${esc(g.n)}</button>`,
-  ).join("");
-  const c = GEN[sGen].c;
-  let tiles;
-  if (sMode === "music") {
-    const pool = DATA.filter((d) => d.gen === sGen)
-      .sort((a, b) => (b.sub === sSub) - (a.sub === sSub) || a.year - b.year)
-      .slice(0, 9);
-    sPool = pool.map((d) => d.id);
-    tiles = pool.map(
-      (d) =>
-        `<button class="tile" type="button" style="--c:${c}" data-play="${d.id}"><span class="pbtn">${PLAY}</span><span><b>${esc(d.song || d.obra)}</b><small>${esc(d.art)}, ${esc(CITIES[d.city][0])}${d.year ? " " + d.year : ""}</small></span></button>`,
-    );
-    $("hint").textContent =
-      "Toca una tarjeta y suena aquí mismo, en el reproductor de la app. Después siguen las demás de este estilo.";
-  } else {
-    const seen = new Set(),
-      kw = [];
-    [...(SND_SUB[sSub] || []), ...GEN[sGen].s.flatMap((s) => SND_SUB[s] || []), ...SND_GEN[sGen]].forEach(
-      ([es, en]) => {
-        if (!seen.has(en)) {
-          seen.add(en);
-          kw.push([es, en]);
-        }
-      },
-    );
-    tiles = kw
-      .slice(0, 9)
-      .map(
-        ([es, en]) =>
-          `<a class="tile" style="--c:${c}" href="${fsq(en)}" target="_blank" rel="noopener"><span class="pbtn">${PLAY}</span><span><b>${esc(es[0].toUpperCase() + es.slice(1))}</b><small>Abrir en Freesound</small></span></a>`,
-      );
-    $("hint").textContent =
-      "Cada tarjeta abre una búsqueda en Freesound, en otra pestaña. Ahí escuchas, revisas la licencia de cada sonido y lo descargas desde Freesound.";
-  }
-  $("tiles").innerHTML = tiles.join("") || `<p>No hay fichas de este estilo todavía.</p>`;
-}
-const openSounds = () => {
-  const d = state.open && DATA.find((x) => x.id === state.open);
-  if (d) {
-    sGen = d.gen;
-    sSub = d.sub;
-  } else if (state.gen >= 0) {
-    sGen = state.gen;
-    sSub = state.sub;
-  } else {
-    sSub = "";
-  }
-  $("sndLibs").innerHTML = LIBS.map(
-    (l) =>
-      `<div class="lib"><span class="badge">${esc(l.t)}</span><b>${esc(l.n)}</b><p>${esc(l.d)}</p><p class="meta">Licencia: ${esc(l.l)}</p><a href="${l.u}" target="_blank" rel="noopener">Abrir ${esc(l.n)}</a></div>`,
-  ).join("");
-  drawSounds();
-  $("sounds").showModal();
-};
-$("openSounds").onclick = openSounds;
-document.querySelector("#sounds .modes").addEventListener("click", (e) => {
-  const b = e.target.closest(".mode");
-  if (!b) return;
-  sMode = b.dataset.mode;
-  drawSounds();
-});
-$("tiles").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-play]");
-  if (!b) return;
-  $("sounds").close();
-  stopAll();
-  playQueue(sPool, b.dataset.play);
-});
-$("gpick").addEventListener("click", (e) => {
-  const b = e.target.closest(".gbtn");
-  if (!b) return;
-  sGen = +b.dataset.g;
-  sSub = "";
-  drawSounds();
-  if (!LOADED.has(sGen)) ensureGenre(sGen).then(() => $("sounds").open && drawSounds());
+/* panel de sonidos (src/ui/sounds.js) */
+const openSounds = setupSounds({
+  $,
+  state,
+  getData: () => DATA,
+  loaded: LOADED,
+  ensureGenre,
+  stopAll,
+  playQueue,
+  playIcon: PLAY,
 });
 
 /* events */
@@ -1992,67 +1917,8 @@ $("sug").addEventListener("click", (e) => {
 });
 $("q").addEventListener("blur", () => setTimeout(hideSug, 150));
 
-/* membership and community */
-/* GLOBMUSIC Plus: el pago lo procesa Polar (vendedor autorizado). /api/config dice si el cobro está activo. */
-const BETA_PAY =
-  "Durante la beta no hay pagos. Cuando se active, el pago lo procesa Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante, cobra los impuestos que correspondan en tu país y te deja cancelar cuando quieras. Tendrás 14 días desde el primer pago para arrepentirte con devolución completa.";
-$("ppTxt").textContent = BETA_PAY;
-fetch("/api/config", { cache: "no-store" })
-  .then((r) => (r.ok ? r.json() : null))
-  .then((c) => {
-    if (c && c.billing) {
-      $("ppTxt").textContent =
-        "El pago se abre en Polar (polar.sh), que actúa como vendedor autorizado: emite tu comprobante y cobra los impuestos de tu país. Cancelas cuando quieras y tienes 14 días desde el primer pago para arrepentirte con devolución completa.";
-      $("ppBtn").hidden = false;
-    }
-  })
-  .catch(() => {});
-$("ppBtn").addEventListener("click", () => {
-  $("ppTxt").textContent =
-    "Para suscribirte necesitas iniciar sesión. El inicio de sesión se activa en la próxima versión.";
-});
-$("mform").onsubmit = (e) => {
-  e.preventDefault();
-  const mail = $("mMail").value.trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) {
-    $("mMsg").textContent = "Revisa el correo: debe tener la forma nombre@dominio.com";
-    return;
-  }
-  if (!$("mCountry").value) {
-    $("mMsg").textContent = "Elige tu país.";
-    return;
-  }
-  const rec = {
-    name: $("mName").value.trim().slice(0, 80),
-    email: mail.slice(0, 120),
-    country: $("mCountry").value,
-    role: $("mRole").value,
-  };
-  const btn = $("mSave");
-  btn.disabled = true;
-  $("mMsg").textContent = "Guardando…";
-  fetch("/api/waitlist", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...rec, consent: $("mOk").checked, website: $("mWeb").value, t0: memberOpenedAt }),
-  })
-    .then(async (r) => {
-      const res = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(res.error || "No pudimos guardar tus datos. Intenta de nuevo en unos minutos.");
-      $("mMsg").textContent =
-        "Listo, quedaste en la lista de espera. Durante la beta no hay pagos: te escribiremos cuando se active GLOBMUSIC Plus.";
-    })
-    .catch((err) => {
-      $("mMsg").textContent =
-        err instanceof TypeError ? "No hay conexión. Intenta de nuevo en unos minutos." : err.message;
-    })
-    .finally(() => (btn.disabled = false));
-};
-let memberOpenedAt = Date.now();
-$("openMember").onclick = () => {
-  memberOpenedAt = Date.now();
-  $("member").showModal();
-};
+/* GLOBMUSIC Plus y lista de espera (src/ui/member.js) */
+setupMember($);
 
 /* biblioteca mundial: la arma cada semana .github/workflows/data.yml y cada publicación la descarga (scripts/fetch-data.mjs) */
 let SUBIDX = new Map();
