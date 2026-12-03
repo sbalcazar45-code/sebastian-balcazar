@@ -10,6 +10,7 @@ import { Y0, Y1, baseMatch as matchYearsCountry, isFiltered, whyText, orderItems
 import { parseQuery, subsByLength } from "./lib/search.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
+import { createEarth, sunView } from "./globe/earth.js";
 import { setupSounds } from "./ui/sounds.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
@@ -120,8 +121,8 @@ $("sort").value = state.sort;
 const worldTotal = () => (INDEX ? INDEX.counts.reduce((a, c) => a + c.songs + c.albums + c.chans, 0) : 0);
 const drawStats = () => {
   $("stats").innerHTML = INDEX
-    ? `<b>${fmtN(worldTotal())}</b> canciones, discos y canales de <b>${INDEX.countries.length}</b> países. Versión beta 0.13. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(INDEX.built).toLocaleDateString("es-CL")}`
-    : `<b>${fmtN(DATA.length)}</b> canciones curadas. Versión beta 0.13`;
+    ? `<b>${fmtN(worldTotal())}</b> canciones, discos y canales de <b>${INDEX.countries.length}</b> países. Versión beta 0.13. Biblioteca mundial: Wikidata (CC0), actualizada el ${new Date(INDEX.built).toLocaleDateString("es-CL")}. Imágenes de la Tierra: NASA Earth Observatory`
+    : `<b>${fmtN(DATA.length)}</b> canciones curadas. Versión beta 0.13. Imágenes de la Tierra: NASA Earth Observatory`;
 };
 drawStats();
 
@@ -304,6 +305,8 @@ const cv = $("cv"),
   ctx = cv.getContext("2d"),
   svg = d3.select("#g");
 const proj = d3.geoOrthographic().clipAngle(90).rotate([70.67, 33.45]).precision(0.4);
+// la Tierra con imágenes de la NASA (WebGL); sin WebGL queda el globo dibujado de siempre
+const earth = createEarth($("earth"), () => paint());
 const pathC = d3.geoPath(proj, ctx),
   pathS = d3.geoPath(proj),
   grat = d3.geoGraticule10();
@@ -364,6 +367,9 @@ const size = () => {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   sky.width = W * dpr;
   sky.height = H * dpr;
+  fx.width = W * dpr;
+  fx.height = H * dpr;
+  earth?.resize(W, H, dpr);
   buildSky();
   svg.attr("viewBox", `0 0 ${W} ${H}`);
   base = Math.min(W, H) * 0.43;
@@ -375,6 +381,7 @@ function paintGlobe() {
     R = proj.scale(),
     L = moving && !HI ? LO : moving ? LO : HI || LO;
   ctx.clearRect(0, 0, W, H);
+  if (earth?.ready) return paintEarth(cx, cy, R, L);
   let g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.16);
   g.addColorStop(0, GC.aura[0]);
   g.addColorStop(1, GC.aura[1]);
@@ -451,6 +458,49 @@ function paintGlobe() {
   pathC({ type: "Sphere" });
   ctx.fill();
 }
+/* La Tierra de verdad abajo (WebGL) y encima, como en una pantalla de control, solo líneas de
+   luz: meridianos, fronteras, costas y los países con música resaltados en cian. */
+function paintEarth(cx, cy, R, L) {
+  earth.draw(cx, cy, R, proj.rotate(), sunView(d3.geoRotation(proj.rotate()), sunPos(new Date())));
+  ctx.strokeStyle = "rgba(46,230,255,.10)";
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  pathC(grat);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(46,230,255,.16)";
+  ctx.beginPath();
+  for (const f of L.f) {
+    const es = NUM2ES[f.id] || EN2ES[f.properties.name];
+    if (es && activeC.has(es)) pathC(f);
+  }
+  ctx.fill();
+  ctx.strokeStyle = "rgba(160,245,255,.28)";
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  pathC(L.b);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(120,240,255,.22)";
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  pathC(L.c);
+  ctx.stroke();
+  // anillo de mira alrededor del globo, con marcas cada 10 grados que giran con la longitud
+  const rr = R * 1.1,
+    turn = -proj.rotate()[0] * (Math.PI / 180);
+  ctx.strokeStyle = "rgba(46,230,255,.18)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rr, 0, 7);
+  ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < 36; i++) {
+    const a = turn + (i * Math.PI) / 18,
+      l = i % 9 ? 4 : 10;
+    ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    ctx.lineTo(cx + Math.cos(a) * (rr + l), cy + Math.sin(a) * (rr + l));
+  }
+  ctx.stroke();
+}
 const gRoute = svg.append("g"),
   gConn = svg.append("g"),
   gTrip = svg.append("g"),
@@ -464,8 +514,11 @@ const sunTick = () => {
 setInterval(sunTick, 60000);
 /* sky: three depth layers, seeded so it never flickers */
 const sky = $("sky"),
-  sctx = sky.getContext("2d");
-let skyL = [];
+  sctx = sky.getContext("2d"),
+  fx = $("fx"),
+  fctx = fx.getContext("2d");
+let skyL = [],
+  fxL = null;
 const rnd = (() => {
   let s = 20261126;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -526,6 +579,27 @@ function buildSky() {
     }
     return { c, par: L.par, LW, LH };
   });
+  // Primer plano, como si la cámara enfocara el globo: polvo grande y desenfocado que pasa
+  // delante y se mueve más rápido que las estrellas. Nunca tapa el centro.
+  const c = document.createElement("canvas"),
+    x = c.getContext("2d");
+  c.width = LW * dpr;
+  c.height = LH * dpr;
+  x.scale(dpr, dpr);
+  x.filter = "blur(7px)";
+  for (let i = 0, n = 0; n < 9 && i < 200; i++) {
+    const px = rnd() * LW,
+      py = rnd() * LH,
+      r = 14 + rnd() * 34,
+      a = 0.05 + rnd() * 0.08;
+    if (Math.hypot((px - LW / 2) / LW, (py - LH / 2) / LH) < 0.3) continue;
+    n++;
+    x.fillStyle = n % 3 ? `rgba(120,225,255,${a})` : `rgba(255,90,210,${a * 0.8})`;
+    x.beginPath();
+    x.arc(px, py, r, 0, 7);
+    x.fill();
+  }
+  fxL = { c, par: 1.7, LW, LH };
 }
 function paintSky() {
   if (!skyL.length) return;
@@ -544,6 +618,24 @@ function paintSky() {
     sctx.drawImage(L.c, ox, oy, L.LW, L.LH);
     sctx.drawImage(L.c, ox + L.LW, oy, L.LW, L.LH);
   });
+  paintFx(r);
+}
+function paintFx(r) {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fctx.clearRect(0, 0, W, H);
+  if (fxL) {
+    const ox = -((((r[0] * fxL.par * 3) % fxL.LW) + fxL.LW) % fxL.LW),
+      oy = -120 + Math.max(-110, Math.min(110, r[1] * fxL.par * 2));
+    fctx.drawImage(fxL.c, ox, oy, fxL.LW, fxL.LH);
+    fctx.drawImage(fxL.c, ox + fxL.LW, oy, fxL.LW, fxL.LH);
+  }
+  // bordes más oscuros: el ojo va al centro, como en una foto con poca profundidad de campo
+  const vg = fctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
+  vg.addColorStop(0, "rgba(1,2,7,0)");
+  vg.addColorStop(1, "rgba(1,2,7,.55)");
+  fctx.fillStyle = vg;
+  fctx.fillRect(0, 0, W, H);
 }
 /* country labels */
 function paintLabels() {

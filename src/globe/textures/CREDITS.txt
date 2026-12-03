@@ -1,0 +1,18 @@
+Imágenes de la Tierra: NASA Earth Observatory (dominio público).
+
+earth-day-2k.jpg, earth-day-4k.jpg
+  Blue Marble: Next Generation, julio de 2004, con relieve y fondo del mar
+  (world.topo.bathy.200407). Reto Stöckli, NASA Earth Observatory.
+  https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
+
+earth-night-2k.jpg
+  Black Marble 2016, luces de la Tierra de noche (escala de grises).
+  NASA Earth Observatory, Joshua Stevens, con datos de Suomi NPP VIIRS (Miguel Román, NASA GSFC).
+  https://science.nasa.gov/earth/earth-observatory/earth-at-night/
+
+earth-water-1k.png
+  Máscara del mar hecha a partir de Blue Marble: Next Generation, julio de 2004, sin fondo
+  del mar (world.topo.200407): blanco donde hay agua. Sirve para el reflejo del sol.
+
+Reducidas y comprimidas para la web. Las imágenes de NASA no tienen derechos de autor;
+NASA pide citar la fuente y no usarlas para dar a entender que respalda el sitio.
