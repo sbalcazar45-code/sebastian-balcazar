@@ -12,6 +12,7 @@ import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "
 import { sunPos } from "./lib/sun.js";
 import { setupSounds } from "./ui/sounds.js";
 import { setupMember } from "./ui/member.js";
+import { setupTheme } from "./ui/theme.js";
 import { buildTree, isNotMusic, nice, slug } from "./lib/subgenres.js";
 import { checkVersion, decodeGenre, decodeArtists, COLS } from "./lib/format.js";
 
@@ -234,10 +235,12 @@ const TW = {
   rel: "rel mt-4.5 [&>p]:mt-0 [&>p]:mb-1.5 [&>p]:text-sm [&>p]:font-bold",
   src: "mt-2.5 mb-3.5 rounded-xl border border-dashed border-edge px-3.5 py-3 text-sm text-dim",
 };
+// color de género usado como texto: en modo claro se oscurece para leerse sobre fondo blanco
+const genText = (c) => `light-dark(color-mix(in oklab, ${c} 66%, #000), ${c})`;
 const NOWTAG = `<span class="${TW.now}">Sonando</span>`;
 // fila de una canción en la lista de la ficha (relacionadas y conexiones)
 const relRow = (x, label, style = "") =>
-  `<button class="${TW.item}" type="button" data-id="${x.id}"><span class="${TW.yr}" style="color:${GEN[x.gen].c}${style}">${label}</span><span><p class="${TW.it}">${esc(x.song || x.obra)}</p><p class="${TW.is}">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`;
+  `<button class="${TW.item}" type="button" data-id="${x.id}"><span class="${TW.yr}" style="color:${genText(GEN[x.gen].c)}${style}">${label}</span><span><p class="${TW.it}">${esc(x.song || x.obra)}</p><p class="${TW.is}">${esc(x.art)}, ${esc(CITIES[x.city][0])}</p></span></button>`;
 let shownObjs = [],
   listLim = 120;
 function drawList() {
@@ -249,7 +252,7 @@ function drawList() {
           const g = GEN[d.gen],
             v = vid(d),
             on = d.id === nowId;
-          return `<div class="${TW.trk}${on ? " on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="${TW.ip}" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="${TW.itemIn}" type="button" data-id="${d.id}"><span class="${TW.yr}" style="color:${g.c}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="${TW.it}">${esc(d.song || d.obra)}${on ? NOWTAG : ""}${d.pend ? `<span class="${TW.pend}">Pendiente</span>` : ""}</p><p class="${TW.is}">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="${TW.gt}"><i class="${TW.dot}"></i>${esc(d.sub)}</span>${filtered() ? `<p class="${TW.why}">${esc(why(d))}</p>` : ""}</span></button></div>`;
+          return `<div class="${TW.trk}${on ? " on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="${TW.ip}" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="${TW.itemIn}" type="button" data-id="${d.id}"><span class="${TW.yr}" style="color:${genText(g.c)}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="${TW.it}">${esc(d.song || d.obra)}${on ? NOWTAG : ""}${d.pend ? `<span class="${TW.pend}">Pendiente</span>` : ""}</p><p class="${TW.is}">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="${TW.gt}"><i class="${TW.dot}"></i>${esc(d.sub)}</span>${filtered() ? `<p class="${TW.why}">${esc(why(d))}</p>` : ""}</span></button></div>`;
         })
         .join("") +
       (shown.length > listLim
@@ -1882,6 +1885,7 @@ $("q").addEventListener("blur", () => setTimeout(hideSug, 150));
 
 /* GLOBMUSIC Plus y lista de espera (src/ui/member.js) */
 setupMember($);
+setupTheme($("themeBtn"));
 
 /* biblioteca mundial: la arma cada semana .github/workflows/data.yml y cada publicación la descarga (scripts/fetch-data.mjs) */
 let SUBIDX = new Map();

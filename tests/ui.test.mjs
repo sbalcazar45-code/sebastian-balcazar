@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkMember } from "../src/ui/member.js";
 import { freesoundUrl, soundKeywords } from "../src/ui/sounds.js";
+import { currentTheme } from "../src/ui/theme.js";
 import { GEN } from "../src/data/genres.js";
 import { SND_GEN, SND_SUB } from "../src/data/sounds.js";
 
@@ -30,4 +31,13 @@ test("soundKeywords: hasta 9, sin repetir, y las del subgénero primero", () => 
   // sin límite aparecen también todas las palabras del género
   const all = new Set(soundKeywords(g, "", 1000).map(([, en]) => en));
   for (const [, en] of SND_GEN[g]) assert.ok(all.has(en), en);
+});
+
+test("currentTheme usa el tema elegido y, si no hay, el del sistema", () => {
+  const sysLight = { matches: true },
+    sysDark = { matches: false };
+  assert.equal(currentTheme({ dataset: {} }, sysLight), "light");
+  assert.equal(currentTheme({ dataset: {} }, sysDark), "dark");
+  assert.equal(currentTheme({ dataset: { theme: "dark" } }, sysLight), "dark");
+  assert.equal(currentTheme({ dataset: { theme: "light" } }, sysDark), "light");
 });
