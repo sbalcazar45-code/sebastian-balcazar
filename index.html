@@ -22,7 +22,9 @@
 <main class="grid h-[calc(100dvh-72px)] min-h-[580px] grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] max-[900px]:h-auto max-[900px]:grid-cols-1 land:h-[calc(100dvh-60px)] land:min-h-0 land:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
   <section class="relative touch-none scheme-dark overflow-hidden bg-void max-[900px]:h-[min(62svh,640px)] max-[900px]:min-h-[300px] max-[600px]:h-[56svh] max-[600px]:min-h-[280px] land:h-auto land:min-h-0" id="globe" aria-label="Globo de canciones. Arrastra para girar y toca un lugar.">
     <canvas class="absolute inset-0 size-full" id="sky" aria-hidden="true"></canvas>
+    <canvas class="absolute inset-0 size-full" id="earth" aria-hidden="true"></canvas>
     <canvas class="absolute inset-0 size-full" id="cv" aria-hidden="true"></canvas>
+    <canvas class="pointer-events-none absolute inset-0 size-full" id="fx" aria-hidden="true"></canvas>
     <svg class="absolute inset-0 size-full cursor-grab active:cursor-grabbing" id="g" role="img" aria-label="Escenas musicales sobre el globo, con un color por género"></svg>
     <div class="pointer-events-none absolute top-3.5 right-[330px] left-3.5 flex flex-wrap gap-2 max-[900px]:top-[50px] max-[900px]:right-3.5 max-[600px]:top-2.5 max-[600px]:right-[66px] max-[600px]:left-2.5 land:top-2 land:right-[66px]">
       <div class="glass pill" id="loadPill"><span id="loadTxt">Cargando la biblioteca mundial…</span></div>
