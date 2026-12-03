@@ -10,9 +10,12 @@ on:
 permissions:
   contents: read
 
+# En un PR, un push nuevo cancela la revisión anterior. En main cada commit tiene su propio grupo
+# y se revisa completo: si se fusionan varios PRs seguidos, ninguno queda cancelado (con un solo
+# grupo, GitHub deja esperando solo el último y cancela los demás aunque no se pida).
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
