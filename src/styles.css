@@ -2,13 +2,10 @@
    - theme.css: tokens del tema holograma neón (colores, fuentes, sombras) y utilidades propias.
    - components.css: piezas que se repiten (botones, chips, opciones del buscador, reproductor,
      cabecera de los diálogos, tarjetas de Sonidos…) como utilidades.
-   - legacy.css: el CSS de antes, ya con los colores del tema. Va en la capa components, así
-     las clases de Tailwind escritas en el HTML ganan sobre él. Se migra por partes: al pasar
-     un componente a clases de Tailwind, se borran sus reglas de aquí.
+   Lo que aparece en un solo lugar va con clases de Tailwind en su HTML o plantilla JS.
    Fuentes alojadas en el propio sitio (Fontsource): no se conecta con Google Fonts. */
 @import "tailwindcss";
 @import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/jetbrains-mono";
 @import "./styles/theme.css";
 @import "./styles/components.css";
-@import "./styles/legacy.css" layer(components);

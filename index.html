@@ -6,7 +6,7 @@
 <title>GLOBMUSIC (beta), la música del mundo en un globo</title>
 <link rel="stylesheet" href="/src/styles.css">
 </head>
-<body>
+<body class="max-[900px]:pb-20 max-[900px]:[&.playing]:pb-[340px] land:pb-0!">
 <header class="relative z-10 flex min-h-[72px] flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-edge bg-void/85 px-[max(3vw,16px)] py-3 backdrop-blur-xl after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-linear-to-r after:from-transparent after:via-neon/70 after:to-transparent min-[901px]:flex-nowrap max-[600px]:grid max-[600px]:min-h-0 max-[600px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[600px]:gap-x-2 max-[600px]:px-3 max-[600px]:py-2.5 max-[420px]:gap-x-1.5 max-[360px]:p-2.5 land:h-[60px] land:min-h-0 land:flex-nowrap land:px-4 land:py-2">
   <p class="m-0 flex items-center gap-2 text-[26px] leading-none font-bold tracking-[0.06em] max-[600px]:text-xl max-[420px]:gap-1.5 max-[420px]:text-lg max-[360px]:text-base land:text-xl"><span class="text-holo">GLOBMUSIC</span> <span class="rounded-md border border-pulse/60 bg-pulse/10 px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold tracking-wider text-pulse uppercase max-[360px]:px-1 max-[360px]:text-[10px]" title="Versión de prueba">Beta</span></p>
   <div class="relative max-w-[620px] flex-[1_1_200px] max-[600px]:order-3 max-[600px]:col-span-full max-[600px]:max-w-none" role="search">
@@ -17,20 +17,20 @@
   <button class="min-h-11 cursor-pointer rounded-full bg-neon px-4 py-[9px] font-semibold whitespace-nowrap text-void shadow-glow transition hover:brightness-110 max-[600px]:px-3 max-[600px]:py-2 max-[420px]:px-2.5 max-[420px]:text-sm max-[360px]:px-[9px] max-[360px]:text-[13px]" id="openSounds" type="button" aria-label="Sonidos para crear">Sonidos<span class="max-[1100px]:hidden"> para crear</span></button>
   <button class="min-h-11 cursor-pointer rounded-full border border-pulse/70 bg-pulse/10 px-4 py-[9px] font-semibold whitespace-nowrap text-pulse transition hover:bg-pulse/20 hover:shadow-glow-pulse max-[600px]:px-3 max-[600px]:py-2 max-[420px]:px-2.5 max-[420px]:text-sm max-[360px]:px-[9px] max-[360px]:text-[13px]" id="openMember" type="button" aria-label="GLOBMUSIC Plus"><span class="max-[1100px]:hidden">GLOBMUSIC </span>Plus</button>
 </header>
-<main>
-  <section class="globe" id="globe" aria-label="Globo de canciones. Arrastra para girar y toca un lugar.">
-    <canvas id="sky" aria-hidden="true"></canvas>
-    <canvas id="cv" aria-hidden="true"></canvas>
-    <svg id="g" role="img" aria-label="Escenas musicales sobre el globo, con un color por género"></svg>
-    <div class="chipbar">
-      <div class="pill" id="loadPill"><span id="loadTxt">Cargando la biblioteca mundial…</span></div>
-      <div class="pill" id="focus" hidden><span id="focusName"></span><button type="button" id="clearFocus">Ver todo</button></div>
-      <div class="pill" id="routePill" hidden><span id="routeTxt"></span></div>
-      <div class="pill tour" id="tourPill" hidden><span id="tourTxt"></span><button type="button" id="stopTour">Detener</button></div>
+<main class="grid h-[calc(100dvh-72px)] min-h-[580px] grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] max-[900px]:h-auto max-[900px]:grid-cols-1 land:h-[calc(100dvh-60px)] land:min-h-0 land:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+  <section class="relative touch-none overflow-hidden bg-void max-[900px]:h-[min(62svh,640px)] max-[900px]:min-h-[300px] max-[600px]:h-[56svh] max-[600px]:min-h-[280px] land:h-auto land:min-h-0" id="globe" aria-label="Globo de canciones. Arrastra para girar y toca un lugar.">
+    <canvas class="absolute inset-0 size-full" id="sky" aria-hidden="true"></canvas>
+    <canvas class="absolute inset-0 size-full" id="cv" aria-hidden="true"></canvas>
+    <svg class="absolute inset-0 size-full cursor-grab active:cursor-grabbing" id="g" role="img" aria-label="Escenas musicales sobre el globo, con un color por género"></svg>
+    <div class="pointer-events-none absolute top-3.5 right-[330px] left-3.5 flex flex-wrap gap-2 max-[900px]:top-[50px] max-[900px]:right-3.5 max-[600px]:top-2.5 max-[600px]:right-[66px] max-[600px]:left-2.5 land:top-2 land:right-[66px]">
+      <div class="glass pill" id="loadPill"><span id="loadTxt">Cargando la biblioteca mundial…</span></div>
+      <div class="glass pill" id="focus" hidden><span id="focusName"></span><button type="button" id="clearFocus">Ver todo</button></div>
+      <div class="glass pill" id="routePill" hidden><span id="routeTxt"></span></div>
+      <div class="glass pill pill-tour" id="tourPill" hidden><span id="tourTxt"></span><button type="button" id="stopTour">Detener</button></div>
     </div>
-    <div class="sunpill" id="sunpill"></div>
-    <button class="playall" id="playAll" type="button"><span class="pa"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#2ee6ff"/></svg></span><span><b id="paTitle">Escuchar todo el mapa</b><small id="paSub"></small></span></button>
-    <button class="trip" id="tripBtn" type="button"><b>Viaje por el mundo</b><small>Una canción por país, conectadas por su estilo</small></button>
+    <div class="glass pointer-events-none absolute top-3.5 right-3.5 z-2 rounded-full px-3 py-1.5 text-[13px] font-semibold text-neon-ink max-[600px]:hidden land:hidden" id="sunpill"></div>
+    <button class="absolute bottom-3.5 left-3.5 z-3 flex max-w-[calc(100%-86px)] cursor-pointer items-center gap-3.5 rounded-full border-0 bg-neon py-2 pr-[22px] pl-2 text-left text-void shadow-[var(--shadow-float),var(--shadow-glow)] hover:bg-[color-mix(in_oklab,var(--color-neon)_82%,white)] max-[900px]:fixed max-[900px]:right-[148px] max-[900px]:bottom-2 max-[900px]:left-2 max-[900px]:z-30 max-[900px]:min-h-[60px] max-[900px]:max-w-none max-[900px]:gap-2.5 max-[900px]:py-1.5 max-[900px]:pr-3.5 max-[900px]:pl-1.5 min-[601px]:max-[900px]:right-auto min-[601px]:max-[900px]:w-[400px] max-[420px]:right-[132px] land:absolute land:right-[148px] land:left-2 land:w-auto" id="playAll" type="button"><span class="grid size-[52px] flex-none place-items-center rounded-full bg-void max-[900px]:size-[46px]"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#2ee6ff"/></svg></span><span><b class="block text-[17px] leading-[1.15] max-[900px]:text-[15px]" id="paTitle">Escuchar todo el mapa</b><small class="block text-[13px] text-void/70 max-[420px]:hidden" id="paSub"></small></span></button>
+    <button class="glass absolute bottom-[88px] left-3.5 z-3 flex max-w-[calc(100%-86px)] cursor-pointer flex-col items-start rounded-[18px] px-[18px] py-2.5 text-left text-ink shadow-float hover:border-neon hover:shadow-[var(--shadow-float),var(--shadow-glow)] max-[900px]:fixed max-[900px]:right-2 max-[900px]:bottom-2 max-[900px]:left-auto max-[900px]:z-30 max-[900px]:min-h-[60px] max-[900px]:w-[132px] max-[900px]:max-w-none max-[900px]:justify-center max-[900px]:px-3 max-[900px]:py-2 min-[601px]:max-[900px]:right-auto min-[601px]:max-[900px]:left-[416px] min-[601px]:max-[900px]:w-[180px] max-[420px]:w-[116px] land:absolute land:right-2 land:left-auto land:w-[132px] [body.playing_&]:hidden" id="tripBtn" type="button"><b class="text-[15px] max-[900px]:text-sm max-[900px]:leading-[1.15] max-[420px]:text-[13px]">Viaje por el mundo</b><small class="text-[12.5px] text-dim max-[900px]:hidden">Una canción por país, conectadas por su estilo</small></button>
     <div class="absolute bottom-3.5 left-3.5 z-4 w-96 max-w-[calc(100%-86px)] rounded-[18px] border border-neon/20 bg-deep/85 p-2.5 text-ink shadow-[var(--shadow-float),0_0_40px_-18px_var(--color-neon)] backdrop-blur-[14px] backdrop-saturate-[1.4] max-[900px]:fixed max-[900px]:inset-x-2 max-[900px]:bottom-2 max-[900px]:z-30 max-[900px]:w-auto max-[900px]:max-w-none land:absolute!" id="player" hidden>
       <div class="aspect-video min-h-[200px] w-full overflow-hidden rounded-[10px] bg-black max-[900px]:aspect-auto max-[900px]:h-[200px] [&_iframe]:block [&_iframe]:size-full [&_iframe]:border-0"><div class="size-full" id="ytplayer"></div></div>
       <div class="mx-1 mt-2.5 mb-1.5 flex items-center gap-2.5" aria-live="polite"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="min-w-0"><b class="block truncate text-[17px] leading-[1.2]" id="pTitle"></b><small class="block truncate text-[13px] text-dim" id="pSub"></small></div><span class="ml-auto flex-none font-mono text-[13px] tracking-tight whitespace-nowrap text-dim tabular-nums" id="pPos"></span></div>
@@ -46,9 +46,9 @@
       </div>
       <p class="mx-1 mt-2 mb-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12.5px] text-dim [&_a]:text-ink"><span>Desde YouTube, bajo sus <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">términos</a>.</span><button class="ml-auto cursor-pointer border-0 bg-transparent py-1 text-pulse underline" type="button" id="pRep">Reportar video</button></p>
     </div>
-    <div class="gtools"><button type="button" id="zin" aria-label="Acercar">+</button><button type="button" id="zout" aria-label="Alejar">−</button></div>
+    <div class="absolute right-3.5 bottom-3.5 flex flex-col gap-2 max-[900px]:top-[100px] max-[900px]:bottom-auto max-[600px]:top-2.5 land:top-2"><button class="glass size-11 cursor-pointer rounded-full text-[22px] font-bold text-neon-ink hover:border-neon" type="button" id="zin" aria-label="Acercar">+</button><button class="glass size-11 cursor-pointer rounded-full text-[22px] font-bold text-neon-ink hover:border-neon" type="button" id="zout" aria-label="Alejar">−</button></div>
   </section>
-  <aside>
+  <aside class="overflow-auto border-l border-edge max-[900px]:overflow-visible max-[900px]:border-l-0 land:overflow-auto land:border-l">
     <div class="filters border-b border-edge bg-panel bg-[linear-gradient(180deg,color-mix(in_oklab,var(--color-neon)_6%,transparent),transparent_120px)] px-5 pt-[18px] pb-3">
       <div class="mb-3 flex items-center justify-between gap-2.5 empty:hidden" id="genbar"></div>
       <div id="subs"></div>
@@ -71,10 +71,10 @@
       <span><button class="linkbtn" id="reset" type="button">Limpiar filtros</button></span></div>
     <div class="list" id="list"></div>
     <div class="card border-t-[6px] border-(--c) bg-[linear-gradient(180deg,color-mix(in_oklab,var(--c)_10%,transparent),transparent_220px)] p-5" id="card" hidden></div>
-    <p class="tag" id="stats" style="padding:12px 20px 0;color:var(--muted);font-size:13px;margin:0"></p>
-    <p class="sample" id="sample">Datos de ejemplo: fichas reales para probar el filtro.</p>
-    <nav class="legalnav" aria-label="Información legal"><a href="terminos.html">Términos de uso</a><a href="privacidad.html">Privacidad</a><a href="reclamos.html">Reclamos de contenido</a><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos de YouTube</a><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacidad de Google</a></nav>
-    <p class="legalnote">Versión beta, gratuita y en prueba: puede tener errores y cambiar sin aviso. GLOBMUSIC usa los Servicios de API de YouTube. Al reproducir un video aceptas los Términos de servicio de YouTube. Los derechos de cada canción pertenecen a sus autores, intérpretes y sellos.</p>
+    <p class="m-0 px-5 pt-3 text-[13px] text-dim [&_b]:text-ink" id="stats"></p>
+    <p class="m-0 border-t border-edge px-5 py-3 text-[13px] text-dim" id="sample">Datos de ejemplo: fichas reales para probar el filtro.</p>
+    <nav class="flex flex-wrap gap-x-4 gap-y-1.5 px-5 pt-3.5 text-[13.5px] [&_a]:text-neon-ink" aria-label="Información legal"><a href="terminos.html">Términos de uso</a><a href="privacidad.html">Privacidad</a><a href="reclamos.html">Reclamos de contenido</a><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos de YouTube</a><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacidad de Google</a></nav>
+    <p class="m-0 max-w-[62ch] px-5 pt-1.5 pb-6 text-[12.5px] text-dim">Versión beta, gratuita y en prueba: puede tener errores y cambiar sin aviso. GLOBMUSIC usa los Servicios de API de YouTube. Al reproducir un video aceptas los Términos de servicio de YouTube. Los derechos de cada canción pertenecen a sus autores, intérpretes y sellos.</p>
   </aside>
 </main>
 

@@ -1,6 +1,6 @@
 /* Tema "holograma neón" de GLOBMUSIC, como tokens de Tailwind CSS v4.
    Cada token de @theme crea una clase (bg-neon, text-dim, font-mono…) y una variable CSS
-   (--color-neon…) que también usa el CSS heredado de legacy.css.
+   (--color-neon…) para usar en components.css o en valores como bg-(--color-neon).
    IDEA: el globo como holograma en una sala oscura; la música brilla como señal en un radar.
    COLOR: fondo casi negro, superficies azul noche, cian para acciones y magenta para Plus y
    lo que está sonando; los colores de cada género quedan para pines, chips y tarjetas.
@@ -68,16 +68,10 @@
 @layer base {
   :root {
     color-scheme: dark;
-    /* nombres que usa legacy.css, ahora con los colores del tema */
-    --bg: var(--color-deep);
-    --panel: var(--color-panel);
-    --ink: var(--color-ink);
-    --muted: var(--color-dim);
-    --line: var(--color-edge);
-    --hot: var(--color-neon);
-    --hotink: var(--color-neon-ink);
-    --on-hot: var(--color-void); /* texto sobre un fondo --hot */
-    --sea2: var(--color-void);
+  }
+  /* sin esto, un texto largo dentro de una grilla o fila flexible la ensancha en vez de cortarse */
+  * {
+    min-width: 0;
   }
   body {
     background: var(--color-void);
@@ -96,15 +90,15 @@
   a {
     color: var(--color-neon-ink);
   }
-  /* Tailwind deja los títulos con el peso del texto: el CSS de antes contaba con títulos en negrita */
+  /* Tailwind deja los títulos con el peso del texto: los de la app van en negrita */
   h1,
   h2,
   h3,
   h4 {
     font-weight: 700;
   }
-  /* El reset de Tailwind quita los márgenes del navegador y el CSS de antes contaba con ellos.
-     Se devuelven aquí, en la capa base: cualquier regla de legacy.css o clase que fije su margen gana. */
+  /* El reset de Tailwind quita los márgenes del navegador; los textos de la app cuentan con ellos.
+     Se devuelven aquí, en la capa base: cualquier clase que fije su margen gana. */
   p,
   ul,
   ol,
@@ -177,8 +171,6 @@
   }
   /* cifras con ancho fijo en toda la app */
   output,
-  .ppos,
-  .count,
   small {
     font-variant-numeric: tabular-nums;
   }

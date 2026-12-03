@@ -1777,7 +1777,7 @@ function showSug() {
       .filter(([k, c]) => norm(c[0]).includes(t) || norm(c[1]).includes(t))
       .slice(0, 3);
     sugItems.push({ k: "q" });
-    h += `<button class="opt" role="option" type="button" data-i="0"><span class="${SW.dot}" style="--c:var(--hot)"></span><span><span class="block font-bold">Buscar «${esc(raw)}»</span><span class="block text-[13px] text-dim">Combina todo lo que escribiste</span></span></button>`;
+    h += `<button class="opt" role="option" type="button" data-i="0"><span class="${SW.dot}" style="--c:var(--color-neon)"></span><span><span class="block font-bold">Buscar «${esc(raw)}»</span><span class="block text-[13px] text-dim">Combina todo lo que escribiste</span></span></button>`;
     if (arts.length) {
       h += `<h5 class="${SW.h}">Artistas y obras</h5>`;
       arts.forEach((d) => {
