@@ -6,18 +6,12 @@
 //            (cada lugar guarda su índice global, para que su clave sea la misma en todos los géneros)
 //   artists  { v, built, a: [[nombre, géneros como bits, género con más fichas]] }: para buscar artistas de otros géneros
 //
-// Columnas de las filas (iguales en world.json y en los archivos por género):
-//   songs  [yt, título, artista, año, lugar, familia, subgénero, qid]
-//   albums [lista, título, artista, año, lugar, familia, subgénero, qid]
-//   chans  [canal, artista, lugar, familia, subgénero, qid del artista]
-
-const COLS = {
-  songs: { art: 2, place: 4, fam: 5, sub: 6 },
-  albums: { art: 2, place: 4, fam: 5, sub: 6 },
-  chans: { art: 1, place: 2, fam: 3, sub: 4 },
-};
+// Las columnas de las filas y la versión del formato están en src/lib/format.js (las comparte la app).
+import { COLS, FORMAT_VERSION, MAX_GENRES } from "../../src/lib/format.js";
 
 export function splitWorld(w) {
+  // los géneros de cada artista se guardan como bits en artists.json
+  if (w.fam.length > MAX_GENRES) throw new Error(`hay ${w.fam.length} géneros: el máximo es ${MAX_GENRES}`);
   const counts = w.fam.map(() => ({ songs: 0, albums: 0, chans: 0 }));
   const artGenres = new Map(); // índice global de artista → bits de géneros
   const artCount = new Map(); // índice global de artista → fichas por género
@@ -53,7 +47,7 @@ export function splitWorld(w) {
       }
       return subIdx.get(i);
     };
-    const out = { v: 1, built: w.built, gen: g, places, artists, subs };
+    const out = { v: FORMAT_VERSION, built: w.built, gen: g, places, artists, subs };
     for (const k of ["songs", "albums", "chans"]) {
       const c = COLS[k];
       out[k] = w[k]
@@ -81,7 +75,7 @@ export function splitWorld(w) {
     return out;
   });
   const index = {
-    v: 1,
+    v: FORMAT_VERSION,
     built: w.built,
     source: w.source,
     fam: w.fam,
@@ -94,6 +88,10 @@ export function splitWorld(w) {
     for (let g = 0; g < c.length; g++) if ((c[g] || 0) > (c[best] || 0)) best = g;
     return best;
   };
-  const artists = { v: 1, built: w.built, a: [...artGenres].map(([i, bits]) => [w.artists[i], bits, main(i)]) };
+  const artists = {
+    v: FORMAT_VERSION,
+    built: w.built,
+    a: [...artGenres].map(([i, bits]) => [w.artists[i], bits, main(i)]),
+  };
   return { index, genres, artists };
 }

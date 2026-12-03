@@ -10,6 +10,7 @@ import { CURATED } from "./data/curated.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
 import { buildTree, isNotMusic, nice, slug } from "./lib/subgenres.js";
+import { checkVersion, decodeGenre, decodeArtists, COLS } from "./lib/format.js";
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const links = store.get("gm2-links", {}),
@@ -2085,8 +2086,12 @@ const pill = (txt, ms) => {
 };
 const indexP = getJSON("data/index.json")
   .then((ix) => {
-    INDEX = ix;
-    for (const [n, a3, num] of ix.countries) {
+    INDEX = checkVersion(ix, "índice");
+    const K = COLS.country;
+    for (const c of ix.countries) {
+      const n = c[K.name],
+        a3 = c[K.a3],
+        num = c[K.num];
       if (num) NUM2ES[num] = n;
       if (a3 && !ACT_A3[n]) ACT_A3[n] = a3;
     }
@@ -2115,70 +2120,65 @@ function ensureGenre(g) {
   GLOAD.set(g, p);
   return p;
 }
+// Las columnas del archivo las lee src/lib/format.js (decodeGenre); aquí solo se arman las fichas de la app.
 function mergeGenre(g, w, ix) {
-  const country = (ci) => (ci >= 0 && ix.countries[ci] ? ix.countries[ci][0] : "");
+  const lib = decodeGenre(w, ix.countries);
   // cada lugar guarda su índice global: la clave es la misma en todos los géneros
-  const key = w.places.map(([gi, name, ci, lat, lon]) => {
-    const cn = country(ci);
-    // 5.º dato: 1 si el lugar es el país entero (Wikidata no tiene la ciudad del artista)
-    CITIES["p" + gi] = [name, cn, lat, lon, cn && name === cn ? 1 : 0];
-    return "p" + gi;
-  });
+  // 5.º dato: 1 si el lugar es el país entero (Wikidata no tiene la ciudad del artista)
+  for (const p of lib.places) CITIES[p.key] = [p.name, p.country, p.lat, p.lon, p.whole ? 1 : 0];
   const have = new Set(DATA.map((d) => d.yt).filter(Boolean)),
-    subOf = (i) => (i >= 0 && !isNotMusic(w.subs[i]) ? w.subs[i] : GEN[g].n),
+    subOf = (s) => (s !== null && !isNotMusic(s) ? s : GEN[g].n),
     out = [];
-  for (const x of w.songs) {
-    if (have.has(x[0])) {
-      CURWD.set(x[0], x[7]);
+  for (const x of lib.songs) {
+    if (have.has(x.yt)) {
+      CURWD.set(x.yt, x.qid);
       continue;
     }
     out.push({
-      id: x[7],
-      art: w.artists[x[2]],
-      obra: x[1],
-      song: x[1],
-      year: x[3],
-      city: key[x[4]],
+      id: x.qid,
+      art: x.art,
+      obra: x.title,
+      song: x.title,
+      year: x.year,
+      city: x.place,
       gen: g,
-      sub: subOf(x[6]),
+      sub: subOf(x.sub),
       esc: "",
-      yt: x[0],
-      wd: x[7],
+      yt: x.yt,
+      wd: x.qid,
     });
   }
-  for (const x of w.albums)
+  for (const x of lib.albums)
     out.push({
-      id: "a" + x[7],
-      art: w.artists[x[2]],
-      obra: x[1],
-      song: x[1],
-      year: x[3],
-      city: key[x[4]],
+      id: "a" + x.qid,
+      art: x.art,
+      obra: x.title,
+      song: x.title,
+      year: x.year,
+      city: x.place,
       gen: g,
-      sub: subOf(x[6]),
+      sub: subOf(x.sub),
       esc: "",
-      pl: x[0],
-      wd: x[7],
+      pl: x.pl,
+      wd: x.qid,
     });
-  for (const x of w.chans) {
-    const a = w.artists[x[1]];
+  for (const x of lib.chans) {
     out.push({
-      id: "c" + x[5],
-      art: a,
-      obra: a,
-      song: a,
+      id: "c" + x.qid,
+      art: x.art,
+      obra: x.art,
+      song: x.art,
       year: 0,
-      city: key[x[2]],
+      city: x.place,
       gen: g,
-      sub: subOf(x[4]),
+      sub: subOf(x.sub),
       esc: "",
-      ch: x[0],
-      wd: x[5],
+      ch: x.ch,
+      wd: x.qid,
     });
-    CHBY.set(normA(a), x[0]);
+    CHBY.set(normA(x.art), x.ch);
   }
-  if (Array.isArray(w.subRoot))
-    w.subs.forEach((s, i) => SUBROOT.set(s, w.subRoot[i] >= 0 ? w.subs[w.subRoot[i]] || "" : ""));
+  if (lib.subRoot) for (const [s, r] of lib.subRoot) SUBROOT.set(s, r);
   WORLDG[g] = out;
   WORLD = WORLDG.flat();
   build();
@@ -2202,7 +2202,7 @@ function loadArtists() {
   if (!artsP)
     artsP = getJSON("data/artists.json")
       .then((j) => {
-        ARTS = j.a.map(([n, bits, main]) => [n, norm(n), bits, main]);
+        ARTS = decodeArtists(j).map((a) => [a.name, norm(a.name), a.bits, a.main]);
         if (document.activeElement === $("q") && $("q").value) showSug();
       })
       .catch(() => (artsP = null));

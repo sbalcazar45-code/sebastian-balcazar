@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { writeLibrary } from "./lib/write-data.mjs";
 import { validateWorld } from "./lib/world.mjs";
 import { isGeneric, isNotMusic } from "../src/lib/subgenres.js";
+import { FORMAT_VERSION } from "../src/lib/format.js";
 
 // Contacto para Wikimedia (política de User-Agent): el repositorio de GLOBMUSIC.
 const UA = "GLOBMUSIC/0.11 (https://github.com/sbalcazar45-code/sebastian-balcazar) data-build";
@@ -259,6 +260,7 @@ function styleOf(ar, x) {
   if (!subQid.has(label)) subQid.set(label, [sub[0], fam]);
   return [fam, sIdx(label)];
 }
+// Filas en el orden de COLS (src/lib/format.js): cambiar una columna obliga a subir FORMAT_VERSION.
 const artOk = (aid) => { const ar = aid && artists.get(aid); return ar && !isLabelId(ar.n, aid) ? ar : null; };
 for (const x of songs.values()) {
   if (seenYt.has(x.yt)) continue;
@@ -292,7 +294,7 @@ for (let i = 0, n = subs.length; i < n; i++) {
 while (subRoot.length < subs.length) subRoot.push(-1); // ramas agregadas arriba: son principales
 console.log("subgéneros con rama principal:", subRoot.filter((r) => r >= 0).length, "de", subs.length);
 mkdirSync("public/data", { recursive: true });
-const world = { v: 1, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, subRoot, songs: out, albums: albOut, chans: chOut };
+const world = { v: FORMAT_VERSION, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, subRoot, songs: out, albums: albOut, chans: chOut };
 const errs = validateWorld(world);
 if (errs.length) {
   // Respuesta incompleta de Wikidata: no se escribe nada y queda la versión anterior.

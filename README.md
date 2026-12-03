@@ -39,7 +39,8 @@ src/
   main.js          la app: globo, filtros, lista, ficha, reproductor y búsqueda
   styles.css       estilos de la app
   data/            datos fijos: fichas curadas, lugares, géneros, etiquetas, sonidos, mapa liviano
-  lib/             utilidades sin estado (util.js, sun.js)
+  lib/             utilidades sin estado (util.js, sun.js) y código que comparten la app y los scripts:
+                   format.js (columnas y versión de la biblioteca), subgenres.js (ramas de subgéneros)
   legal/           scripts de las páginas legales
 public/            se copia tal cual: mapa detallado, blocklist, fuente y licencias
   data/            biblioteca mundial (generada, no va al repositorio):
@@ -52,7 +53,7 @@ tests/             pruebas (node --test)
 
 - d3 y topojson-client vienen de npm con la versión fija y quedan dentro del paquete (sin CDN).
 - `public/countries-50m.json`: mapa detallado de países (world-atlas, Natural Earth, dominio público).
-- **Descarga por género:** al abrir, la app descarga solo `data/index.json` (unos 2 KB comprimido: países y cuántos temas tiene cada género). Cada género se descarga al elegirlo (`data/g/<n>.json`, de 1 KB en Tango a unos 590 KB en Pop, comprimidos) y se suma a lo ya descargado. El buscador descarga `data/artists.json` (unos 270 KB) la primera vez que se escribe en él, para encontrar artistas de otros géneros y cambiar a ese género. Antes se descargaban 2,4 MB en cada visita. Los archivos los escribe `scripts/lib/write-data.mjs` a partir de la biblioteca ya validada y sin las fichas del blocklist.
+- **Descarga por género:** al abrir, la app descarga solo `data/index.json` (unos 2 KB comprimido: países y cuántos temas tiene cada género). Cada género se descarga al elegirlo (`data/g/<n>.json`, de 1 KB en Tango a unos 590 KB en Pop, comprimidos) y se suma a lo ya descargado. El buscador descarga `data/artists.json` (unos 270 KB) la primera vez que se escribe en él, para encontrar artistas de otros géneros y cambiar a ese género. Antes se descargaban 2,4 MB en cada visita. Los archivos los escribe `scripts/lib/write-data.mjs` a partir de la biblioteca ya validada y sin las fichas del blocklist. Sus columnas y su versión están en un solo lugar, `src/lib/format.js`: lo usan los scripts que escriben los archivos y la app que los lee, y la app rechaza un archivo de una versión que no conoce. Si cambia el orden o el significado de una columna, hay que subir `FORMAT_VERSION`.
 - **Biblioteca mundial:** la arma una vez por semana la acción `.github/workflows/data.yml` (lunes a las 03:17 de Chile, unos 25 minutos) y la sube al release `data` del repositorio. Cada publicación solo la descarga con `scripts/fetch-data.mjs`, en segundos. Si la descarga falla, la arma desde Wikidata como respaldo. Si tampoco funciona, la publicación falla y queda en línea la versión anterior.
 - Antes de publicarla se valida (mínimos de canciones, discos, canales, países y lugares, y que cada ficha apunte a un artista y lugar existentes) y se le quitan las fichas de `public/blocklist.json`. Una ficha retirada desaparece también del archivo público, no solo del mapa.
 - Para actualizarla antes del lunes: pestaña **Actions → Biblioteca mundial → Run workflow** (o `gh workflow run data.yml`). Cuando termine, la acción «Publicar en Cloudflare» publica el sitio con ella.
