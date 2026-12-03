@@ -74,18 +74,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-.av {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: 14px;
-  flex: none;
-  background: var(--c);
-}
 .dot {
   width: 14px;
   height: 14px;
@@ -133,24 +121,6 @@
 .learn .style b {
   display: block;
   font-size: 16px;
-}
-.bigav {
-  width: 56px;
-  height: 56px;
-  font-size: 20px;
-}
-.cardtop {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.cardtop h2 {
-  margin: 0;
-}
-.photo {
-  font-size: 12.5px;
-  color: var(--muted);
-  margin: 6px 0 12px;
 }
 .sunpill {
   position: absolute;
@@ -686,46 +656,6 @@ body.pnow .eq i {
 .perr[hidden] {
   display: none;
 }
-.trk {
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-  padding-left: 14px;
-}
-.trk .item {
-  border-bottom: 0;
-  padding-left: 8px;
-}
-.trk.on {
-  background: color-mix(in srgb, var(--hot) 10%, var(--bg));
-}
-.ip {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--c);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  flex: none;
-}
-.ip:hover {
-  filter: brightness(1.1);
-}
-.trk.on .ip {
-  background: var(--hot);
-}
-.ip .eq i {
-  background: #fff;
-}
-.nowtag {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--hotink);
-  margin-left: 6px;
-}
 button.tile {
   font: inherit;
   text-align: left;
@@ -765,20 +695,6 @@ button.tile {
 body.playing .trip {
   display: none;
 }
-.morebtn {
-  display: block;
-  width: calc(100% - 40px);
-  margin: 14px 20px 20px;
-  min-height: 46px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: var(--bg);
-  font-weight: 700;
-  cursor: pointer;
-}
-.morebtn:hover {
-  border-color: var(--hot);
-}
 .conn {
   fill: none;
   stroke-width: 1.5;
@@ -811,14 +727,6 @@ body.playing .trip {
 .rb[aria-pressed="true"] circle {
   stroke: var(--color-void);
 }
-.src {
-  font-size: 13px;
-  color: var(--muted);
-  margin: 10px 0 0;
-}
-.src a {
-  color: var(--hotink);
-}
 .kind {
   display: inline-block;
   font-size: 11.5px;
@@ -829,10 +737,6 @@ body.playing .trip {
   margin-left: 6px;
   color: var(--muted);
   vertical-align: 2px;
-}
-.song {
-  margin: 0 0 14px;
-  font-size: 15px;
 }
 @media (prefers-reduced-motion: reduce) {
   body.pnow .eq i {
@@ -1367,177 +1271,6 @@ input[type="email"] {
 .count {
   font-weight: 700;
 }
-.linkbtn {
-  background: none;
-  border: 0;
-  padding: 6px 0;
-  color: var(--hotink);
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font-size: 14px;
-}
-.item {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px 20px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  text-align: left;
-  width: 100%;
-  cursor: pointer;
-}
-.item:hover {
-  background: var(--panel);
-}
-.yr {
-  font-weight: 800;
-  font-variation-settings: "wdth" 75;
-  font-size: 22px;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.it {
-  font-weight: 700;
-  margin: 0;
-}
-.is {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-.gt {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  margin-top: 3px;
-}
-.gt i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--c);
-}
-.why {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.pend {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  border: 1px solid var(--hotink);
-  color: var(--hotink);
-  border-radius: 6px;
-  padding: 0 6px;
-  margin-left: 6px;
-}
-.empty {
-  padding: 28px 20px;
-}
-.empty p {
-  margin: 0 0 12px;
-}
-.card {
-  padding: 20px;
-  border-top: 6px solid var(--c);
-}
-.card h2 {
-  font-size: 30px;
-  line-height: 1.05;
-  margin: 6px 0 4px;
-  font-variation-settings: "wdth" 112;
-  text-wrap: balance;
-}
-.card .by {
-  font-size: 18px;
-  margin: 0 0 14px;
-  font-weight: 600;
-}
-dl {
-  display: grid;
-  grid-template-columns: 8em minmax(0, 1fr);
-  gap: 6px 12px;
-  margin: 0 0 16px;
-  font-size: 15px;
-}
-dt {
-  color: var(--muted);
-}
-dd {
-  margin: 0;
-}
-.src {
-  border: 1.5px dashed var(--line);
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-  font-size: 14px;
-}
-.src.ok {
-  border-style: solid;
-  border-color: var(--hotink);
-}
-.src p {
-  margin: 0 0 6px;
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--hot);
-  color: var(--on-hot);
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-.btn.ghost {
-  background: transparent;
-  color: var(--ink);
-  border: 1.5px solid var(--line);
-}
-.btn.small {
-  min-height: 38px;
-  padding: 0 14px;
-  font-size: 14px;
-}
-.acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-form.inline {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-form.inline input {
-  flex: 1 1 220px;
-}
-.rel {
-  margin-top: 18px;
-}
-.rel > p {
-  font-weight: 700;
-  margin: 0 0 6px;
-  font-size: 14px;
-}
-.msg {
-  font-size: 13px;
-  margin: 6px 0 0;
-  color: var(--hotink);
-}
 dialog {
   border: 0;
   border-radius: 16px;
@@ -1605,9 +1338,6 @@ dialog p {
   .row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .card h2 {
-    font-size: 26px;
-  }
   .gnote {
     display: none;
   }
@@ -1654,80 +1384,11 @@ dialog p {
 .subs.lvl2 {
   margin-left: 14px;
 }
-.morechips {
-  align-self: center;
-  font-size: 13px;
-}
 /* pin de un país entero: Wikidata no tiene la ciudad del artista */
 .pin.approx .bg {
   stroke: #ffffff;
   stroke-width: 1.5;
   stroke-dasharray: 3 3;
-}
-/* ficha completa (Wikidata y Wikipedia) */
-.det {
-  border-top: 1px solid var(--line);
-  margin: 16px 0;
-  padding-top: 14px;
-}
-.det h3 {
-  margin: 0 0 8px;
-  font-size: 17px;
-}
-.detdesc {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.detload {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-.dettl {
-  font-weight: 700;
-  font-size: 14px;
-  margin: 12px 0 4px;
-}
-.tracks {
-  margin: 0 0 10px;
-  padding-left: 22px;
-  font-size: 14px;
-  columns: 2;
-}
-.wpx {
-  margin: 12px 0;
-  padding: 10px 12px;
-  border-left: 4px solid var(--c, var(--line));
-  background: var(--panel);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.wpx small {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.detlinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 8px 0 0;
-  font-size: 14px;
-}
-@media (max-width: 600px) {
-  .tracks {
-    columns: 1;
-  }
-}
-.detlang {
-  color: var(--muted);
-  font-size: 12px;
-}
-.morechips {
-  min-height: 40px;
-  padding: 0 6px;
 }
 /* teléfono y tablet: globo más bajo, para que se vea el inicio del panel y se pueda bajar a la lista */
 @media (max-width: 900px) {
@@ -1878,43 +1539,18 @@ dialog p {
 
 /* ---------- tema holograma: ajustes que no son solo de color ---------- */
 /* cifras, años y etiquetas en monoespaciada */
-.yr,
 .fl output,
 .ppos,
 .chip small,
 .gname small,
 .count,
 .kind,
-.badge,
-.pend,
-.nowtag {
+.badge {
   font-family: var(--font-mono);
   letter-spacing: -0.02em;
 }
-.yr {
-  font-size: 19px;
-  color: var(--color-neon-ink);
-}
-/* íconos oscuros sobre los fondos cian */
-.rb.big path,
-.trk.on .ip path {
-  fill: var(--on-hot);
-}
-.trk.on .ip .eq i {
-  background: var(--on-hot);
-  box-shadow: none;
-}
 .playall .pa path {
   fill: var(--color-neon);
-}
-.rb.big,
-.trk.on .ip {
-  box-shadow: var(--shadow-glow);
-}
-.btn:hover,
-.play:hover,
-.morebtn:hover {
-  box-shadow: var(--shadow-glow);
 }
 .xbtn:hover {
   border-color: var(--color-neon);
@@ -1934,19 +1570,18 @@ dialog p {
   background:
     linear-gradient(180deg, color-mix(in oklab, var(--color-neon) 6%, transparent), transparent 120px), var(--panel);
 }
-.card {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--c, var(--color-neon)) 10%, transparent),
-    transparent 220px
-  );
+/* reproductor: ícono oscuro y brillo en el botón principal */
+.rb.big path {
+  fill: var(--on-hot);
 }
-.item:hover,
+.rb.big,
+.play:hover {
+  box-shadow: var(--shadow-glow);
+}
 .opt[aria-selected="true"],
 .opt:hover {
   background: var(--color-raise);
 }
-.card h2,
 .sh h3,
 dialog h3 {
   letter-spacing: -0.02em;

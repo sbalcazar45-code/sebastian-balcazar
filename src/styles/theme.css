@@ -141,7 +141,6 @@
   }
   /* cifras con ancho fijo en toda la app */
   output,
-  .yr,
   .ppos,
   .count,
   small {
