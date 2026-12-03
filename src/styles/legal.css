@@ -1,0 +1,255 @@
+/* Estilos de las páginas de texto: términos, privacidad, reclamos y 404.
+   Usan el mismo tema holograma neón que la app (theme.css: colores, fuentes y base),
+   con reglas propias para leer texto largo. Tailwind solo mira estas páginas
+   (source(none) + @source), así su CSS no carga las clases del globo. */
+@import "tailwindcss" source(none);
+@source "../../terminos.html";
+@source "../../privacidad.html";
+@source "../../reclamos.html";
+@source "../../404.html";
+@source "../legal";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+@import "./theme.css";
+
+@layer components {
+  body {
+    font-size: 17px;
+    line-height: 1.6;
+    background:
+      radial-gradient(60rem 30rem at 85% -10%, color-mix(in oklab, var(--color-neon) 9%, transparent), transparent),
+      radial-gradient(50rem 30rem at -10% 110%, color-mix(in oklab, var(--color-pulse) 7%, transparent), transparent),
+      var(--color-void);
+    background-attachment: fixed;
+    min-height: 100dvh;
+  }
+
+  /* cabecera de vidrio con línea cian, como la de la app */
+  body > header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 28px;
+    padding: 14px max(4vw, 18px);
+    background: color-mix(in oklab, var(--color-void) 85%, transparent);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--color-edge);
+    box-shadow: 0 1px 0 color-mix(in oklab, var(--color-neon) 25%, transparent);
+  }
+  header a.mark {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-decoration: none;
+    background: linear-gradient(90deg, var(--color-neon), var(--color-pulse));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 15px;
+  }
+  header nav a {
+    color: var(--color-dim);
+    text-decoration: none;
+  }
+  header nav a:hover {
+    color: var(--color-neon-ink);
+  }
+  header nav a[aria-current="page"] {
+    color: var(--color-ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--color-neon);
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+  }
+
+  main {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 40px 20px 64px;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    margin: 40px 0 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-edge);
+  }
+  h3 {
+    font-size: 18px;
+    margin: 22px 0 4px;
+  }
+  p,
+  li {
+    max-width: 68ch;
+  }
+  li {
+    margin-bottom: 4px;
+  }
+  ul,
+  ol {
+    list-style: revert;
+  }
+  ::marker {
+    color: var(--color-neon);
+  }
+  b,
+  strong,
+  th {
+    color: var(--color-ink);
+  }
+  /* fecha de actualización, en monoespaciada */
+  .upd {
+    margin: 0 0 28px;
+    color: var(--color-dim);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: -0.02em;
+  }
+  .lead {
+    font-size: 19px;
+  }
+  /* recuadro destacado */
+  .box {
+    margin: 20px 0;
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--color-panel) 80%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-neon) 25%, transparent);
+    box-shadow: 0 0 30px -18px var(--color-neon);
+  }
+  .box p:first-child {
+    margin-top: 0;
+  }
+  .box p:last-child {
+    margin-bottom: 0;
+  }
+  table {
+    width: 100%;
+    margin: 12px 0;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  th,
+  td {
+    padding: 8px 10px 8px 0;
+    border-bottom: 1px solid var(--color-edge);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    font-weight: 700;
+  }
+
+  /* formulario de reclamos */
+  form {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+  }
+  label {
+    display: grid;
+    gap: 4px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  label small {
+    font-weight: 400;
+    color: var(--color-dim);
+  }
+  input,
+  select,
+  textarea {
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--color-edge);
+    border-radius: 10px;
+    background: var(--color-deep);
+    color: inherit;
+    font-size: 16px;
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--color-neon);
+  }
+  textarea {
+    min-height: 120px;
+    resize: vertical;
+  }
+  .check {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-weight: 400;
+  }
+  .check input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    min-height: auto;
+    margin-top: 3px;
+    accent-color: var(--color-neon);
+  }
+  button {
+    justify-self: start;
+    min-height: 48px;
+    padding: 12px 22px;
+    border: 1px solid var(--color-neon);
+    border-radius: 9999px;
+    background: var(--color-neon);
+    color: var(--color-void);
+    font-weight: 700;
+    cursor: pointer;
+    transition: box-shadow 0.15s;
+  }
+  button:hover {
+    box-shadow: var(--shadow-glow);
+  }
+  button.ghost {
+    background: transparent;
+    color: var(--color-ink);
+    border-color: var(--color-edge-hi);
+  }
+  button.ghost:hover {
+    border-color: var(--color-neon);
+  }
+  .msg {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--color-neon-ink);
+  }
+  pre {
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--color-edge);
+    background: var(--color-deep);
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    white-space: pre-wrap;
+  }
+
+  body > footer {
+    padding: 20px max(4vw, 18px);
+    border-top: 1px solid var(--color-edge);
+    color: var(--color-dim);
+    font-size: 14px;
+  }
+}

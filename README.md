@@ -27,7 +27,7 @@ Una biblioteca mundial de la música, ordenada en un globo por lugar, época y e
 - Botón «Reportar video» en el reproductor y «Reportar un problema» en cada ficha.
 - `public/blocklist.json`: para retirar una ficha tras un reclamo, agrega su ID de YouTube (video, lista o canal) o su código de Wikidata (Q…) y publica (en un minuto queda en línea). Desaparece del mapa y del archivo público de datos.
 - Seis fichas curadas con videos subidos por fans ya no reproducen ese video: usan el canal oficial del artista si existe en Wikidata.
-- Fuente Archivo, d3 y topojson alojados en `vendor/` (sin Google Fonts ni CDN), con sus licencias.
+- Fuentes Space Grotesk y JetBrains Mono alojadas en el sitio con Fontsource (sin Google Fonts) y licencias de d3 y topojson en `vendor/` (sin CDN).
 
 ## Cómo está hecha
 
