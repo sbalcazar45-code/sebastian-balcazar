@@ -1,5 +1,5 @@
 // Formato de la biblioteca mundial: un solo lugar que define sus columnas y su versión.
-// Lo usan quien la escribe (scripts/lib/split.mjs, scripts/lib/world.mjs) y quien la lee (src/main.js).
+// Lo usan quien la escribe (scripts/lib/split.mjs, scripts/lib/world.mjs) y quien la lee (src/app/library.js).
 // Las filas son arreglos por posición para que los archivos pesen poco; nadie debe leerlas con números
 // sueltos (x[4]): se usan los nombres de COLS o las funciones de abajo.
 //

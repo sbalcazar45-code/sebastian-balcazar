@@ -36,7 +36,12 @@ Sitio estático empaquetado con Vite. Solo se publica la carpeta `dist/`: el có
 ```
 index.html, terminos.html, privacidad.html, reclamos.html   páginas (solo HTML)
 src/
-  main.js          la app: globo, filtros, lista, ficha, reproductor y búsqueda
+  main.js          punto de entrada: conecta las partes de la app y la arranca
+  app/             la app, por partes: library.js (fichas y descarga por género), filters.js, list.js,
+                   globe.js, player.js (YouTube), card.js (ficha), search.js, start.js (inicio y URL),
+                   modes.js (viaje guiado y décadas), suggest.js, core.js (estado) y markup.js (clases)
+  globe/           la Tierra en WebGL (earth.js, math.js) y el cielo de estrellas (sky.js)
+  ui/              paneles: sonidos para crear, membresía y tema claro u oscuro
   styles.css       estilos de la app
   data/            datos fijos: fichas curadas, lugares, géneros, etiquetas, sonidos, mapa liviano
   lib/             utilidades sin estado (util.js, sun.js) y código que comparten la app y los scripts:
