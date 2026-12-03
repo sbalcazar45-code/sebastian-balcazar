@@ -427,3 +427,124 @@
     font-size: 13px;
   }
 }
+
+/* ── Fase 4: el globo ── */
+
+/* pastilla sobre el globo (cargando, lugar elegido, ruta, recorrido), con su botón */
+@utility pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+  & button {
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklab, var(--color-neon) 45%, transparent);
+    background: color-mix(in oklab, var(--color-neon) 14%, transparent);
+    color: var(--color-neon-ink);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  @media (max-width: 600px) {
+    padding: 5px 5px 5px 11px;
+    font-size: 12.5px;
+  }
+}
+/* pastilla del recorrido por décadas, en magenta (va junto con pill y glass) */
+@utility pill-tour {
+  background: color-mix(in oklab, var(--color-pulse) 20%, var(--color-deep));
+  border-color: var(--color-pulse);
+  box-shadow: var(--shadow-glow-pulse);
+  & button {
+    background: var(--color-pulse);
+    border-color: var(--color-pulse);
+    color: var(--color-void);
+  }
+}
+
+/* Piezas SVG que dibuja d3 sobre el globo (src/main.js). */
+/* pin de un lugar; approx: solo se conoce el país del artista (borde punteado) */
+@utility pin {
+  cursor: pointer;
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+  &.approx .bg {
+    stroke: #fff;
+    stroke-width: 1.5;
+    stroke-dasharray: 3 3;
+  }
+}
+/* onda que sale de los pines con música sonando */
+@utility sonar {
+  fill: none;
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sonar 2.8s ease-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0;
+  }
+}
+/* ruta animada entre los lugares de una búsqueda */
+@utility route {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 3 7;
+  opacity: 0.9;
+  animation: flow 1.2s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+/* nombre del lugar junto al pin, con contorno oscuro para leerse sobre el mapa */
+@utility clabel {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--color-ink);
+  paint-order: stroke;
+  stroke: var(--color-void);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* líneas punteadas hacia las canciones relacionadas */
+@utility conn {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  opacity: 0.8;
+  pointer-events: none;
+}
+/* trazo del viaje por el mundo */
+@utility tripl {
+  fill: none;
+  stroke: var(--color-pulse);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  opacity: 0.95;
+  pointer-events: none;
+}
+@keyframes sonar {
+  from {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
