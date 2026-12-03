@@ -8,11 +8,14 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { validateWorld, applyBlocklist } from "./lib/world.mjs";
 import { writeLibrary } from "./lib/write-data.mjs";
+import { FORMAT_VERSION } from "../src/lib/format.js";
 
 const OUT = "public/data/world.json";
 // El repositorio: el que indique DATA_REPO, el de la publicación (GitHub Actions) o el de GLOBMUSIC.
 const repo = process.env.DATA_REPO || process.env.GITHUB_REPOSITORY || "sbalcazar45-code/sebastian-balcazar";
-const url = process.env.DATA_URL || `https://github.com/${repo}/releases/download/data/world.json`;
+// Cada versión del formato tiene su archivo: así la app publicada sigue leyendo el suyo mientras
+// se prepara uno nuevo (la versión 1 se llamaba world.json).
+const url = process.env.DATA_URL || `https://github.com/${repo}/releases/download/data/world-v${FORMAT_VERSION}.json`;
 
 async function download() {
   const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(60000) });

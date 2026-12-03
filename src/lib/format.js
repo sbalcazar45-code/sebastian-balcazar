@@ -10,10 +10,12 @@
 //   artists.json  { v, built, a }
 
 // Subir este número cuando cambie el orden o el significado de alguna columna.
-export const FORMAT_VERSION = 1;
+// 2: qid puede venir vacío ("") en canciones y canales que vienen de MusicBrainz.
+export const FORMAT_VERSION = 2;
 
 // Columnas de cada fila. En world.json, art/place/sub son índices de las listas globales;
 // en los archivos por género, de las listas de ese archivo. sub = -1 si no tiene subgénero.
+// qid: código de Wikidata de la ficha (del artista en los canales); "" si viene solo de MusicBrainz.
 export const COLS = {
   songs: { yt: 0, title: 1, art: 2, year: 3, place: 4, fam: 5, sub: 6, qid: 7 },
   albums: { pl: 0, title: 1, art: 2, year: 3, place: 4, fam: 5, sub: 6, qid: 7 },
