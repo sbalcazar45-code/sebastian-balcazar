@@ -4,28 +4,39 @@
    IDEA: el globo como holograma en una sala oscura; la música brilla como señal en un radar.
    COLOR: fondo casi negro, superficies azul noche, cian para acciones y magenta para Plus y
    lo que está sonando; los colores de cada género quedan para pines, chips y tarjetas.
+   MODO CLARO: cada color tiene dos valores, light-dark(claro, oscuro). El navegador elige según
+   color-scheme: el del sistema, o el que la persona eligió con el botón de la cabecera
+   (<html data-theme="light|dark">, ver public/theme.js y src/ui/theme.js). El globo queda
+   siempre oscuro (scheme-dark en su sección), como una pantalla encendida.
+   «void» es el fondo de la página y también el texto sobre los botones cian y magenta: en
+   claro pasa a casi blanco, y el cian y el magenta se oscurecen para que ese texto se lea.
    TIPOGRAFÍA: Space Grotesk para el texto, JetBrains Mono para cifras, años y etiquetas. */
+
+/* Colores y sombras: Tailwind los conoce aquí (bg-neon, shadow-glow…) pero no crea las variables
+   (reference) y las clases apuntan a var(--color-…) (inline). Los valores van más abajo, en
+   :root y en .scheme-dark: así la sección del globo calcula sus propios colores oscuros aunque la
+   página esté en claro (el optimizador de CSS fija los valores de light-dark() donde se declaran). */
+@theme inline reference {
+  --color-void: var(--color-void);
+  --color-deep: var(--color-deep);
+  --color-panel: var(--color-panel);
+  --color-raise: var(--color-raise);
+  --color-edge: var(--color-edge);
+  --color-edge-hi: var(--color-edge-hi);
+  --color-ink: var(--color-ink);
+  --color-dim: var(--color-dim);
+  --color-neon: var(--color-neon);
+  --color-neon-ink: var(--color-neon-ink);
+  --color-pulse: var(--color-pulse);
+  --color-volt: var(--color-volt);
+  --shadow-glow: var(--shadow-glow);
+  --shadow-glow-pulse: var(--shadow-glow-pulse);
+  --shadow-float: var(--shadow-float);
+}
 
 @theme {
   --font-sans: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
-
-  --color-void: #03050c; /* fondo de la página */
-  --color-deep: #070b18; /* superficies: lista, diálogos */
-  --color-panel: #0b1224; /* superficies elevadas: filtros, tarjetas */
-  --color-raise: #111a33; /* hover */
-  --color-edge: #1b2748; /* líneas */
-  --color-edge-hi: #2c3d6b; /* líneas destacadas */
-  --color-ink: #e7f3ff; /* texto */
-  --color-dim: #8d9dc2; /* texto secundario (contraste 7:1 sobre deep) */
-  --color-neon: #2ee6ff; /* acción principal */
-  --color-neon-ink: #7ff0ff; /* enlaces y cifras destacadas */
-  --color-pulse: #ff3ec8; /* Plus, lo que suena, recorridos */
-  --color-volt: #b8ff4a; /* ecualizador */
-
-  --shadow-glow: 0 0 0 1px rgb(46 230 255 / 0.45), 0 0 24px -4px rgb(46 230 255 / 0.6);
-  --shadow-glow-pulse: 0 0 0 1px rgb(255 62 200 / 0.5), 0 0 24px -4px rgb(255 62 200 / 0.6);
-  --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.8);
 
   --animate-scan: scan 6s linear infinite;
   @keyframes scan {
@@ -66,7 +77,38 @@
 @custom-variant land (@media (max-width: 900px) and (orientation: landscape) and (max-height: 520px));
 
 @layer base {
+  /* paleta: light-dark(claro, oscuro) */
+  :root,
+  .scheme-dark {
+    --color-void: light-dark(#f3f6fb, #03050c); /* fondo de la página */
+    --color-deep: light-dark(#ffffff, #070b18); /* superficies: lista, diálogos */
+    --color-panel: light-dark(#edf2f9, #0b1224); /* superficies elevadas: filtros, tarjetas */
+    --color-raise: light-dark(#e2e9f5, #111a33); /* hover */
+    --color-edge: light-dark(#d5ddeb, #1b2748); /* líneas */
+    --color-edge-hi: light-dark(#b4c1da, #2c3d6b); /* líneas destacadas */
+    --color-ink: light-dark(#0a1530, #e7f3ff); /* texto */
+    --color-dim: light-dark(#4a5878, #8d9dc2); /* texto secundario (contraste 7:1 sobre deep) */
+    --color-neon: light-dark(#0e7490, #2ee6ff); /* acción principal */
+    --color-neon-ink: light-dark(#0b6680, #7ff0ff); /* enlaces y cifras destacadas */
+    --color-pulse: light-dark(#bd1c88, #ff3ec8); /* Plus, lo que suena, recorridos */
+    --color-volt: light-dark(#4d7c0f, #b8ff4a); /* ecualizador */
+
+    --shadow-glow:
+      0 0 0 1px color-mix(in oklab, var(--color-neon) 45%, transparent),
+      0 0 24px -4px color-mix(in oklab, var(--color-neon) 60%, transparent);
+    --shadow-glow-pulse:
+      0 0 0 1px color-mix(in oklab, var(--color-pulse) 50%, transparent),
+      0 0 24px -4px color-mix(in oklab, var(--color-pulse) 60%, transparent);
+    --shadow-float: 0 18px 50px -12px light-dark(rgb(16 32 64 / 0.22), rgb(0 0 0 / 0.8));
+  }
+  /* claro u oscuro según el sistema, salvo que la persona haya elegido uno */
   :root {
+    color-scheme: light dark;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
     color-scheme: dark;
   }
   /* sin esto, un texto largo dentro de una grilla o fila flexible la ensancha en vez de cortarse */
@@ -136,7 +178,7 @@
       0 0 0 1px var(--color-edge-hi);
   }
   dialog::backdrop {
-    background: rgb(3 5 12 / 0.78);
+    background: light-dark(rgb(16 28 56 / 0.4), rgb(3 5 12 / 0.78));
     backdrop-filter: blur(6px);
   }
   dialog h3 {
