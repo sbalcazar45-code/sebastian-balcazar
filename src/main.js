@@ -7,6 +7,8 @@ import { GEN, DESC, FAMSYN } from "./data/genres.js";
 import { LABELS } from "./data/labels.js";
 import { LIBS, SND_GEN, SND_SUB } from "./data/sounds.js";
 import { CURATED } from "./data/curated.js";
+import { Y0, Y1, baseMatch as matchYearsCountry, isFiltered, whyText, orderItems } from "./lib/filters.js";
+import { parseQuery, subsByLength } from "./lib/search.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
 import { buildTree, isNotMusic, nice, slug } from "./lib/subgenres.js";
@@ -57,8 +59,6 @@ const build = () => {
   dataVer++;
 };
 build();
-const Y0 = 1900,
-  Y1 = 2026;
 // Un solo género a la vez: gen es el índice en GEN (-1 = todavía no elegido, se ve la pantalla de inicio)
 // y sub el subgénero elegido dentro de él (una rama principal incluye sus ramas hijas).
 const state = {
@@ -123,9 +123,7 @@ const drawStats = () => {
 drawStats();
 
 /* filtering */
-const baseMatch = (d) =>
-  (d.year ? Math.max(Y0, d.year) >= state.y0 && d.year <= state.y1 : state.y0 === Y0 && state.y1 === Y1) &&
-  (!state.country || countryOf(d) === state.country);
+const baseMatch = (d) => matchYearsCountry(d, state, countryOf);
 /* subgéneros del género elegido, en ramas (src/lib/subgenres.js) */
 let treeCache = { key: "", t: null },
   selCache = { key: "", s: null };
@@ -153,53 +151,10 @@ const genMatch = (d) => {
   return !s || s.has(d.sub);
 };
 const match = (d) => baseMatch(d) && genMatch(d);
-const filtered = () => !!state.sub || state.y0 > Y0 || state.y1 < Y1 || !!state.country;
-const why = (d) => {
-  const p = [];
-  if (state.sub) p.push(nice(d.sub));
-  if (state.y0 > Y0 || state.y1 < Y1) p.push(`${state.y0} a ${state.y1}`);
-  if (state.country) p.push(state.country);
-  return "Coincide: " + p.join(", ");
-};
+const filtered = () => isFiltered(state);
+const why = (d) => whyText(d, state);
 let rndSeed = Math.random();
-const order = (arr) => {
-  const ya = (d) => d.year || 9999;
-  if (state.sort === "old") return arr.sort((a, b) => ya(a) - ya(b));
-  if (state.sort === "new") return arr.sort((a, b) => (b.year || 0) - (a.year || 0));
-  if (state.sort === "rnd") {
-    const h = (s) => {
-      let x = 0;
-      for (const c of s) x = (x * 31 + c.charCodeAt(0) + rndSeed * 1e6) % 1e9;
-      return x;
-    };
-    return arr.sort((a, b) => h(a.id) - h(b.id));
-  }
-  const mix = (list) => {
-    const by = new Map();
-    list
-      .sort((a, b) => ya(a) - ya(b))
-      .forEach((d) => {
-        const c = countryOf(d);
-        if (!by.has(c)) by.set(c, []);
-        by.get(c).push(d);
-      });
-    const qs = [...by.values()].sort((a, b) => b.length - a.length),
-      out = [];
-    let i = 0,
-      more = true;
-    while (more) {
-      more = false;
-      for (const q of qs)
-        if (i < q.length) {
-          out.push(q[i]);
-          more = true;
-        }
-      i++;
-    }
-    return out;
-  };
-  return mix(arr.filter((d) => d.cur)).concat(mix(arr.filter((d) => !d.cur)));
-};
+const order = (arr) => orderItems(arr, state.sort, countryOf, rndSeed);
 
 const chipHTML = (label, c, attrs, pressed, n, dis) =>
   `<button class="chip" type="button" style="--c:${c}" aria-pressed="${pressed}" ${attrs} ${dis ? "disabled" : ""}><i></i>${esc(label)} <small>${n}</small></button>`;
@@ -1698,72 +1653,19 @@ const drawSample = () => {
 drawSample();
 
 /* friendly search */
-const has = (t, w) => (" " + t + " ").includes(" " + w + " ");
 const nn = (d) => d._n || (d._n = norm(d.art + " " + d.obra));
-let subsByLen = GEN.flatMap((g, i) => g.s.map((s) => [s, i])).sort((a, b) => b[0].length - a[0].length);
+let subsByLen = subsByLength(GEN);
 let cityByLen = Object.entries(CITIES).sort((a, b) => b[1][0].length - a[1][0].length);
-function parseQ(raw) {
-  let t = norm(raw);
-  const out = { subs: [], gens: [], city: "", country: "", y0: 0, y1: 0 };
-  let m = t.match(/\b(19[0-9]{2}|20[0-2][0-9])s?\b/);
-  if (m) {
-    const y = +m[1],
-      d = y - (y % 10);
-    out.y0 = d;
-    out.y1 = d + 9;
-    t = t.replace(m[0], " ");
-  } else if ((m = t.match(/\b(?:anos|decada de los|decada del|los)?\s*([2-9]0)s?\b/))) {
-    const d = 1900 + +m[1];
-    out.y0 = d;
-    out.y1 = d + 9;
-    t = t.replace(m[0], " ");
-  }
-  for (const [s, i] of subsByLen) {
-    const n = norm(s);
-    if (has(t, n)) {
-      out.subs.push(s);
-      out.gens.push(i);
-      t = (" " + t + " ").replace(" " + n + " ", " ").trim();
-    }
-  }
-  for (const [k, c] of cityByLen) {
-    const n = norm(c[0].split(",")[0]);
-    if (n.length > 2 && has(t, n)) {
-      out.city = k;
-      t = (" " + t + " ").replace(" " + n + " ", " ").trim();
-      break;
-    }
-  }
-  if (!out.city) {
-    for (const c of countries) {
-      const n = norm(c);
-      if (has(t, n)) {
-        out.country = c;
-        t = (" " + t + " ").replace(" " + n + " ", " ").trim();
-        break;
-      }
-    }
-  }
-  if (!out.city && !out.country) {
-    for (const w of t.split(" ")) {
-      const hit = Object.entries(ADJ).find(([a]) => w.startsWith(a));
-      if (hit) {
-        out.country = hit[1];
-        break;
-      }
-    }
-  }
-  if (!out.subs.length) {
-    for (const [i, ws] of FAMSYN) {
-      if (ws.some((w) => has(t, w))) out.gens.push(i);
-    }
-  }
-  if (!out.subs.length && !out.gens.length && !out.city && !out.country && !out.y0) {
-    const a = DATA.find((d) => nn(d).includes(t));
-    if (a && t.length > 2) out.art = a.id;
-  }
-  return out;
-}
+// búsqueda en lenguaje natural (src/lib/search.js) con el vocabulario de lo ya descargado
+const parseQ = (raw) =>
+  parseQuery(raw, {
+    subsByLen,
+    cityByLen,
+    countries,
+    adj: ADJ,
+    famSyn: FAMSYN,
+    findArt: (t) => DATA.find((d) => nn(d).includes(t))?.id,
+  });
 function applyQ(raw) {
   const p = parseQ(raw);
   const tg = p.gens.length ? p.gens[0] : -1;
@@ -2064,7 +1966,7 @@ function refreshIndexes() {
       SUBIDX.get(k).push(d);
     }
   }
-  subsByLen = GEN.flatMap((g, i) => g.s.map((s) => [s, i])).sort((a, b) => b[0].length - a[0].length);
+  subsByLen = subsByLength(GEN);
   cityByLen = Object.entries(CITIES)
     .filter(([k, c]) => c[0] !== c[1])
     .sort((a, b) => (b[0][0] !== "p") - (a[0][0] !== "p") || b[1][0].length - a[1][0].length);
