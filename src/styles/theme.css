@@ -128,9 +128,45 @@
   h4 {
     margin-block: 1.33em;
   }
-  /* sin margin: auto los diálogos quedan pegados arriba a la izquierda en vez de centrados */
+  /* diálogos: centrados (sin margin: auto quedan arriba a la izquierda), oscuros y con fondo desenfocado */
   dialog {
     margin: auto;
+    border: 0;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: min(560px, 92vw);
+    background: var(--color-deep);
+    color: var(--color-ink);
+    box-shadow:
+      var(--shadow-float),
+      0 0 0 1px var(--color-edge-hi);
+  }
+  dialog::backdrop {
+    background: rgb(3 5 12 / 0.78);
+    backdrop-filter: blur(6px);
+  }
+  dialog h3 {
+    margin: 0 0 10px;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  dialog :is(ol, p) {
+    font-size: 15px;
+  }
+  /* campos de formulario */
+  select,
+  input:is([type="text"], [type="url"], [type="number"], [type="email"]) {
+    width: 100%;
+    min-height: 44px;
+    border: 1.5px solid var(--color-edge);
+    border-radius: 10px;
+    background: var(--color-deep);
+    padding: 8px 10px;
+    font-size: 16px;
+  }
+  select:focus,
+  input:is([type="text"], [type="url"], [type="number"], [type="email"]):focus {
+    border-color: var(--color-neon);
   }
   /* Tailwind quita las viñetas de las listas: el contenido escrito las conserva */
   dialog ol,

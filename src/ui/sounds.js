@@ -78,7 +78,7 @@ export function setupSounds(app) {
     }
     $("sndLibs").innerHTML = LIBS.map(
       (l) =>
-        `<div class="lib"><span class="badge">${esc(l.t)}</span><b>${esc(l.n)}</b><p>${esc(l.d)}</p><p class="meta">Licencia: ${esc(l.l)}</p><a href="${l.u}" target="_blank" rel="noopener">Abrir ${esc(l.n)}</a></div>`,
+        `<div class="flex flex-col gap-1.5 rounded-[14px] border-[1.5px] border-edge bg-deep px-4 py-3.5"><span class="self-start rounded-md border border-edge bg-panel px-2 py-px font-mono text-xs font-bold tracking-tight">${esc(l.t)}</span><b class="text-[17px]">${esc(l.n)}</b><p class="m-0 text-sm">${esc(l.d)}</p><p class="m-0 text-[13px] text-dim">Licencia: ${esc(l.l)}</p><a class="mt-auto self-start text-sm font-bold text-neon-ink" href="${l.u}" target="_blank" rel="noopener">Abrir ${esc(l.n)}</a></div>`,
     ).join("");
     draw();
     $("sounds").showModal();

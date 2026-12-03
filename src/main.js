@@ -160,6 +160,12 @@ const order = (arr) => orderItems(arr, state.sort, countryOf, rndSeed);
 
 const chipHTML = (label, c, attrs, pressed, n, dis) =>
   `<button class="chip" type="button" style="--c:${c}" aria-pressed="${pressed}" ${attrs} ${dis ? "disabled" : ""}><i></i>${esc(label)} <small>${n}</small></button>`;
+// Clases de Tailwind de los filtros: grupo de subgéneros (achica sus chips), su título y la fila de chips.
+const FW = {
+  subs: "-mt-0.5 mb-3 border-l-[3px] border-(--c) py-0.5 pl-2.5 [&_.chip]:min-h-8 [&_.chip]:px-2.5 [&_.chip]:py-[3px] [&_.chip]:text-[13px]",
+  subsP: "mt-0 mb-1.5 text-[13px] font-semibold text-dim",
+  chips: "flex flex-wrap gap-1.5",
+};
 const SUB_LIM = 12;
 const renderChips = () => {
   const g = state.gen;
@@ -173,7 +179,7 @@ const renderChips = () => {
     t = treeOf(g);
   $("genbar").style.setProperty("--c", G.c);
   $("genbar").innerHTML =
-    `<span class="gname"><i></i>${esc(G.n)} <small>${fmtN(pool.length)}</small></span>` +
+    `<span class="inline-flex items-center gap-2 text-lg font-extrabold"><i class="size-3.5 flex-none rounded-full bg-(--c) shadow-[0_0_8px_var(--c)]"></i>${esc(G.n)} <small class="font-mono text-[13px] font-semibold tracking-tight text-dim">${fmtN(pool.length)}</small></span>` +
     `<button class="linkbtn" type="button" id="changeGen">Cambiar género</button>`;
   const cnt = new Map();
   for (const d of pool) {
@@ -190,18 +196,18 @@ const renderChips = () => {
   if (selRoot && !shown.includes(selRoot)) shown = [...shown, selRoot];
   let h = "";
   if (roots.length)
-    h += `<div class="subs" style="--c:${G.c}"><p>Subgéneros de ${esc(G.n)}</p><div class="chips" role="group" aria-label="Subgéneros">${shown.map((r) => chip(r, tot(r))).join("")}${
+    h += `<div class="${FW.subs}" style="--c:${G.c}"><p class="${FW.subsP}">Subgéneros de ${esc(G.n)}</p><div class="${FW.chips}" role="group" aria-label="Subgéneros">${shown.map((r) => chip(r, tot(r))).join("")}${
       roots.length > SUB_LIM
         ? `<button class="linkbtn min-h-10 self-center px-1.5! text-[13px]!" type="button" id="allSubs" aria-expanded="${state.allSubs}">${state.allSubs ? "Ver menos" : `Ver los ${roots.length}`}</button>`
         : ""
     }</div></div>`;
   const kids = selRoot ? (t.kids.get(selRoot) || []).filter((k) => n(k) || k === state.sub) : [];
   if (kids.length)
-    h += `<div class="subs lvl2" style="--c:${G.c}"><p>Ramas de ${esc(nice(selRoot))}</p><div class="chips" role="group" aria-label="Ramas de ${esc(nice(selRoot))}">${kids.map((k) => chip(k, n(k))).join("")}</div></div>`;
+    h += `<div class="${FW.subs} ml-3.5" style="--c:${G.c}"><p class="${FW.subsP}">Ramas de ${esc(nice(selRoot))}</p><div class="${FW.chips}" role="group" aria-label="Ramas de ${esc(nice(selRoot))}">${kids.map((k) => chip(k, n(k))).join("")}</div></div>`;
   // subgénero que llegó por la búsqueda o la URL y no está en el árbol (por ejemplo, uno curado)
   if (state.sub && !selRoot) {
     const s = selSubs();
-    h += `<div class="subs" style="--c:${G.c}"><p>Subgénero elegido</p><div class="chips">${chip(state.sub, pool.filter((d) => s.has(d.sub)).length)}</div></div>`;
+    h += `<div class="${FW.subs}" style="--c:${G.c}"><p class="${FW.subsP}">Subgénero elegido</p><div class="${FW.chips}">${chip(state.sub, pool.filter((d) => s.has(d.sub)).length)}</div></div>`;
   }
   $("subs").innerHTML = h;
 };
@@ -280,7 +286,7 @@ const render = () => {
           .slice(0, 6)
       : [];
   $("pulse").innerHTML = top.length
-    ? `<p>Subgéneros con más canciones aquí</p><div class="chips">${top.map(([sb, n]) => chipHTML(nice(sb), GEN[state.gen].c, `data-ps="${esc(sb)}"`, false, fmtN(n))).join("")}</div>`
+    ? `<p class="mt-0 mb-2 font-bold">Subgéneros con más canciones aquí</p><div class="${FW.chips}">${top.map(([sb, n]) => chipHTML(nice(sb), GEN[state.gen].c, `data-ps="${esc(sb)}"`, false, fmtN(n))).join("")}</div>`
     : "";
   lastShown = shown.map((d) => d.id);
   drawPlayAll(shown);
@@ -1685,8 +1691,8 @@ function applyQ(raw) {
   const sk = p.subs[0] || (p.gens.length ? GEN[p.gens[0]].n : ""),
     gi = p.gens[0];
   let html = bits.length
-    ? `<p class="got">Entendí: ${esc(bits.join(", "))}. Encontré ${n} ${n === 1 ? "ficha" : "fichas"}.</p>`
-    : `<p class="got">No reconocí un artista, estilo, lugar ni época en «${esc(raw)}».</p><p>Prueba con un artista, un estilo (cumbia, tango, rock nacional), un lugar (Lima, Chile) o una década (años 70).</p>`;
+    ? `<p class="font-bold">Entendí: ${esc(bits.join(", "))}. Encontré ${n} ${n === 1 ? "ficha" : "fichas"}.</p>`
+    : `<p class="font-bold">No reconocí un artista, estilo, lugar ni época en «${esc(raw)}».</p><p>Prueba con un artista, un estilo (cumbia, tango, rock nacional), un lugar (Lima, Chile) o una década (años 70).</p>`;
   if (sk && DESC[sk]) {
     const where = d3
       .rollups(
@@ -1697,7 +1703,7 @@ function applyQ(raw) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
       .map(([c]) => CITIES[c][0]);
-    html += `<div class="style" style="--c:${GEN[gi].c}"><b>Qué es ${esc(sk)}</b>${esc(DESC[sk])}${where.length ? ` En el mapa: ${esc(where.join(", "))}.` : ""}</div>`;
+    html += `<div class="mt-2.5 mb-1 border-l-4 border-(--c) py-1.5 pl-3 text-sm" style="--c:${GEN[gi].c}"><b class="block text-base">Qué es ${esc(sk)}</b>${esc(DESC[sk])}${where.length ? ` En el mapa: ${esc(where.join(", "))}.` : ""}</div>`;
   }
   html += `<button class="linkbtn" type="button" id="undoQ">Quitar esta búsqueda</button>`;
   $("learn").innerHTML = html;
@@ -1727,13 +1733,19 @@ const TIPS = [
   "música de Lagos",
   "años 80 Argentina",
 ];
+// Clases de Tailwind de las sugerencias: títulos de grupo y punto de color (--c) de estilos y lugares.
+// opt (components.css) es también el enganche del teclado y los clics.
+const SW = {
+  h: "mx-4 mt-2 mb-1 text-[12.5px] font-bold text-dim",
+  dot: "mx-[11px] size-3.5 flex-none rounded-full bg-(--c) shadow-[0_0_8px_var(--c)]",
+};
 function showSug() {
   const raw = $("q").value,
     t = norm(raw);
   sugItems = [];
   let h = "";
   if (!t) {
-    h = `<h5>Prueba buscar</h5><div class="tips">${TIPS.map((x) => `<button type="button" data-tip="${esc(x)}">${esc(x)}</button>`).join("")}</div><h5>Cómo funciona</h5><p style="margin:0 16px 8px;font-size:13.5px;color:var(--muted)">Combina artista, estilo, lugar y época en una sola frase. Te contamos qué entendimos y qué es cada estilo.</p>`;
+    h = `<h5 class="${SW.h}">Prueba buscar</h5><div class="flex flex-wrap gap-1.5 px-4 pt-1 pb-2">${TIPS.map((x) => `<button class="min-h-[34px] cursor-pointer rounded-full border-[1.5px] border-edge bg-deep px-3 text-[13.5px] hover:border-neon" type="button" data-tip="${esc(x)}">${esc(x)}</button>`).join("")}</div><h5 class="${SW.h}">Cómo funciona</h5><p class="mx-4 mt-0 mb-2 text-[13.5px] text-dim">Combina artista, estilo, lugar y época en una sola frase. Te contamos qué entendimos y qué es cada estilo.</p>`;
   } else {
     const arts = [];
     for (const d of DATA) {
@@ -1765,36 +1777,36 @@ function showSug() {
       .filter(([k, c]) => norm(c[0]).includes(t) || norm(c[1]).includes(t))
       .slice(0, 3);
     sugItems.push({ k: "q" });
-    h += `<button class="opt" role="option" type="button" data-i="0"><span class="dot" style="--c:var(--hot)"></span><span><span class="t">Buscar «${esc(raw)}»</span><span class="d">Combina todo lo que escribiste</span></span></button>`;
+    h += `<button class="opt" role="option" type="button" data-i="0"><span class="${SW.dot}" style="--c:var(--hot)"></span><span><span class="block font-bold">Buscar «${esc(raw)}»</span><span class="block text-[13px] text-dim">Combina todo lo que escribiste</span></span></button>`;
     if (arts.length) {
-      h += `<h5>Artistas y obras</h5>`;
+      h += `<h5 class="${SW.h}">Artistas y obras</h5>`;
       arts.forEach((d) => {
         sugItems.push({ k: "a", id: d.id });
         const g = GEN[d.gen];
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${g.c}">${esc(ini(d.art))}</span><span><span class="t">${esc(d.art)}</span><span class="d">${esc(d.song || d.obra)}${d.year ? ", " + d.year : ""}. Estilo: ${esc(d.sub)}, ${esc(CITIES[d.city][0])}</span></span></button>`;
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${g.c}">${esc(ini(d.art))}</span><span><span class="block font-bold">${esc(d.art)}</span><span class="block text-[13px] text-dim">${esc(d.song || d.obra)}${d.year ? ", " + d.year : ""}. Estilo: ${esc(d.sub)}, ${esc(CITIES[d.city][0])}</span></span></button>`;
       });
     }
     if (other.length) {
-      if (!arts.length) h += `<h5>Artistas y obras</h5>`;
+      if (!arts.length) h += `<h5 class="${SW.h}">Artistas y obras</h5>`;
       other.forEach((a) => {
         const g = genOfArt(a);
         sugItems.push({ k: "ag", v: a[0], g });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${GEN[g].c}">${esc(ini(a[0]))}</span><span><span class="t">${esc(a[0])}</span><span class="d">En ${esc(GEN[g].n)}</span></span></button>`;
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${GEN[g].c}">${esc(ini(a[0]))}</span><span><span class="block font-bold">${esc(a[0])}</span><span class="block text-[13px] text-dim">En ${esc(GEN[g].n)}</span></span></button>`;
       });
     }
     if (sty.length) {
-      h += `<h5>Estilos</h5>`;
+      h += `<h5 class="${SW.h}">Estilos</h5>`;
       sty.forEach((x) => {
         sugItems.push({ k: "s", v: x.s });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="dot" style="--c:${GEN[x.i].c}"></span><span><span class="t">${esc(x.s)}</span><span class="d">${esc(DESC[x.s] || "")}</span></span></button>`;
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:${GEN[x.i].c}"></span><span><span class="block font-bold">${esc(x.s)}</span><span class="block text-[13px] text-dim">${esc(DESC[x.s] || "")}</span></span></button>`;
       });
     }
     if (pls.length) {
-      h += `<h5>Lugares</h5>`;
+      h += `<h5 class="${SW.h}">Lugares</h5>`;
       pls.forEach(([k, c]) => {
         const n = DATA.filter((d) => d.city === k).length;
         sugItems.push({ k: "c", v: k });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="dot" style="--c:#2ee6ff"></span><span><span class="t">${esc(c[0])}</span><span class="d">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:#2ee6ff"></span><span><span class="block font-bold">${esc(c[0])}</span><span class="block text-[13px] text-dim">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
       });
     }
   }
