@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ground support LED Riesco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+/* VOICE work: plano técnico para rigger, productor y prevencionista; sobrio y exacto
+   IDEA una lámina de ingeniería de rigging: cajetín, cotas, pasos numerados como en obra
+   PICTURE el modelo 3D de Blender girable, con el izaje y la pantalla animada
+   COLOUR blanco, tinta negra, naranja de eslinga #ff5a00 para seguridad, azul LED #0a5cff
+   TYPE Archivo ancho 112 / 800 para títulos y cifras + Archivo
+   LAYOUT título y cifras arriba, visor a todo el ancho; en teléfono se apilan */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#ececec);--mut:light-dark(#5b5f66,#a3a7ad);--rule:light-dark(#d9dbde,#2c2e31);--panel:light-dark(#f4f5f6,#17181a);--org:#ff5a00;--blue:light-dark(#0a5cff,#5b8dff);--ok:light-dark(#0a7a3d,#3fcf7d);--bad:light-dark(#c8102e,#ff5c6c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);text-wrap:balance}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:18px;text-wrap:balance}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{border-top:8px solid var(--ink);padding-bottom:clamp(20px,3vw,36px)}
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+.lead{font-size:18px;margin-top:14px}
+.lead b{color:var(--org)}
+.meta{color:var(--mut);font-size:14px;margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.kpi{background:var(--bg);padding:14px 16px}
+.kpi b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(26px,3.4vw,38px);line-height:1;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi.warn b{color:var(--org)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:6px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:none}
+.viewer{position:relative;height:min(68vh,640px);min-height:380px;background:#0b0c0e;border-radius:4px;overflow:hidden}
+.viewer canvas{display:block;width:100%;height:100%;touch-action:none}
+.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .6s}
+.load{position:absolute;left:16px;bottom:16px;color:#fff;font-size:14px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:4px}
+.hud{position:absolute;right:12px;top:12px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:4px;font-size:14px;text-align:right}
+.hud b{font-size:20px;font-stretch:112%}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ctrl button,.ctrl label.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctrl button:focus-visible,.ctrl label.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.ctrl .range{display:flex;align-items:center;gap:10px;flex:1 1 260px}
+.ctrl input[type=range]{flex:1;accent-color:var(--org);height:44px}
+.ctrl output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.stepnote{margin-top:10px;color:var(--mut);font-size:15px;min-height:1.6em}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gal figure{margin:0}
+.gal img{width:100%;display:block;border-radius:3px;background:#111;aspect-ratio:16/9;object-fit:cover}
+.gal figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+.alt{background:var(--panel)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center}
+.bar .t{height:26px;background:var(--rule);position:relative;border-radius:2px}
+.bar .t i{position:absolute;inset:0 auto 0 0;background:var(--ok);border-radius:2px}
+.bar.no .t i{background:var(--bad)}
+.bar .t s{position:absolute;top:-4px;bottom:-4px;left:80%;border-left:2px dashed var(--ink)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.small{font-size:14px;color:var(--mut)}
+.fig{position:relative;min-height:520px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:14px Archivo,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--rule)}
+ol.steps li::before{content:counter(s);font-stretch:112%;font-weight:800;font-size:40px;line-height:.9;color:var(--ink)}
+ol.steps.lift li::before{color:var(--org)}
+ol.steps p{margin:0;max-width:72ch}
+.hold{display:inline-block;margin-top:6px;font-size:14px;font-weight:700;color:var(--org)}
+.check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;padding:0;margin:0;list-style:none}
+.check li{padding-left:22px;position:relative}
+.check li::before{content:"";position:absolute;left:0;top:.45em;width:11px;height:11px;border:2px solid var(--org)}
+.risk td:first-child{font-weight:700}
+.files code{font-size:14px;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--rule);color:var(--mut);font-size:14px}
+@media(max-width:860px){.head,.two{grid-template-columns:minmax(0,1fr)}.gal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){h1{font-size:30px}.lead{font-size:16px}.top .meta{display:none}.kpi{padding:10px 12px}.kpi b{font-size:24px}.fig{min-height:400px}.gal{grid-template-columns:minmax(0,1fr)}.check{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:6.5em minmax(0,1fr) 3.6em}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}.stack td:empty{display:none}.viewer{height:56vh}}
+@media(prefers-reduced-motion:reduce){.poster{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap head">
+    <div>
+      <h1>Ground support para pantalla LED de 26 × 6 m</h1>
+      <p class="lead">6 torres de truss 50×50 con motores de 2 t levantan el header y la pantalla. El motor más cargado trabaja al <b>73 %</b>, bajo el límite de 80 %. 8 vientos van a piso, anclados a estanques IBC de 1.000 L de agua.</p>
+      <p class="meta">Expo Center, Espacio Riesco, Huechuraba · Silver truss 50×50 aluminio, tubo Ø50×3 mm · Propuesta estructural, rev. A, 7 dic 2026</p>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>6,2 t</b><span>carga izada total</span></div>
+      <div class="kpi warn"><b>73 %</b><span>motor más cargado (1.461 kg)</span></div>
+      <div class="kpi"><b>10,7 m</b><span>altura total de la estructura</span></div>
+      <div class="kpi"><b>2,0–8,0 m</b><span>borde inferior y superior del LED</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+  <a href="#visor">Visor 3D</a><a href="#renders">Renders</a><a href="#torres">Por qué 6 torres</a><a href="#materiales">Materiales</a><a href="#calculo">Memoria de cálculo</a><a href="#montaje">Montaje</a><a href="#izaje">Izaje seguro</a><a href="#pendientes">Pendientes</a>
+</nav>
+
+<section class="band" id="visor">
+  <div class="wrap">
+    <div class="viewer" id="viewer">
+      <img class="poster" id="poster" src="img/hero.jpg" alt="Render de la estructura con la pantalla LED encendida">
+      <div class="load" id="load">Cargando modelo 3D…</div>
+      <div class="hud" id="hud">Eje header<br><b id="hudz">8,65 m</b></div>
+    </div>
+    <div class="ctrl" role="group" aria-label="Fases de montaje">
+      <button id="s1" data-step="1" aria-pressed="false">1 Bases</button>
+      <button id="s2" data-step="2" aria-pressed="false">2 Torres</button>
+      <button id="s3" data-step="3" aria-pressed="false">3 Vientos</button>
+      <button id="s4" data-step="4" aria-pressed="false">4 Header</button>
+      <button id="s5" data-step="5" aria-pressed="false">5 Izaje</button>
+      <button id="s6" data-step="6" aria-pressed="true">6 Final</button>
+    </div>
+    <div class="ctrl">
+      <div class="range"><label for="hz">Altura del header</label><input id="hz" type="range" min="1.6" max="8.65" step="0.05" value="8.65"><output id="hzo">8,65 m</output></div>
+      <label class="btn" for="logo" style="display:inline-flex;align-items:center">Cargar logo<input id="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+      <button id="spin" aria-pressed="false">Giro automático</button>
+    </div>
+    <p class="stepnote" id="note">Estructura en trim: pantalla de 2,0 a 8,0 m, carros con seguro mecánico y motores bloqueados. Arrastra para girar, rueda o pellizco para acercar.</p>
+  </div>
+</section>
+
+<section class="band alt" id="renders">
+  <div class="wrap">
+    <h2>Renders de Blender</h2>
+    <div class="gal">
+      <figure><img src="img/hero.jpg" alt="Vista general" loading="lazy"><figcaption>Vista general desde público.</figcaption></figure>
+      <figure><img src="img/front.jpg" alt="Elevación frontal" loading="lazy"><figcaption>Elevación frontal: 6 torres a 5,5 m entre ejes.</figcaption></figure>
+      <figure><img src="img/rear.jpg" alt="Vista trasera" loading="lazy"><figcaption>Trasera: vientos e IBC de contrapeso.</figcaption></figure>
+      <figure><img src="img/detail.jpg" alt="Detalle cabezal" loading="lazy"><figcaption>Cabezal porta motor, motor 2 t, carro y cubo frontal.</figcaption></figure>
+      <figure><img src="img/izaje.jpg" alt="Fase de izaje" loading="lazy"><figcaption>Izaje: la pantalla se cuelga fila a fila.</figcaption></figure>
+      <figure><img src="img/side.jpg" alt="Elevación lateral" loading="lazy"><figcaption>Elevación lateral: header 0,58 m delante de las torres.</figcaption></figure>
+    </div>
+    <p class="small" style="margin-top:12px">El contenido de la pantalla es provisorio hasta tener el logo. En el visor puedes cargarlo con «Cargar logo».</p>
+  </div>
+</section>
+
+<section class="band" id="torres">
+  <div class="wrap two">
+    <div>
+      <h2>El boceto con 4 torres sobrecarga los motores de 2 t</h2>
+      <p>Con 4 torres, cada motor central recibe 2,15 t, más que su capacidad. Con 5 queda al 86 % y no deja margen para desniveles entre motores. Con 6 torres a 5,5 m, el motor más cargado llega a 1,46 t (73 %). Las torres extremas quedan a la vista a los lados de la pantalla, como en tu boceto.</p>
+      <p class="small">Uso de motor = reacción del header + cubo, carro y accesorios (85 kg). Límite de trabajo: 80 % de la carga nominal (WLL).</p>
+    </div>
+    <div class="bars" id="bars"></div>
+  </div>
+</section>
+
+<section class="band alt" id="materiales">
+  <div class="wrap">
+    <h2>Material de bodega y accesorios de rigging</h2>
+    <div class="two">
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Elemento (bodega)</th><th class="n">Cant.</th><th>Uso</th></tr></thead>
+        <tbody>
+          <tr><td>Truss 50×50 aluminio 3 m</td><td class="n">23</td><td>18 en torres (3 por torre), 5 en header</td></tr>
+          <tr><td>Truss 50×50 aluminio 2 m</td><td class="n">17</td><td>12 outriggers adelante y atrás, 5 en header</td></tr>
+          <tr><td>Truss 50×50 aluminio 1 m</td><td class="n">18</td><td>6 en tope de torre, 12 outriggers laterales</td></tr>
+          <tr><td>Cubo 50×50</td><td class="n">12</td><td>6 bases de torre, 6 nudos frontales del header</td></tr>
+          <tr><td>Cubo carro truss 50×50</td><td class="n">6</td><td>1 por torre, sube con el header</td></tr>
+          <tr><td>Soporte porta motor</td><td class="n">6</td><td>Cabezal de cada torre</td></tr>
+          <tr><td>Motor de cadena 2 t</td><td class="n">7</td><td>6 en uso, 1 de respaldo</td></tr>
+          <tr class="tot"><td>Truss total</td><td class="n">121 m</td><td>Aprox. 1,3 t de aluminio (11 kg/m, estimado)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Accesorio</th><th class="n">Cant.</th><th>Especificación</th></tr></thead>
+        <tbody>
+          <tr><td>Conectores cónicos (spigot, 2 pasadores, 2 R‑clip)</td><td class="n">330</td><td>75 uniones × 4, más 10 % de repuesto</td></tr>
+          <tr><td>Controlador de motores</td><td class="n">1</td><td>8 canales, mando de grupo y parada de emergencia</td></tr>
+          <tr><td>Bumper LED 1 m</td><td class="n">26</td><td>Según fabricante del LED</td></tr>
+          <tr><td>Eslinga redonda 1 t, 1 m</td><td class="n">52</td><td>2 por bumper, en canasto sobre cordones superiores</td></tr>
+          <tr><td>Grillete lira 3,25 t</td><td class="n">80</td><td>Bumpers (52), vientos (16), respaldo</td></tr>
+          <tr><td>Cable de acero de seguridad 8 mm</td><td class="n">32</td><td>26 bumpers y 6 carros a cabezal</td></tr>
+          <tr><td>Eslinga redonda 2 t, 2 m</td><td class="n">14</td><td>8 amarres de viento a torre, 6 de motor a cabezal</td></tr>
+          <tr><td>Eslinga de amarre con trinquete, 50 mm × 14 m</td><td class="n">8</td><td>Vientos, LC 2.500 daN</td></tr>
+          <tr><td>Estanque IBC 1.000 L con agua</td><td class="n">8</td><td>Contrapeso de vientos, sobre goma de 10 mm</td></tr>
+          <tr><td>Placa de reparto 1,2 × 1,2 m</td><td class="n">6</td><td>Terciado de 18 mm bajo cada base</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="small" style="margin-top:12px">Las cantidades son las que pide el diseño. Cruzar con el stock real de bodega antes de cargar el camión.</p>
+  </div>
+</section>
+
+<section class="band" id="calculo">
+  <div class="wrap">
+    <h2>Memoria de cálculo: todos los elementos con margen</h2>
+    <div class="two">
+      <div>
+        <div class="fig" id="sec"><svg role="img" aria-label="Corte lateral con cotas"></svg></div>
+        <p class="small">Corte lateral. El LED cuelga 0,58 m delante del eje de las torres. Ese desplazamiento genera un momento, y lo toma el viento trasero.</p>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Verificación</th><th class="n">Solicitación</th><th class="n">Capacidad</th><th class="n">Uso</th></tr></thead>
+        <tbody id="calc"></tbody>
+      </table>
+      <h3 style="margin-top:22px">Cargas consideradas</h3>
+      <table><tbody>
+        <tr><td>LED 156 m² × 35 kg/m², con bumpers y cableado (estimado)</td><td class="n">5.460 kg</td></tr>
+        <tr><td>Header de 28 m de truss 50×50 (11 kg/m) y 6 cubos</td><td class="n">398 kg</td></tr>
+        <tr><td>6 carros, 60 kg cada uno (estimado)</td><td class="n">360 kg</td></tr>
+        <tr class="tot"><td>Total izado</td><td class="n">6.218 kg</td></tr>
+      </tbody></table>
+      <p class="small" style="margin-top:10px">Header continuo de 5 tramos de 5,5 m con w = 221 kg/m en todo el largo (conservador). Reacciones: extremos 480 kg, segundos 1.376 kg, centrales 1.184 kg. Aluminio 6082‑T6 con tensión admisible de 100 MPa (zona afectada por soldadura), E = 70 GPa. Estructura interior, sin viento. La acción horizontal se toma como 2,5 % de la carga vertical más el efecto de la excentricidad, con factor 1,5. Referencias: ANSI E1.21, EN 17115 y motores BGV‑D8+.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="montaje">
+  <div class="wrap two">
+    <div>
+      <h2>Montaje paso a paso</h2>
+      <p>Las torres se arman acostadas en el piso, con motor, carro y vientos ya instalados. Así casi no hay trabajo en altura. Cuadrilla: 1 jefe de rigging, 6 riggers, 1 operador de manipulador telescópico y 1 prevencionista. Tiempo estimado: 6 a 8 horas sin contar el LED.</p>
+      <ol class="steps">
+        <li><div><h3>Replanteo</h3><p>Trazar con tiza la línea de pantalla y los ejes de torre a ±2,75, ±8,25 y ±13,75 m del centro. El frente del LED va 0,58 m delante de esa línea. Marcar los 8 puntos de IBC a 8 m de cada torre.</p></div></li>
+        <li><div><h3>Bases</h3><p>Placa de reparto, cubo base, outriggers de 2 m adelante y atrás y de 1 m a los lados. Nivelar con los husillos hasta que la burbuja quede al centro.</p></div></li>
+        <li><div><h3>Torre en el piso</h3><p>Unir base con 3 + 3 + 3 + 1 m, con la torre acostada hacia atrás. Pasar el carro antes de poner el cabezal. Colgar el motor del cabezal y amarrar los vientos al tope con eslinga redonda de 2 t y grillete. Revisar cada pasador y R‑clip.</p></div></li>
+        <li><div><h3>Levantar la torre</h3><p>El manipulador levanta desde el tope mientras el pie queda trabado en la base. Dos personas controlan con cuerdas guía desde los lados, nunca desde atrás ni debajo. Se despeja una zona de 13 m. Con la torre vertical se conecta a la base y se verifica el plomo.</p><span class="hold">Punto de control: la torre no se suelta hasta tener los vientos tensados</span></div></li>
+        <li><div><h3>Vientos a IBC</h3><p>Llenar el IBC con 1.000 L antes de tensar. Pasar la eslinga bajo el pallet, por el lado de la torre, nunca por la jaula. Tensar a mano con el trinquete solo hasta quitar la comba. Mantener 8 m en planta entre torre e IBC.</p></div></li>
+        <li><div><h3>Header a nivel de piso</h3><p>Con los carros abajo, apernar los cubos frontales a cada carro. Unir los tramos de 3 + 2 m entre cubos, apoyados en caballetes a 1,6 m de eje. Medir el largo: 28 m entre caras extremas.</p></div></li>
+        <li><div><h3>Bumpers y seguros</h3><p>Colgar 26 bumpers de 1 m, cada uno con 2 eslingas redondas de 1 t en canasto y su cable de seguridad. Luego se cuelga el LED fila por fila, como indica el procedimiento de izaje.</p></div></li>
+        <li><div><h3>Trim y cierre</h3><p>En 8,65 m de eje se pone el seguro mecánico de cada carro y el cable de seguridad entre carro y cabezal. Re‑tensar los vientos, verificar plomo y nivel, y firmar la entrega.</p></div></li>
+      </ol>
+    </div>
+    <div id="izaje">
+      <h2>Izaje seguro del piso al trim</h2>
+      <p>Habla una sola persona: el jefe de rigging. Hay un observador por torre con radio y cualquiera puede gritar «¡alto!». Nadie entra bajo la carga ni delante de la pantalla mientras sube.</p>
+      <ol class="steps lift">
+        <li><div><h3>Charla y roles</h3><p>Charla de 5 minutos con el análisis de riesgo firmado. Se asignan jefe de rigging, operador del controlador, 6 observadores y prevencionista. EPP: casco con barbiquejo, guantes y zapatos de seguridad.</p></div></li>
+        <li><div><h3>Inspección previa</h3><p>Revisar en cada motor el freno, la cadena sin giros, el gancho con pestillo y el certificado vigente. Las eslingas deben tener la etiqueta de carga legible y los grilletes el perno asegurado. Se deja registro en checklist.</p></div></li>
+        <li><div><h3>Zona de exclusión</h3><p>Vallado en todo el perímetro: torres, 6 m delante de la pantalla y la línea de los vientos. Solo entra personal de rigging.</p></div></li>
+        <li><div><h3>Prueba de carga</h3><p>Subir el header 10 cm y esperar 5 minutos. Revisar plomo de torres, carros, vientos y nivel del header, con una diferencia máxima de 2 cm entre puntos.</p><span class="hold">Punto de control: si algo se mueve, se baja y se corrige</span></div></li>
+        <li><div><h3>Colgar el LED fila a fila</h3><p>Con la fila 1 colgada en los bumpers se sube 0,5 m. Se cuelga la fila siguiente por debajo y se repite hasta completar 12 filas. Todos los motores suben en grupo y los observadores confirman cada paso.</p></div></li>
+        <li><div><h3>Subida a trim</h3><p>Velocidad de 4 m/min, con paradas cada 2 m para revisar nivel y verticalidad. Si un motor se adelanta más de 5 cm, se para y se nivela en modo individual.</p></div></li>
+        <li><div><h3>Asegurar en altura</h3><p>Seguro mecánico del carro y cable de seguridad al cabezal. Después se corta y bloquea la energía del controlador y se retiran las llaves. Desde ese momento los motores no sostienen al público.</p></div></li>
+        <li><div><h3>Sismo o emergencia</h3><p>Si hay sismo o falla, se detiene el izaje y se evacúa el radio de caída, de 13 m. Se espera la orden del jefe de rigging y se inspecciona antes de retomar. El desmontaje sigue los mismos pasos en orden inverso.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="pendientes">
+  <div class="wrap two">
+    <div>
+      <h2>Pendientes antes de montar</h2>
+      <ul class="check">
+        <li>Altura libre del Expo Center de al menos 11,5 m bajo cerchas, luminarias y rociadores</li>
+        <li>Carga admisible del piso de al menos 1,4 t/m² bajo las placas de reparto</li>
+        <li>Ficha del LED: kg por gabinete. Si supera 35 kg/m², recalcular</li>
+        <li>Tabla de carga del fabricante del truss 50×50 y del carro</li>
+        <li>Certificados vigentes de los 7 motores y del controlador</li>
+        <li>Stock real de bodega contra la lista de materiales</li>
+        <li>Firma de ingeniero estructural sobre esta memoria</li>
+        <li>Logo del cliente para el contenido final (6.656 × 1.536 px)</li>
+      </ul>
+    </div>
+    <div class="scroll"><table class="risk stack">
+      <thead><tr><th>Riesgo</th><th>Control</th></tr></thead>
+      <tbody>
+        <tr><td>Desnivel entre motores en el izaje</td><td>Mando en grupo, observador por torre, parada sobre 5 cm</td></tr>
+        <tr><td>Torre suelta durante el levante</td><td>Vientos amarrados antes de levantar, cuerdas guía y zona de 13 m</td></tr>
+        <tr><td>IBC deslizando</td><td>Goma antideslizante, 1.000 L completos, amarre bajo el pallet</td></tr>
+        <tr><td>Caída de un gabinete</td><td>Cable de seguridad en cada bumper, nadie bajo la pantalla</td></tr>
+        <tr><td>Sismo</td><td>Seguros mecánicos en trim, vientos adelante y atrás en las torres extremas y header que amarra todas las torres</td></tr>
+        <tr><td>Público contra los vientos</td><td>Vientos detrás del escenario. Los 2 frontales van vallados y señalizados</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<footer class="band files">
+  <div class="wrap">
+    <p>Expo Center, Espacio Riesco, Huechuraba · Silver truss 50×50 aluminio, tubo Ø50×3 mm · Propuesta estructural, rev. A, 7 dic 2026.</p>
+    <p>Modelo nativo de Blender: <code>proyecto-led-riesco/blender/ground_support_led.blend</code>. Para regenerarlo con otra altura de header: <code>python3 build_scene.py -- --hz 8.65 --blend salida.blend</code>. Todo el cálculo es preliminar y debe validarlo un ingeniero estructural con las fichas reales del truss, el LED y los motores.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const bars=[["4 torres (boceto)",2151],["5 torres",1727],["6 torres",1461]];
+  document.getElementById('bars').innerHTML=bars.map(([t,kg])=>{const u=kg/2000;return `<div class="bar ${u>0.8?'no':''}"><span>${t}</span><div class="t"><i style="width:${Math.min(u,1.25)/1.25*100}%"></i><s style="left:${0.8/1.25*100}%"></s></div><b>${Math.round(u*100)} %</b></div>`}).join('')+'<p class="small">Línea punteada: límite de 80 % de 2.000 kg. La barra llega hasta 125 %.</p>';
+  const calc=[
+    ["Motor más cargado","1.461 kg","2.000 kg",73],
+    ["Header: flexión (tramo 5,5 m)","8,2 kN·m","39,9 kN·m",21],
+    ["Header: flecha","≈ 5 mm","27 mm (L/200)",19],
+    ["Torre: cordón comprimido","14 kN","44 kN",32],
+    ["Torre: pandeo global","19 kN","512 kN",4],
+    ["Viento: tensión eslinga","3,2 kN","25 kN (LC)",13],
+    ["IBC: levantamiento","2,5 kN","10,4 kN",24],
+    ["IBC: deslizamiento (μ 0,5)","2,0 kN","3,9 kN",51],
+    ["Piso bajo placa 1,2 × 1,2 m","1,37 t/m²","verificar",null]
+  ];
+  document.getElementById('calc').innerHTML=calc.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n" style="font-weight:700;color:${r[3]==null?'var(--org)':'var(--ok)'}">${r[3]==null?'—':r[3]+' %'}</td></tr>`).join('');
+
+  const sec=document.querySelector('#sec svg');
+  const draw=()=>{
+    const W=sec.clientWidth,H=sec.clientHeight;
+    const y0=-5,y1=10.2,zt=11.4;
+    const s=Math.min((W-40)/(y1-y0),(H-70)/zt);
+    const ox=20+((W-40)-(y1-y0)*s)/2,oz=H-48;
+    const X=y=>ox+(y-y0)*s,Z=z=>oz-z*s;
+    const L=(a,b,c,d,st,w=2,da='')=>`<line x1="${X(a)}" y1="${Z(b)}" x2="${X(c)}" y2="${Z(d)}" stroke="${st}" stroke-width="${w}" ${da?`stroke-dasharray="${da}"`:''}/>`;
+    const R=(a,b,c,d,f,st='none')=>`<rect x="${X(a)}" y="${Z(d)}" width="${(c-a)*s}" height="${(d-b)*s}" fill="${f}" stroke="${st}"/>`;
+    const T=(x,z,t,a='middle')=>`<text x="${X(x)}" y="${Z(z)}" text-anchor="${a}">${t}</text>`;
+    const ink='var(--ink)',org='var(--org)',blue='var(--blue)',mut='var(--mut)';
+    let g='';
+    g+=L(y0,0,y1,0,ink,2);
+    g+=R(-0.25,0,0.25,10.5,'none',ink);
+    for(let z=0.5;z<10.5;z+=0.5)g+=L(-0.25,z,0.25,z+0.5,mut,1);
+    g+=R(-2.25,0,2.25,0.5,'none',mut);
+    g+=R(-0.35,10.5,0.35,10.65,ink);
+    g+=R(-0.55,9.7,-0.29,10.4,ink);
+    g+=R(-0.33,8.35,0.33,8.95,'none',ink);
+    g+=R(-0.83,8.4,-0.33,8.9,'none',ink);
+    g+=L(-0.58,8.0,-0.58,2.0,blue,6);
+    g+=L(0.25,10.2,8.25,0.12,org,2.5);
+    g+=R(8.3,0,9.5,1.2,'none',org);
+    g+=L(-0.58,2.0,-2.6,2.0,mut,1,'4 3')+L(-0.58,8.0,-2.6,8.0,mut,1,'4 3');
+    g+=T(-2.7,4.9,'LED 6 m','end').replace('<text','<text style="fill:var(--blue)"');
+    g+=T(-2.7,1.6,'+2,0 m','end')+T(-2.7,8.15,'+8,0 m','end');
+    g+=T(-0.58,9.15,'header +8,65','end');
+    g+=T(0.5,10.9,'+10,7 m','start');
+    g+=T(4.6,5.6,'viento 12,9 m · 51°','start');
+    g+=T(8.9,1.55,'IBC 1.000 L','middle');
+    g+=L(-0.58,-0.35,0,-0.35,ink,1)+T(-0.29,-0.75,'0,58');
+    g+=L(0.25,-0.35,8.25,-0.35,mut,1)+T(4.25,-0.75,'8,0 m en planta');
+    sec.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    sec.innerHTML=g;
+  };
+  const ro=new ResizeObserver(draw);ro.observe(sec);
+}
+</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const box=document.getElementById('viewer');
+const load=document.getElementById('load');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+box.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b0c0e);
+scene.fog=new THREE.Fog(0x0b0c0e,60,140);
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const cam=new THREE.PerspectiveCamera(38,1,0.1,400);
+cam.position.set(-21,4,27);
+const ctl=new OrbitControls(cam,renderer.domElement);
+ctl.target.set(0,4.6,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;ctl.minDistance=4;ctl.maxDistance=90;
+scene.add(new THREE.HemisphereLight(0xdfe6ff,0x202020,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-20,30,25);scene.add(sun);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.MeshStandardMaterial({color:0x2a2b2e,roughness:0.55,metalness:0}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+const grid=new THREE.GridHelper(80,80,0x3a3d42,0x303236);grid.position.y=0.002;scene.add(grid);
+
+// LED content: animated canvas + logo
+const cv=document.createElement('canvas');cv.width=1664;cv.height=384;
+const cx=cv.getContext('2d');
+const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;
+const ledMat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
+let logo=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function paint(t){
+  const W=cv.width,H=cv.height;
+  const g=cx.createLinearGradient(0,0,W,H);
+  const h=(t*12)%360;
+  g.addColorStop(0,`hsl(${220+Math.sin(t*.3)*20},80%,18%)`);g.addColorStop(1,`hsl(${260+Math.cos(t*.25)*30},75%,30%)`);
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.globalCompositeOperation='lighter';
+  for(let i=0;i<5;i++){cx.beginPath();for(let x=0;x<=W;x+=16){const y=H*(0.2+i*0.15)+Math.sin(x*0.006+t*(0.8+i*0.2)+i)*40;x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.strokeStyle=`hsla(${(h+i*25)%360},90%,60%,.35)`;cx.lineWidth=6;cx.stroke()}
+  const sx=((t*0.18)%1.4-0.2)*W;const sg=cx.createLinearGradient(sx-160,0,sx+160,0);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.5,'rgba(255,255,255,.18)');sg.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=sg;cx.fillRect(0,0,W,H);
+  cx.globalCompositeOperation='source-over';
+  const sc=1+Math.sin(t*1.2)*0.04;
+  cx.save();cx.translate(W/2,H/2);cx.scale(sc,sc);
+  if(logo){const r=Math.min(W*0.5/logo.width,H*0.62/logo.height);cx.drawImage(logo,-logo.width*r/2,-logo.height*r/2,logo.width*r,logo.height*r)}
+  else{cx.fillStyle='#fff';cx.font='800 120px Archivo, sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('TU LOGO',0,-14);cx.font='500 30px Archivo, sans-serif';cx.fillStyle='rgba(220,230,255,.85)';cx.fillText('26 × 6 m  ·  6.656 × 1.536 px',0,80)}
+  cx.restore();
+  cx.strokeStyle='rgba(0,0,0,.55)';cx.lineWidth=1;
+  for(let i=1;i<52;i++){cx.beginPath();cx.moveTo(i*W/52,0);cx.lineTo(i*W/52,H);cx.stroke()}
+  for(let j=1;j<12;j++){cx.beginPath();cx.moveTo(0,j*H/12);cx.lineTo(W,j*H/12);cx.stroke()}
+  tex.needsUpdate=true;
+}
+document.getElementById('logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{logo=im;setStep(6)};im.src=URL.createObjectURL(f)});
+
+const N={};
+const TRIM=8.65;
+let hz=TRIM,target=TRIM,step=6,ready=false;
+const notes={
+  1:'Bases niveladas: placa de reparto, cubo y outriggers de 2 m adelante y atrás, 1 m a los lados.',
+  2:'Torres de 3+3+3+1 m armadas acostadas con carro, cabezal y motor, y levantadas con manipulador.',
+  3:'8 vientos a IBC de 1.000 L a 8 m de las torres: 4 atrás de las torres centrales y 4 en diagonal en las extremas.',
+  4:'Header de 28 m armado a 1,6 m de eje, apernado a los cubos frontales de cada carro. Bumpers colgados.',
+  5:'Izaje: se cuelga una fila de gabinetes, se sube 0,5 m y se repite. Mueve la barra para ver cada etapa.',
+  6:'Estructura en trim: pantalla de 2,0 a 8,0 m, carros con seguro mecánico y motores bloqueados. Arrastra para girar, rueda o pellizco para acercar.'
+};
+const fmt=v=>v.toFixed(2).replace('.',',')+' m';
+function applyH(h){
+  if(!ready)return;
+  N.move.position.y=h-TRIM;
+  const vis=Math.max(0,Math.min(6,Math.floor((h-0.9)/0.5+1e-6)*0.5));
+  for(const o of [N.ledF,N.ledB]){o.visible=vis>0&&step>=5;o.scale.y=Math.max(vis/6,0.001)}
+  tex.repeat.set(1,Math.max(vis/6,0.001));
+  for(const c of N.chains){c.scale.y=(9.87-(h+0.39))/(9.87-(TRIM+0.39))}
+  document.getElementById('hudz').textContent=fmt(h);
+  document.getElementById('hzo').textContent=fmt(h);
+  document.getElementById('hz').value=h;
+}
+function setStep(n){
+  step=n;
+  document.querySelectorAll('[data-step]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.step===n)));
+  document.getElementById('note').textContent=notes[n];
+  if(!ready)return;
+  N.base.visible=true;N.tower.visible=n>=2;N.head.visible=n>=2;N.guy.visible=n>=3;N.move.visible=n>=2;
+  for(const o of N.moveParts)o.visible=n>=4||o.name.startsWith('Carros');
+  if(n<5){target=hz=1.6}else if(n===5){hz=1.6;target=TRIM}else{target=hz=TRIM}
+  applyH(hz);
+}
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>setStep(+b.dataset.step)));
+document.getElementById('hz').addEventListener('input',e=>{if(step<5)setStep(5);hz=target=+e.target.value;applyH(hz)});
+const spin=document.getElementById('spin');
+spin.addEventListener('click',()=>{ctl.autoRotate=!ctl.autoRotate;spin.setAttribute('aria-pressed',String(ctl.autoRotate))});
+ctl.autoRotateSpeed=0.6;
+
+new GLTFLoader().load('modelo.json',gl=>{
+  const m=gl.scene;scene.add(m);
+  const get=n=>m.getObjectByName(n);
+  N.base=get('G_BASES');N.tower=get('G_TORRES');N.head=get('G_CABEZALES_MOTORES');N.guy=get('G_VIENTOS_IBC');N.move=get('G_HEADER_MOVIL');
+  N.ledF=get('LED_frente');N.ledB=get('LED_gabinetes');
+  N.chains=[1,2,3,4,5,6].map(i=>get('Cadena_'+i));
+  N.moveParts=N.move.children.filter(o=>!o.name.startsWith('LED_frente')&&!o.name.startsWith('LED_gabinetes'));
+  N.ledF.traverse(o=>{if(o.isMesh)o.material=ledMat});
+  m.traverse(o=>{if(o.isMesh&&o.material&&o.material.metalness>0.5){o.material.envMapIntensity=1.2}});
+  ready=true;setStep(step);
+  load.remove();
+  document.getElementById('poster').style.opacity=0;
+},e=>{load.textContent=`Cargando modelo 3D… ${(e.loaded/1048576).toFixed(1)} MB`},()=>{load.textContent='No se pudo cargar el modelo 3D. Los renders siguen disponibles abajo.'});
+
+const rs=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});rs.observe(box);
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const t=clock.getElapsedTime();
+  if(ready&&step===5&&hz<target){hz=Math.min(target,hz+0.012);applyH(hz)}
+  paint(reduce?0:t);
+  ctl.update();renderer.render(scene,cam);
+});
+</script>
+</body>
+</html>
