@@ -99,7 +99,7 @@ if os.path.exists(args.tex):
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
 else:
     bsdf.inputs["Emission Color"].default_value = (0.2, 0.4, 1, 1)
-bsdf.inputs["Emission Strength"].default_value = 6.0
+bsdf.inputs["Emission Strength"].default_value = 2.0
 
 M_FLOOR = bpy.data.materials.new("Piso hormigon")
 M_FLOOR.use_nodes = True
