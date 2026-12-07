@@ -113,7 +113,7 @@ footer{border-top:1px solid var(--rule);color:var(--mut);font-size:14px}
 </header>
 
 <nav class="scroll" aria-label="Secciones">
-  <a href="#visor">Visor 3D</a><a href="#renders">Renders</a><a href="#torres">Por qué 6 torres</a><a href="#materiales">Materiales</a><a href="#calculo">Memoria de cálculo</a><a href="#montaje">Montaje</a><a href="#izaje">Izaje seguro</a><a href="#pendientes">Pendientes</a>
+  <a href="#visor">Visor 3D</a><a href="#renders">Renders</a><a href="#contenido">Contenido LED</a><a href="#torres">Por qué 6 torres</a><a href="#materiales">Materiales</a><a href="#calculo">Memoria de cálculo</a><a href="#montaje">Montaje</a><a href="#izaje">Izaje seguro</a><a href="#pendientes">Pendientes</a>
 </nav>
 
 <section class="band" id="visor">
@@ -133,10 +133,10 @@ footer{border-top:1px solid var(--rule);color:var(--mut);font-size:14px}
     </div>
     <div class="ctrl">
       <div class="range"><label for="hz">Altura del header</label><input id="hz" type="range" min="1.6" max="8.65" step="0.05" value="8.65"><output id="hzo">8,65 m</output></div>
-      <label class="btn" for="logo" style="display:inline-flex;align-items:center">Cargar logo<input id="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+      <label class="btn" for="logo" style="display:inline-flex;align-items:center">Probar otro logo<input id="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label>
       <button id="spin" aria-pressed="false">Giro automático</button>
     </div>
-    <p class="stepnote" id="note">Estructura en trim: pantalla de 2,0 a 8,0 m, carros con seguro mecánico y motores bloqueados. Arrastra para girar, rueda o pellizco para acercar.</p>
+    <p class="stepnote" id="note">En trim con el logo Atardeceres: el sol sale, los rayos giran, brillos sobre el texto y golpe de luz cada 20 s. Arrastra para girar, rueda o pellizco para acercar.</p>
   </div>
 </section>
 
@@ -151,7 +151,27 @@ footer{border-top:1px solid var(--rule);color:var(--mut);font-size:14px}
       <figure><img src="img/izaje.jpg" alt="Fase de izaje" loading="lazy"><figcaption>Izaje: la pantalla se cuelga fila a fila.</figcaption></figure>
       <figure><img src="img/side.jpg" alt="Elevación lateral" loading="lazy"><figcaption>Elevación lateral: header 0,58 m delante de las torres.</figcaption></figure>
     </div>
-    <p class="small" style="margin-top:12px">El contenido de la pantalla es provisorio hasta tener el logo. En el visor puedes cargarlo con «Cargar logo».</p>
+      </div>
+</section>
+
+<section class="band" id="contenido">
+  <div class="wrap two">
+    <div>
+      <h2>Contenido LED: Atardeceres en loop de 20 s</h2>
+      <video src="img/led_loop.mp4" autoplay muted loop playsinline style="width:100%;display:block;border-radius:3px;background:#120818;aspect-ratio:26/6"></video>
+      <p class="small" style="margin-top:8px">Vista previa del loop a 1.664 × 384 px.</p>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Tiempo</th><th>Movimiento</th></tr></thead>
+      <tbody>
+        <tr><td class="n">0–2,8 s</td><td>El sol sale del horizonte. Los rayos se abren con rebote suave</td></tr>
+        <tr><td class="n">2,8–16 s</td><td>Los rayos giran lento y el texto respira. Un brillo cruza el texto a los 4,5, 9,5 y 14,5 s</td></tr>
+        <tr><td class="n">16–17,2 s</td><td>Golpe de luz: pulso de los rayos y un barrido que cruza toda la pantalla</td></tr>
+        <tr><td class="n">17,2–20 s</td><td>El sol se pone y el loop vuelve a empezar sin corte</td></tr>
+      </tbody>
+    </table>
+    <p class="small" style="margin-top:12px">El fondo tiene cielo de atardecer, rayos de luz, brasas que suben y el reflejo del sol en el agua. Los colores salen del logo. Lienzo final para P3.91: 6.656 × 1.536 px (52 × 12 gabinetes de 128 px). El MP4 de 3.328 × 768 px está en la carpeta <code>logo/</code> del proyecto; para Resolume se exporta en DXV a resolución completa.</p>
+    </div>
   </div>
 </section>
 
@@ -273,7 +293,7 @@ footer{border-top:1px solid var(--rule);color:var(--mut);font-size:14px}
         <li>Certificados vigentes de los 7 motores y del controlador</li>
         <li>Stock real de bodega contra la lista de materiales</li>
         <li>Firma de ingeniero estructural sobre esta memoria</li>
-        <li>Logo del cliente para el contenido final (6.656 × 1.536 px)</li>
+        <li>Contenido final en 6.656 × 1.536 px para Resolume (el loop del logo ya está hecho)</li>
       </ul>
     </div>
     <div class="scroll"><table class="risk stack">
@@ -352,63 +372,80 @@ footer{border-top:1px solid var(--rule);color:var(--mut);font-size:14px}
   const ro=new ResizeObserver(draw);ro.observe(sec);
 }
 </script>
+<script src="led-content.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const box=document.getElementById('viewer');
 const load=document.getElementById('load');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 box.prepend(renderer.domElement);
+RectAreaLightUniformsLib.init();
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x0b0c0e);
-scene.fog=new THREE.Fog(0x0b0c0e,60,140);
+scene.background=new THREE.Color(0x060609);
+scene.fog=new THREE.Fog(0x060609,45,120);
 const pm=new THREE.PMREMGenerator(renderer);
 scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+scene.environmentIntensity=0.3;
 const cam=new THREE.PerspectiveCamera(38,1,0.1,400);
-cam.position.set(-21,4,27);
+cam.position.set(-19,3.2,26);
 const ctl=new OrbitControls(cam,renderer.domElement);
-ctl.target.set(0,4.6,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;ctl.minDistance=4;ctl.maxDistance=90;
-scene.add(new THREE.HemisphereLight(0xdfe6ff,0x202020,0.9));
-const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-20,30,25);scene.add(sun);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.MeshStandardMaterial({color:0x2a2b2e,roughness:0.55,metalness:0}));
+ctl.target.set(0,4.8,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;ctl.minDistance=4;ctl.maxDistance=90;
+scene.add(new THREE.HemisphereLight(0xc9d4ff,0x161210,0.35));
+const key=new THREE.DirectionalLight(0xffffff,0.7);key.position.set(-20,30,25);scene.add(key);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.MeshStandardMaterial({color:0x1a1b1e,roughness:0.32,metalness:0.15}));
 floor.rotation.x=-Math.PI/2;scene.add(floor);
-const grid=new THREE.GridHelper(80,80,0x3a3d42,0x303236);grid.position.y=0.002;scene.add(grid);
+const grid=new THREE.GridHelper(80,40,0x2a2c30,0x222327);grid.position.y=0.002;scene.add(grid);
 
-// LED content: animated canvas + logo
+// Luz que emite la pantalla sobre el piso y la estructura
+const ledLight=new THREE.RectAreaLight(0xffa060,6,26,6);
+ledLight.position.set(0,5,0.66);ledLight.lookAt(0,5,10);scene.add(ledLight);
+
+// Contenido LED: logo Atardeceres animado (led-content.js)
 const cv=document.createElement('canvas');cv.width=1664;cv.height=384;
-const cx=cv.getContext('2d');
-const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;
-const ledMat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
-let logo=null;
+const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;tex.anisotropy=8;
+const ledMat=new THREE.MeshBasicMaterial({map:tex});
+ledMat.color.setScalar(1.12);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function paint(t){
-  const W=cv.width,H=cv.height;
-  const g=cx.createLinearGradient(0,0,W,H);
-  const h=(t*12)%360;
-  g.addColorStop(0,`hsl(${220+Math.sin(t*.3)*20},80%,18%)`);g.addColorStop(1,`hsl(${260+Math.cos(t*.25)*30},75%,30%)`);
-  cx.fillStyle=g;cx.fillRect(0,0,W,H);
-  cx.globalCompositeOperation='lighter';
-  for(let i=0;i<5;i++){cx.beginPath();for(let x=0;x<=W;x+=16){const y=H*(0.2+i*0.15)+Math.sin(x*0.006+t*(0.8+i*0.2)+i)*40;x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.strokeStyle=`hsla(${(h+i*25)%360},90%,60%,.35)`;cx.lineWidth=6;cx.stroke()}
-  const sx=((t*0.18)%1.4-0.2)*W;const sg=cx.createLinearGradient(sx-160,0,sx+160,0);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.5,'rgba(255,255,255,.18)');sg.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=sg;cx.fillRect(0,0,W,H);
-  cx.globalCompositeOperation='source-over';
-  const sc=1+Math.sin(t*1.2)*0.04;
-  cx.save();cx.translate(W/2,H/2);cx.scale(sc,sc);
-  if(logo){const r=Math.min(W*0.5/logo.width,H*0.62/logo.height);cx.drawImage(logo,-logo.width*r/2,-logo.height*r/2,logo.width*r,logo.height*r)}
-  else{cx.fillStyle='#fff';cx.font='800 120px Archivo, sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('TU LOGO',0,-14);cx.font='500 30px Archivo, sans-serif';cx.fillStyle='rgba(220,230,255,.85)';cx.fillText('26 × 6 m  ·  6.656 × 1.536 px',0,80)}
-  cx.restore();
-  cx.strokeStyle='rgba(0,0,0,.55)';cx.lineWidth=1;
-  for(let i=1;i<52;i++){cx.beginPath();cx.moveTo(i*W/52,0);cx.lineTo(i*W/52,H);cx.stroke()}
-  for(let j=1;j<12;j++){cx.beginPath();cx.moveTo(0,j*H/12);cx.lineTo(W,j*H/12);cx.stroke()}
-  tex.needsUpdate=true;
+const imgLoad=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s});
+let paint=null;
+Promise.all([imgLoad('img/logo_rayos_mascara.png'),imgLoad('img/logo_texto.png')]).then(([rays,text])=>{paint=createLedContent(cv,{rays,text})});
+document.getElementById('logo').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  imgLoad(URL.createObjectURL(f)).then(im=>{
+    const q=document.createElement('canvas');q.width=q.height=880;
+    const r=Math.min(880/im.width,880/im.height);
+    q.getContext('2d').drawImage(im,(880-im.width*r)/2,(880-im.height*r)/2,im.width*r,im.height*r);
+    paint=createLedContent(cv,{rays:null,text:q});setStep(6);
+  });
+});
+const avg=document.createElement('canvas');avg.width=8;avg.height=2;
+const ax=avg.getContext('2d',{willReadFrequently:true});
+function sampleLight(){
+  ax.drawImage(cv,0,0,8,2);
+  const d=ax.getImageData(0,0,8,2).data;let r=0,g=0,b=0;
+  for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}
+  const n=d.length/4;ledLight.color.setRGB(r/n/255,g/n/255,b/n/255,THREE.SRGBColorSpace);
 }
-document.getElementById('logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{logo=im;setStep(6)};im.src=URL.createObjectURL(f)});
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,cam));
+const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),0.32,0.5,0.9);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
 
 const N={};
 const TRIM=8.65;
@@ -419,7 +456,7 @@ const notes={
   3:'8 vientos a IBC de 1.000 L a 8 m de las torres: 4 atrás de las torres centrales y 4 en diagonal en las extremas.',
   4:'Header de 28 m armado a 1,6 m de eje, apernado a los cubos frontales de cada carro. Bumpers colgados.',
   5:'Izaje: se cuelga una fila de gabinetes, se sube 0,5 m y se repite. Mueve la barra para ver cada etapa.',
-  6:'Estructura en trim: pantalla de 2,0 a 8,0 m, carros con seguro mecánico y motores bloqueados. Arrastra para girar, rueda o pellizco para acercar.'
+  6:'En trim con el logo Atardeceres: el sol sale, los rayos giran, brillos sobre el texto y golpe de luz cada 20 s. Arrastra para girar, rueda o pellizco para acercar.'
 };
 const fmt=v=>v.toFixed(2).replace('.',',')+' m';
 function applyH(h){
@@ -428,6 +465,9 @@ function applyH(h){
   const vis=Math.max(0,Math.min(6,Math.floor((h-0.9)/0.5+1e-6)*0.5));
   for(const o of [N.ledF,N.ledB]){o.visible=vis>0&&step>=5;o.scale.y=Math.max(vis/6,0.001)}
   tex.repeat.set(1,Math.max(vis/6,0.001));
+  ledLight.visible=vis>0&&step>=5;
+  ledLight.height=Math.max(vis,0.01);ledLight.position.y=(h-0.65)-vis/2;
+  ledLight.intensity=6*vis/6;
   for(const c of N.chains){c.scale.y=(9.87-(h+0.39))/(9.87-(TRIM+0.39))}
   document.getElementById('hudz').textContent=fmt(h);
   document.getElementById('hzo').textContent=fmt(h);
@@ -457,19 +497,20 @@ new GLTFLoader().load('modelo.json',gl=>{
   N.chains=[1,2,3,4,5,6].map(i=>get('Cadena_'+i));
   N.moveParts=N.move.children.filter(o=>!o.name.startsWith('LED_frente')&&!o.name.startsWith('LED_gabinetes'));
   N.ledF.traverse(o=>{if(o.isMesh)o.material=ledMat});
-  m.traverse(o=>{if(o.isMesh&&o.material&&o.material.metalness>0.5){o.material.envMapIntensity=1.2}});
+  m.traverse(o=>{if(o.isMesh&&o.material&&o.material.metalness>0.5){o.material.envMapIntensity=0.7}});
   ready=true;setStep(step);
   load.remove();
   document.getElementById('poster').style.opacity=0;
 },e=>{load.textContent=`Cargando modelo 3D… ${(e.loaded/1048576).toFixed(1)} MB`},()=>{load.textContent='No se pudo cargar el modelo 3D. Los renders siguen disponibles abajo.'});
 
-const rs=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});rs.observe(box);
+const rs=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;renderer.setSize(w,h,false);composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()});rs.observe(box);
 const clock=new THREE.Clock();
+let frame=0;
 renderer.setAnimationLoop(()=>{
   const t=clock.getElapsedTime();
   if(ready&&step===5&&hz<target){hz=Math.min(target,hz+0.012);applyH(hz)}
-  paint(reduce?0:t);
-  ctl.update();renderer.render(scene,cam);
+  if(paint){paint(reduce?8:t);tex.needsUpdate=true;if(frame++%6===0)sampleLight()}
+  ctl.update();composer.render();
 });
 </script>
 </body>

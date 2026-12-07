@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Exportar contenido LED</title>
+<style>body{margin:0;background:#000}canvas{width:100%;display:block}</style></head>
+<body>
+<!-- Genera cuadros del contenido LED para el render de Blender y el video (lo usa export_led.js) -->
+<canvas id="c" width="3328" height="768"></canvas>
+<script src="../web/led-content.js"></script>
+<script>
+const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s});
+window.ready=Promise.all([load('../web/img/logo_rayos_mascara.png'),load('../web/img/logo_texto.png')]).then(([rays,text])=>{
+  const cv=document.getElementById('c');
+  const paint=createLedContent(cv,{rays,text});
+  window.frame=(t,seams)=>{paint(t,seams);return cv.toDataURL('image/png')};
+  window.size=(w,h)=>{cv.width=w;cv.height=h};
+});
+</script></body></html>

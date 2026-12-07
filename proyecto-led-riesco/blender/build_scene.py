@@ -23,7 +23,7 @@ ap.add_argument("--glb", default="")
 ap.add_argument("--cams", default="")
 ap.add_argument("--samples", type=int, default=96)
 ap.add_argument("--res", default="1920x1080")
-ap.add_argument("--tex", default=os.path.join(os.path.dirname(__file__), "led_placeholder.png"))
+ap.add_argument("--tex", default=os.path.join(os.path.dirname(__file__), "led_atardeceres.png"))
 args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
 # ---------------------------------------------------------------- geometría base
@@ -99,7 +99,7 @@ if os.path.exists(args.tex):
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
 else:
     bsdf.inputs["Emission Color"].default_value = (0.2, 0.4, 1, 1)
-bsdf.inputs["Emission Strength"].default_value = 4.0
+bsdf.inputs["Emission Strength"].default_value = 6.0
 
 M_FLOOR = bpy.data.materials.new("Piso hormigon")
 M_FLOOR.use_nodes = True
