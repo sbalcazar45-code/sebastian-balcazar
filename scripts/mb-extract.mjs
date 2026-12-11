@@ -1,5 +1,5 @@
 // Saca del volcado de MusicBrainz (CC0) las grabaciones con video de YouTube y los canales oficiales
-// de artistas, con el artista, su lugar y su código de Wikidata. build-data.mjs las suma a la biblioteca.
+// de artistas, con el artista, su lugar y sus códigos de Wikidata y Discogs. build-data.mjs las suma a la biblioteca.
 //
 // Uso: node scripts/mb-extract.mjs <carpeta mbdump> <salida.json>
 // La carpeta trae las tablas del volcado (mbdump.tar.bz2 de data.metabrainz.org) ya extraídas:
@@ -53,9 +53,11 @@ const YT =
   /^https?:\/\/(?:www\.|m\.|music\.)?youtube\.com\/watch\?(?:.*&)?v=([\w-]{11})(?:[&#]|$)|^https?:\/\/youtu\.be\/([\w-]{11})(?:[?#]|$)/;
 const CH = /^https?:\/\/(?:www\.)?youtube\.com\/channel\/(UC[\w-]{22})\/?$/;
 const WD = /^https?:\/\/www\.wikidata\.org\/wiki\/(Q\d+)$/;
+const DG = /^https?:\/\/(?:www\.)?discogs\.com\/artist\/(\d+)(?:[-/?#]|$)/;
 const urlYt = new Map(),
   urlCh = new Map(),
-  urlWd = new Map();
+  urlWd = new Map(),
+  urlDg = new Map();
 await each("url", (c) => {
   const u = c[2];
   let m;
@@ -63,8 +65,9 @@ await each("url", (c) => {
     if ((m = u.match(YT))) urlYt.set(+c[0], own(m[1] || m[2]));
     else if ((m = u.match(CH))) urlCh.set(+c[0], own(m[1]));
   } else if (u.includes("wikidata.org") && (m = u.match(WD))) urlWd.set(+c[0], own(m[1]));
+  else if (u.includes("discogs.com") && (m = u.match(DG))) urlDg.set(+c[0], +m[1]);
 });
-console.log(`videos ${urlYt.size}, canales ${urlCh.size}, Wikidata ${urlWd.size}`);
+console.log(`videos ${urlYt.size}, canales ${urlCh.size}, Wikidata ${urlWd.size}, Discogs ${urlDg.size}`);
 
 // 2. qué grabación lleva cada video, y qué artista y área tienen Wikidata o canal
 const recYt = new Map(); // grabación → video
@@ -73,12 +76,14 @@ await each("l_recording_url", (c) => {
   if (yt && !recYt.has(+c[2])) recYt.set(+c[2], yt);
 });
 const artWd = new Map(),
-  artCh = new Map();
+  artCh = new Map(),
+  artDg = new Map(); // artista → su código de Discogs, para sumar su género (scripts/dg-extract.mjs)
 await each("l_artist_url", (c) => {
   const u = +c[3],
     a = +c[2];
   if (urlWd.has(u)) artWd.set(a, urlWd.get(u));
   else if (urlCh.has(u) && !artCh.has(a)) artCh.set(a, urlCh.get(u));
+  else if (urlDg.has(u) && !artDg.has(a)) artDg.set(a, urlDg.get(u));
 });
 const areaWd = new Map();
 await each("l_area_url", (c) => {
@@ -88,6 +93,7 @@ await each("l_area_url", (c) => {
 urlYt.clear();
 urlCh.clear();
 urlWd.clear();
+urlDg.clear();
 
 // 3. «parte de» entre áreas (barrio → ciudad → región → país)
 let partOf = -1;
@@ -175,7 +181,7 @@ const arI = (id) => {
     const a = art.get(id);
     if (!a) return -1;
     artIdx.set(id, artists.length);
-    artists.push([a[0], artWd.get(id) || null, a[2] >= 0 ? aI(a[2]) : -1, a[1]]);
+    artists.push([a[0], artWd.get(id) || null, a[2] >= 0 ? aI(a[2]) : -1, a[1], artDg.get(id) || null]);
   }
   return artIdx.get(id);
 };
@@ -198,7 +204,7 @@ for (const [a, ch] of artCh) {
 const out = {
   built: new Date().toISOString(),
   source: "MusicBrainz (CC0)",
-  // artists: [nombre, Wikidata o null, área o -1, tipo]; areas: [nombre, tipo, Wikidata o null, área que la contiene o -1]
+  // artists: [nombre, Wikidata o null, área o -1, tipo, Discogs o null]; areas: [nombre, tipo, Wikidata o null, área que la contiene o -1]
   // recs: [video, título, artista, año o 0]; chans: [canal, artista]
   artists,
   areas,
@@ -207,8 +213,9 @@ const out = {
 };
 writeFileSync(outFile, JSON.stringify(out));
 const withWd = artists.filter((a) => a[1]).length,
+  withDg = artists.filter((a) => a[4]).length,
   withArea = artists.filter((a) => a[2] >= 0).length;
 console.log(
   `LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${recs.length} grabaciones, ${chans.length} canales, ` +
-    `${artists.length} artistas (${withWd} con Wikidata, ${withArea} con lugar), ${areas.length} áreas`,
+    `${artists.length} artistas (${withWd} con Wikidata, ${withDg} con Discogs, ${withArea} con lugar), ${areas.length} áreas`,
 );
