@@ -1,10 +1,11 @@
 // Pruebas de la partición de la biblioteca por género.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { COLS, FORMAT_VERSION } from "../src/lib/format.js";
 import { splitWorld } from "../scripts/lib/split.mjs";
 
 const world = () => ({
-  v: 1,
+  v: FORMAT_VERSION,
   built: "2026-12-01T00:00:00.000Z",
   source: "Wikidata (CC0)",
   fam: ["Rock", "Electrónica"],
@@ -104,4 +105,36 @@ test("el género principal de un artista es donde tiene más fichas", () => {
   w.songs.push(["ddddddddddd", "Otro remix", 0, 2012, 0, 1, 1, "Q8"]);
   const t = splitWorld(w).artists.a.find((a) => a[0] === "Los Tres");
   assert.deepEqual(t, ["Los Tres", 0b11, 1]);
+});
+
+test("un género grande se parte en varias partes, con las fichas de Wikidata primero", () => {
+  const w = world();
+  // 5 canciones de Rock más: 3 solo de MusicBrainz (qid vacío) y 2 de Wikidata
+  const S = COLS.songs;
+  const base = w.songs.find((r) => r[S.fam] === 0);
+  for (const [yt, qid] of [
+    ["mb1aaaaaaaa", ""],
+    ["wd1aaaaaaaa", "Q91"],
+    ["mb2aaaaaaaa", ""],
+    ["wd2aaaaaaaa", "Q92"],
+    ["mb3aaaaaaaa", ""],
+  ]) {
+    const r = [...base];
+    r[S.yt] = yt;
+    r[S.qid] = qid;
+    w.songs.push(r);
+  }
+  const rockSongs = w.songs.filter((r) => r[S.fam] === 0).length;
+  const { genres, extra, index } = splitWorld(w, 3);
+  const parts = [genres[0], ...extra[0]];
+  assert.equal(genres[0].parts, parts.length);
+  assert.ok(parts.length > 1);
+  const ids = parts.flatMap((p) => p.songs.map((r) => r[S.qid]));
+  assert.equal(ids.length, rockSongs);
+  assert.equal(index.counts[0].songs, rockSongs);
+  // todas las de Wikidata antes que cualquiera de MusicBrainz
+  const firstMb = ids.indexOf("");
+  assert.ok(firstMb > 0 && ids.slice(0, firstMb).every((q) => q) && ids.slice(firstMb).every((q) => !q));
+  // cada parte trae sus propios artistas y lugares
+  for (const p of parts) for (const r of p.songs) assert.ok(p.artists[r[S.art]] && p.places[r[S.place]]);
 });

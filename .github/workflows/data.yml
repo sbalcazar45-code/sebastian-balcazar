@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: write # solo para subir el archivo al release "data"
     steps:
@@ -32,8 +32,17 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      # canciones y canales de MusicBrainz (CC0): baja el volcado de 7 GB y saca solo lo necesario
+      # las tablas extraídas ocupan unos 18 GB: van al disco temporal /mnt, que tiene más espacio
+      - run: |
+          sudo apt-get install -y lbzip2
+          sudo mkdir -p /mnt/mb && sudo chown "$USER" /mnt/mb
+          df -h / /mnt
+      - run: bash scripts/mb-fetch.sh /mnt/mb
       # build-data valida el resultado y falla sin escribir nada si Wikidata respondió incompleto.
       - run: npm run build:data
+        env:
+          MB_FILE: /mnt/mb/mb.json
       - name: Publicar en el release "data"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,7 +51,10 @@ jobs:
           if ! gh release view data --repo "$REPO" >/dev/null 2>&1; then
             gh release create data --repo "$REPO" --prerelease --latest=false \
               --title "Biblioteca mundial (datos)" \
-              --notes "Archivo de datos que arma cada semana .github/workflows/data.yml desde Wikidata (CC0). No es una versión de la app."
+              --notes "Archivo de datos que arma cada semana .github/workflows/data.yml desde Wikidata y MusicBrainz (CC0). No es una versión de la app."
           fi
-          gh release upload data public/data/world.json --repo "$REPO" --clobber
+          # el nombre lleva la versión del formato (src/lib/format.js), igual que en scripts/fetch-data.mjs
+          V=$(node -p 'JSON.parse(require("fs").readFileSync("public/data/world.json","utf8")).v')
+          cp public/data/world.json "public/data/world-v$V.json"
+          gh release upload data "public/data/world-v$V.json" --repo "$REPO" --clobber
           echo "Publicada: $(du -h public/data/world.json | cut -f1)"

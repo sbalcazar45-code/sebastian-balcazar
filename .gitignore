@@ -21,3 +21,6 @@ Thumbs.db
 # secretos locales de Cloudflare (wrangler dev)
 .dev.vars*
 .wrangler/
+
+# volcado de MusicBrainz y su extracto (scripts/mb-fetch.sh)
+/data-src/

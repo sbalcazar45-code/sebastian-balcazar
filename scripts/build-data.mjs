@@ -1,7 +1,7 @@
 // Construye public/data/world.json: canciones de todo el mundo con video de YouTube,
 // tomadas de Wikidata (CC0). Corre una vez por semana en GitHub Actions (.github/workflows/data.yml),
 // o como respaldo de scripts/fetch-data.mjs. Si Wikidata falla, falla sin tocar la versión publicada.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { writeLibrary } from "./lib/write-data.mjs";
 import { validateWorld } from "./lib/world.mjs";
 import { isGeneric, isNotMusic } from "../src/lib/subgenres.js";
@@ -45,6 +45,11 @@ async function pool(items, n, fn) {
 }
 
 const t0 = Date.now();
+// Grabaciones y canales de MusicBrainz (CC0), sacados del volcado por scripts/mb-extract.mjs.
+// Si el archivo no está, la biblioteca sale solo de Wikidata.
+const MB_FILE = process.env.MB_FILE || "data-src/mb.json";
+const MB = existsSync(MB_FILE) ? JSON.parse(readFileSync(MB_FILE, "utf8")) : null;
+console.log(MB ? `MusicBrainz: ${MB.recs.length} grabaciones, ${MB.chans.length} canales` : "sin MusicBrainz (" + MB_FILE + ")");
 // 1. obras con video de YouTube
 const songs = new Map();
 const parts = TYPES.flatMap((t) => [..."0123456789"].map((d) => [t, d]));
@@ -106,7 +111,8 @@ await pool(chParts, 3, async ([vals, prop, d]) => {
 console.log("canales oficiales:", chans.size);
 
 // 2. artistas: lugar, país y género
-const artistIds = [...new Set([...[...songs.values()].map((x) => x.a[0]), ...[...albums.values()].map((x) => x.a[0]), ...chans.keys()].filter(Boolean))];
+const mbArtWd = MB ? MB.artists.map((a) => a[1]).filter(Boolean) : [];
+const artistIds = [...new Set([...[...songs.values()].map((x) => x.a[0]), ...[...albums.values()].map((x) => x.a[0]), ...chans.keys(), ...mbArtWd].filter(Boolean))];
 console.log("artistas a ubicar:", artistIds.length);
 const artists = new Map();
 const batches = []; for (let i = 0; i < artistIds.length; i += 300) batches.push(artistIds.slice(i, i + 300));
@@ -140,6 +146,25 @@ await pool(pb, 3, async (ids) => {
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANG_P}". ?p rdfs:label ?pL. } }`);
   for (const b of rows) placeName.set(qid(val(b, "p")), val(b, "pL"));
 });
+
+// 3b. áreas de MusicBrainz con código de Wikidata: coordenadas, nombre y país
+const areaInfo = new Map();
+if (MB) {
+  const used = new Set();
+  for (const a of MB.artists) for (let i = a[2]; i >= 0 && !used.has(i); i = MB.areas[i][3]) used.add(i);
+  const ids = [...new Set([...used].map((i) => MB.areas[i][2]).filter(Boolean))];
+  const ab = []; for (let i = 0; i < ids.length; i += 400) ab.push(ids.slice(i, i + 400));
+  await pool(ab, 3, async (ids) => {
+    const rows = await sparql(`SELECT ?p ?pL ?c ?co WHERE { VALUES ?p { ${ids.map((x) => "wd:" + x).join(" ")} }
+      OPTIONAL { ?p wdt:P625 ?c } OPTIONAL { ?p wdt:P17 ?co }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANG_P}". ?p rdfs:label ?pL. } }`);
+    for (const b of rows) {
+      const id = qid(val(b, "p")), c = point(val(b, "c"));
+      if (!areaInfo.has(id) || (!areaInfo.get(id).c && c)) areaInfo.set(id, { n: val(b, "pL"), c, co: qid(val(b, "co")) });
+    }
+  });
+  console.log("áreas de MusicBrainz ubicadas:", [...areaInfo.values()].filter((a) => a.c).length, "de", ids.length);
+}
 
 // 4. países (actuales e históricos con código)
 const countryRows = await sparql(`SELECT ?c ?cL ?a3 ?num ?coord WHERE {
@@ -281,6 +306,56 @@ for (const [aid, ch] of chans) {
   const p = placeOf(ar, { o: null }); if (p < 0) continue;
   chOut.push([ch, aIdx(ar.n), p, ...styleOf(ar, null), aid]);
 }
+// MusicBrainz: el artista se ubica como los de Wikidata si tiene código; si no, por su área
+// (la primera que tenga coordenadas subiendo de barrio a ciudad, región y país).
+let mbSongs = 0, mbChans = 0, mbNoGenre = 0;
+if (MB) {
+  const AREA_COUNTRY = 1; // tipo de área «país» en MusicBrainz
+  const mbPlace = (ai) => {
+    let co = null, at = null;
+    for (let i = ai; i >= 0; i = MB.areas[i][3]) {
+      const [name, type, q] = MB.areas[i], inf = q && areaInfo.get(q);
+      if (!co && type === AREA_COUNTRY && q && countryInfo.has(q)) co = q;
+      if (!at && inf && inf.c) at = [q, inf, name];
+    }
+    if (!at) return -1;
+    const [q, inf, name] = at;
+    const cq = co || (inf.co && countryInfo.has(inf.co) ? inf.co : null);
+    if (countryInfo.has(q)) return countryInfo.get(q).c ? pIdx("c" + q, countryInfo.get(q).n, cIdx(q), countryInfo.get(q).c) : -1;
+    return pIdx(q, inf.n && !isLabelId(inf.n, q) ? inf.n : name, cIdx(cq), inf.c);
+  };
+  const who = MB.artists.map(([name, wd, ai]) => {
+    const ar = artOk(wd);
+    let p = ar ? placeOf(ar, { o: null }) : -1;
+    if (p < 0 && ai >= 0) p = mbPlace(ai);
+    return p < 0 ? null : { n: ar ? ar.n : name, ar, p };
+  });
+  const ytWd = new Set(out.map((r) => r[0]));
+  for (const [yt, title, ai, year] of MB.recs) {
+    const w = who[ai];
+    if (!w || ytWd.has(yt) || seenYt.has(yt)) continue;
+    // sin ningún género en Wikidata no se sabe dónde mostrarla: queda fuera (los géneros de
+    // MusicBrainz tienen licencia no comercial y no se usan)
+    const st = styleOf(w.ar, null);
+    if (st[1] < 0) { mbNoGenre++; continue; }
+    seenYt.add(yt);
+    out.push([yt, title, aIdx(w.n), year > 1800 && year <= 2030 ? year : 0, w.p, ...st, ""]);
+    mbSongs++;
+  }
+  const chSeen = new Set(chOut.map((r) => r[0])), artSeen = new Set(chOut.map((r) => r[1]));
+  for (const [ch, ai] of MB.chans) {
+    const w = who[ai];
+    if (!w || chSeen.has(ch)) continue;
+    const st = styleOf(w.ar, null);
+    if (st[1] < 0) continue;
+    const a = aIdx(w.n);
+    if (artSeen.has(a)) continue;
+    chSeen.add(ch); artSeen.add(a);
+    chOut.push([ch, a, w.p, ...st, ""]);
+    mbChans++;
+  }
+  console.log(`MusicBrainz sumó ${mbSongs} canciones y ${mbChans} canales (${mbNoGenre} canciones sin género quedaron fuera)`);
+}
 out.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 albOut.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 chOut.sort((a, b) => a[2] - b[2]);
@@ -294,7 +369,7 @@ for (let i = 0, n = subs.length; i < n; i++) {
 while (subRoot.length < subs.length) subRoot.push(-1); // ramas agregadas arriba: son principales
 console.log("subgéneros con rama principal:", subRoot.filter((r) => r >= 0).length, "de", subs.length);
 mkdirSync("public/data", { recursive: true });
-const world = { v: FORMAT_VERSION, built: new Date().toISOString(), source: "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, subRoot, songs: out, albums: albOut, chans: chOut };
+const world = { v: FORMAT_VERSION, built: new Date().toISOString(), source: MB ? "Wikidata y MusicBrainz (CC0)" : "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, subRoot, songs: out, albums: albOut, chans: chOut };
 const errs = validateWorld(world);
 if (errs.length) {
   // Respuesta incompleta de Wikidata: no se escribe nada y queda la versión anterior.
