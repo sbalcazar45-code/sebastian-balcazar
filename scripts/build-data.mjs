@@ -6,6 +6,7 @@ import { writeLibrary } from "./lib/write-data.mjs";
 import { validateWorld } from "./lib/world.mjs";
 import { isGeneric, isNotMusic } from "../src/lib/subgenres.js";
 import { FORMAT_VERSION } from "../src/lib/format.js";
+import { dgName, dgVariants } from "./lib/discogs.mjs";
 
 // Contacto para Wikimedia (política de User-Agent): el repositorio de GLOBMUSIC.
 const UA = "GLOBMUSIC/0.11 (https://github.com/sbalcazar45-code/sebastian-balcazar) data-build";
@@ -50,6 +51,11 @@ const t0 = Date.now();
 const MB_FILE = process.env.MB_FILE || "data-src/mb.json";
 const MB = existsSync(MB_FILE) ? JSON.parse(readFileSync(MB_FILE, "utf8")) : null;
 console.log(MB ? `MusicBrainz: ${MB.recs.length} grabaciones, ${MB.chans.length} canales` : "sin MusicBrainz (" + MB_FILE + ")");
+// Géneros de Discogs (CC0) de los artistas de MusicBrainz, sacados por scripts/dg-extract.mjs.
+// Solo se usan cuando Wikidata no sabe el género del artista. Si el archivo no está, no se usan.
+const DG_FILE = process.env.DG_FILE || "data-src/dg.json";
+const DG = MB && existsSync(DG_FILE) ? JSON.parse(readFileSync(DG_FILE, "utf8")) : null;
+console.log(DG ? `Discogs: géneros de ${Object.keys(DG.artists).length} artistas` : "sin Discogs (" + DG_FILE + ")");
 // 1. obras con video de YouTube
 const songs = new Map();
 const parts = TYPES.flatMap((t) => [..."0123456789"].map((d) => [t, d]));
@@ -200,6 +206,34 @@ const famOf = (label) => { const n = norm(label); for (const [f, re] of RULES) i
 const gLabel = new Map(), gLang = new Map();
 const setLabel = (q, l, lang) => { if (q && l && !isLabelId(l, q) && (!gLabel.has(q) || (lang === "es" && gLang.get(q) !== "es"))) { gLabel.set(q, l); gLang.set(q, lang); } };
 for (const x of [...songs.values(), ...albums.values(), ...artists.values()]) for (const [q, l] of x.g) setLabel(q, l, "es");
+// 5a. las etiquetas de Discogs se buscan en Wikidata por su nombre en inglés, para usar el mismo género
+// (y su nombre en español y su jerarquía) que las fichas de Wikidata. Las que no aparecen quedan con
+// el nombre de Discogs.
+const dgQ = new Map(); // etiqueta de Discogs → QID
+if (DG) {
+  const labels = [...new Set(Object.values(DG.artists).flat())];
+  const byName = new Map(), orig = new Map(); // nombre en minúsculas → etiquetas de Discogs, y su forma original
+  for (const l of labels) { const o = dgName(l), n = o.toLowerCase(); byName.set(n, [...(byName.get(n) || []), l]); if (!orig.has(n)) orig.set(n, o); }
+  const names = [...orig.values()], nb = [];
+  for (let i = 0; i < names.length; i += 150) nb.push(names.slice(i, i + 150));
+  const lit = (n) => JSON.stringify(n) + "@en";
+  const base = new Map(); // forma buscada en minúsculas → nombre
+  for (const n of names) for (const v of dgVariants(n)) if (!base.has(v.toLowerCase())) base.set(v.toLowerCase(), n.toLowerCase());
+  await pool(nb, 3, async (ns) => {
+    const vals = [...new Set(ns.flatMap((n) => dgVariants(n).concat(dgVariants(n.toLowerCase()))))].map(lit).join(" ");
+    const rows = await sparql(`SELECT ?n ?g ?gL ?k WHERE { VALUES ?n { ${vals} } ?g rdfs:label ?n; wdt:P31/wdt:P279* wd:Q188451 .
+      OPTIONAL { ?g rdfs:label ?gL . FILTER(LANG(?gL) = "es") } OPTIONAL { ?g wikibase:sitelinks ?k } }`);
+    const best = new Map(); // nombre → [QID, enlaces a Wikipedia]
+    for (const b of rows) {
+      const n = base.get(val(b, "n").toLowerCase()), g = qid(val(b, "g")), k = +(val(b, "k") || 0);
+      if (!g || !n) continue;
+      setLabel(g, b.gL ? b.gL.value : val(b, "n"), b.gL ? "es" : "en");
+      if (!best.has(n) || k > best.get(n)[1]) best.set(n, [g, k]);
+    }
+    for (const [n, [g]] of best) for (const l of byName.get(n) || []) dgQ.set(l, g);
+  });
+  console.log(`etiquetas de Discogs en Wikidata: ${dgQ.size} de ${labels.length}`);
+}
 const usedGenre = new Set(gLabel.keys()); // géneros que alguna canción, disco o artista usa directamente
 const gParents = new Map();
 let frontier = [...gLabel.keys()];
@@ -308,7 +342,7 @@ for (const [aid, ch] of chans) {
 }
 // MusicBrainz: el artista se ubica como los de Wikidata si tiene código; si no, por su área
 // (la primera que tenga coordenadas subiendo de barrio a ciudad, región y país).
-let mbSongs = 0, mbChans = 0, mbNoGenre = 0;
+let mbSongs = 0, mbChans = 0, mbNoGenre = 0, mbDg = 0;
 if (MB) {
   const AREA_COUNTRY = 1; // tipo de área «país» en MusicBrainz
   const mbPlace = (ai) => {
@@ -324,37 +358,50 @@ if (MB) {
     if (countryInfo.has(q)) return countryInfo.get(q).c ? pIdx("c" + q, countryInfo.get(q).n, cIdx(q), countryInfo.get(q).c) : -1;
     return pIdx(q, inf.n && !isLabelId(inf.n, q) ? inf.n : name, cIdx(cq), inf.c);
   };
-  const who = MB.artists.map(([name, wd, ai]) => {
+  // géneros de Discogs del artista, como los de Wikidata: Map(QID o "dg:etiqueta" → nombre)
+  const dgG = (id) => {
+    const ls = id && DG && DG.artists[id];
+    if (!ls) return null;
+    return { g: new Map(ls.map((l) => (dgQ.has(l) && gLabel.has(dgQ.get(l)) ? [dgQ.get(l), gLabel.get(dgQ.get(l))] : ["dg:" + l, l]))) };
+  };
+  const who = MB.artists.map(([name, wd, ai, , dg]) => {
     const ar = artOk(wd);
     let p = ar ? placeOf(ar, { o: null }) : -1;
     if (p < 0 && ai >= 0) p = mbPlace(ai);
-    return p < 0 ? null : { n: ar ? ar.n : name, ar, p };
+    return p < 0 ? null : { n: ar ? ar.n : name, ar, p, dg: dgG(dg) };
   });
+  // el género sale de Wikidata; si Wikidata no lo sabe, de Discogs
+  const mbStyle = (w) => {
+    let st = styleOf(w.ar, null);
+    if (st[1] < 0 && w.dg) { st = styleOf(null, w.dg); if (st[1] >= 0) st.dg = true; }
+    return st;
+  };
   const ytWd = new Set(out.map((r) => r[0]));
   for (const [yt, title, ai, year] of MB.recs) {
     const w = who[ai];
     if (!w || ytWd.has(yt) || seenYt.has(yt)) continue;
     // sin ningún género en Wikidata no se sabe dónde mostrarla: queda fuera (los géneros de
     // MusicBrainz tienen licencia no comercial y no se usan)
-    const st = styleOf(w.ar, null);
+    const st = mbStyle(w);
     if (st[1] < 0) { mbNoGenre++; continue; }
     seenYt.add(yt);
-    out.push([yt, title, aIdx(w.n), year > 1800 && year <= 2030 ? year : 0, w.p, ...st, ""]);
+    out.push([yt, title, aIdx(w.n), year > 1800 && year <= 2030 ? year : 0, w.p, st[0], st[1], ""]);
     mbSongs++;
+    if (st.dg) mbDg++;
   }
   const chSeen = new Set(chOut.map((r) => r[0])), artSeen = new Set(chOut.map((r) => r[1]));
   for (const [ch, ai] of MB.chans) {
     const w = who[ai];
     if (!w || chSeen.has(ch)) continue;
-    const st = styleOf(w.ar, null);
+    const st = mbStyle(w);
     if (st[1] < 0) continue;
     const a = aIdx(w.n);
     if (artSeen.has(a)) continue;
     chSeen.add(ch); artSeen.add(a);
-    chOut.push([ch, a, w.p, ...st, ""]);
+    chOut.push([ch, a, w.p, st[0], st[1], ""]);
     mbChans++;
   }
-  console.log(`MusicBrainz sumó ${mbSongs} canciones y ${mbChans} canales (${mbNoGenre} canciones sin género quedaron fuera)`);
+  console.log(`MusicBrainz sumó ${mbSongs} canciones (${mbDg} con el género de Discogs) y ${mbChans} canales (${mbNoGenre} canciones sin género quedaron fuera)`);
 }
 out.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 albOut.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
@@ -369,7 +416,7 @@ for (let i = 0, n = subs.length; i < n; i++) {
 while (subRoot.length < subs.length) subRoot.push(-1); // ramas agregadas arriba: son principales
 console.log("subgéneros con rama principal:", subRoot.filter((r) => r >= 0).length, "de", subs.length);
 mkdirSync("public/data", { recursive: true });
-const world = { v: FORMAT_VERSION, built: new Date().toISOString(), source: MB ? "Wikidata y MusicBrainz (CC0)" : "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, subRoot, songs: out, albums: albOut, chans: chOut };
+const world = { v: FORMAT_VERSION, built: new Date().toISOString(), source: MB ? (DG ? "Wikidata, MusicBrainz y Discogs (CC0)" : "Wikidata y MusicBrainz (CC0)") : "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, subRoot, songs: out, albums: albOut, chans: chOut };
 const errs = validateWorld(world);
 if (errs.length) {
   // Respuesta incompleta de Wikidata: no se escribe nada y queda la versión anterior.

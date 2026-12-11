@@ -1383,7 +1383,7 @@ const openCard = (id, fromTour) => {
   <div class="acts mt-3.5"><button class="btn btn-ghost" type="button" id="cardSounds">Sonidos para crear en este estilo</button></div>
   ${rel.length ? `<div class="${TW.rel}"><p>Relacionadas por escena y lugar</p>${rel.map((x) => relRow(x, x.year || "s/f")).join("")}</div>` : ""}
   ${conn.length ? `<div class="${TW.rel}"><p>Conexiones: ${esc(d.sub && d.sub !== g.n ? d.sub : g.n)} en otros países</p>${conn.map((x) => relRow(x, esc(countryOf(x)), ";font-size:15px")).join("")}</div>` : ""}
-  ${d.wd ? `<p class="${TW.src}">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : d.mb ? `<p class="${TW.src}">Dato de <a href="https://musicbrainz.org/" target="_blank" rel="noopener">MusicBrainz</a>, la enciclopedia abierta de la música. Lugar: origen del artista.</p>` : ""}
+  ${d.wd ? `<p class="${TW.src}">Dato de <a href="https://www.wikidata.org/wiki/${d.wd}" target="_blank" rel="noopener">Wikidata</a>, la base abierta de Wikipedia. Lugar: origen del artista.</p>` : d.mb ? `<p class="${TW.src}">Dato de <a href="https://musicbrainz.org/" target="_blank" rel="noopener">MusicBrainz</a>, la enciclopedia abierta de la música. Lugar: origen del artista. Estilo: el del artista en Wikidata o, si no lo tiene, en <a href="https://www.discogs.com/" target="_blank" rel="noopener">Discogs</a>.</p>` : ""}
   <p class="${TW.src}"><a href="${repUrl(d)}" target="_blank" rel="noopener">Reportar un problema con esta ficha</a>: derechos, video no oficial o datos equivocados.</p>`;
   $("list").hidden = true;
   $("card").hidden = false;

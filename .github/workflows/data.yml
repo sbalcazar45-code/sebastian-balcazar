@@ -39,10 +39,15 @@ jobs:
           sudo mkdir -p /mnt/mb && sudo chown "$USER" /mnt/mb
           df -h / /mnt
       - run: bash scripts/mb-fetch.sh /mnt/mb
+      # géneros de Discogs (CC0) para artistas de MusicBrainz que Wikidata no clasifica (volcado de 640 MB).
+      # Si falla, la biblioteca se arma igual, sin ellos.
+      - run: bash scripts/dg-fetch.sh /mnt/mb
+        continue-on-error: true
       # build-data valida el resultado y falla sin escribir nada si Wikidata respondió incompleto.
       - run: npm run build:data
         env:
           MB_FILE: /mnt/mb/mb.json
+          DG_FILE: /mnt/mb/dg.json
       - name: Publicar en el release "data"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,7 +56,7 @@ jobs:
           if ! gh release view data --repo "$REPO" >/dev/null 2>&1; then
             gh release create data --repo "$REPO" --prerelease --latest=false \
               --title "Biblioteca mundial (datos)" \
-              --notes "Archivo de datos que arma cada semana .github/workflows/data.yml desde Wikidata y MusicBrainz (CC0). No es una versión de la app."
+              --notes "Archivo de datos que arma cada semana .github/workflows/data.yml desde Wikidata, MusicBrainz y Discogs (CC0). No es una versión de la app."
           fi
           # el nombre lleva la versión del formato (src/lib/format.js), igual que en scripts/fetch-data.mjs
           V=$(node -p 'JSON.parse(require("fs").readFileSync("public/data/world.json","utf8")).v')
