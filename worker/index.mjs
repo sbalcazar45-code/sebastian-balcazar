@@ -2,13 +2,15 @@
 // Los archivos de dist/ (páginas, JS, CSS, biblioteca) los sirve Cloudflare directamente, con las
 // cabeceras de public/_headers. Este código solo atiende /api/* (ver run_worker_first en wrangler.jsonc)
 // y llama a las mismas funciones de api/ que usaba Vercel: reciben un Request y devuelven un Response.
+import * as buscar from "../api/buscar.mjs";
 import * as checkout from "../api/checkout.mjs";
 import * as config from "../api/config.mjs";
 import * as ficha from "../api/ficha.mjs";
 import * as polarWebhook from "../api/polar-webhook.mjs";
 import * as waitlist from "../api/waitlist.mjs";
+import { normQ } from "../lib/youtube.mjs";
 
-const ROUTES = { checkout, config, ficha, "polar-webhook": polarWebhook, waitlist };
+const ROUTES = { buscar, checkout, config, ficha, "polar-webhook": polarWebhook, waitlist };
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 
 // Cabeceras de seguridad para las respuestas de la API (las de los archivos están en public/_headers)
@@ -64,17 +66,27 @@ const allowed = (route) => {
   return list;
 };
 
-// Respuestas de la ficha que se guardan en la caché: la ficha (una semana) y el fallo de Wikidata
-// (60 s, para no consultarla en cada visita mientras está caída), cada una según su Cache-Control.
-const CACHEABLE = (res) => res.ok || res.status === 502;
+// Respuestas que se guardan en la caché, cada una según su Cache-Control: la ficha (una semana), la
+// búsqueda en YouTube (un día), los fallos de Wikidata o YouTube (60 s, para no consultarlos en cada
+// visita mientras están caídos) y el cupo diario de YouTube agotado (10 min).
+const CACHEABLE = (res) =>
+  res.ok || res.status === 502 || (res.status === 503 && /s-maxage/.test(res.headers.get("cache-control") || ""));
+// clave de la caché: la búsqueda normalizada, así «Bad Bunny» y «bad  bunny» gastan una sola consulta
+const cacheKey = (name, url) => {
+  if (name !== "buscar") return url.toString();
+  const u = new URL(url.pathname, url.origin);
+  u.searchParams.set("q", normQ(url.searchParams.get("q")));
+  return u.toString();
+};
 
 async function respond(name, method, handler, request, url, ctx) {
   try {
-    // La ficha completa se guarda en la caché de Cloudflare según su Cache-Control:
-    // Wikidata recibe una consulta por ficha y centro de datos, no una por visita.
-    if (name === "ficha" && method === "GET") {
+    // La ficha completa y la búsqueda en YouTube se guardan en la caché de Cloudflare según su
+    // Cache-Control: Wikidata y YouTube reciben una consulta por ficha o búsqueda y centro de datos,
+    // no una por visita.
+    if ((name === "ficha" || name === "buscar") && method === "GET") {
       const cache = caches.default;
-      const key = new Request(url.toString(), { method: "GET" });
+      const key = new Request(cacheKey(name, url), { method: "GET" });
       const hit = await cache.match(key);
       if (hit) return hit;
       const res = await handler(request);

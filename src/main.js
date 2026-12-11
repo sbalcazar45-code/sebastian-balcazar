@@ -1038,7 +1038,9 @@ const loadYT = () =>
   }));
 // No se carga al abrir: el script de YouTube se descarga recién con el primer play (playAt),
 // como dice la política de privacidad. Antes de tocar play, Google no recibe nada.
-const byId = (id) => IDX.get(id);
+// LIVE: canciones encontradas en YouTube con /api/buscar; no están en el mapa, solo en el reproductor
+const LIVE = new Map();
+const byId = (id) => IDX.get(id) || LIVE.get(id);
 function drawPlayAll(shown) {
   const n = shown.filter(vid).length,
     b = $("playAll");
@@ -1099,8 +1101,8 @@ function playAt(i, fly) {
   const v = vid(d);
   const wasHidden = $("player").hidden;
   nowId = d.id;
-  nowCity = d.city;
-  connTo = connsOf(d, 10).map((x) => ({
+  nowCity = d.city || "";
+  connTo = (d.live ? [] : connsOf(d, 10)).map((x) => ({
     k: x.id,
     g: x.gen,
     a: [CITIES[d.city][3], CITIES[d.city][2]],
@@ -1115,7 +1117,7 @@ function playAt(i, fly) {
   markList();
   paintPins();
   const c = CITIES[d.city];
-  if (fly !== false) flyTo([c[3], c[2]], Math.max(zoom, 1.8));
+  if (c && fly !== false) flyTo([c[3], c[2]], Math.max(zoom, 1.8));
   const load = (p, x) => {
     const l = plOf(x);
     if (l) p.loadPlaylist({ list: l, listType: "playlist", index: 0 });
@@ -1249,8 +1251,9 @@ function drawPlayer() {
   if (!d) return;
   const c = CITIES[d.city];
   $("pTitle").textContent = d.song || d.obra;
-  $("pSub").textContent =
-    `${d.ch ? "Canal oficial" : d.art}, ${c[0]}${d.year ? " " + d.year : ""}${d.pl ? ". Disco completo" : ""}`;
+  $("pSub").textContent = d.live
+    ? `${d.art}. Encontrada en YouTube, fuera del mapa`
+    : `${d.ch ? "Canal oficial" : d.art}, ${c[0]}${d.year ? " " + d.year : ""}${d.pl ? ". Disco completo" : ""}`;
   $("pPos").textContent =
     mode === "viaje" ? `Parada ${qi + 1}` : queue.length > 1 ? `${fmtN(qi + 1)} de ${fmtN(queue.length)}` : "";
   const prev = mode === "viaje" && qi > 0 && byId(queue[qi - 1]);
@@ -1266,6 +1269,8 @@ function drawPlayer() {
     $("pConn").hidden = false;
   } else $("pConn").hidden = true;
   $("pTrip").setAttribute("aria-pressed", mode === "viaje");
+  // el viaje necesita el lugar de la canción: las encontradas en YouTube no lo tienen
+  $("pTrip").hidden = !!d.live;
   $("pYt").href = ytUrl(d);
   drawToggle();
 }
@@ -1282,6 +1287,7 @@ function markList() {
       if (!on && tag) tag.remove();
     }
   });
+  document.querySelectorAll("#learn .lv").forEach((r) => r.setAttribute("aria-current", r.dataset.id === nowId));
   const cp = $("cardPlay");
   if (cp && state.open) cp.textContent = state.open === nowId ? "Sonando ahora" : "Escuchar aquí";
 }
@@ -1787,7 +1793,7 @@ function applyQ(raw) {
     gi = p.gens[0];
   let html = bits.length
     ? `<p class="font-bold">Entendí: ${esc(bits.join(", "))}. Encontré ${n} ${n === 1 ? "ficha" : "fichas"}.</p>`
-    : `<p class="font-bold">No reconocí un artista, estilo, lugar ni época en «${esc(raw)}».</p><p>Prueba con un artista, un estilo (cumbia, tango, rock nacional), un lugar (Lima, Chile) o una década (años 70).</p>`;
+    : `<p class="font-bold">No reconocí un artista, estilo, lugar ni época en «${esc(raw)}».</p><p>Prueba con un artista, un estilo (cumbia, tango, rock nacional), un lugar (Lima, Chile) o una década (años 70), o <button class="linkbtn" type="button" id="qYt">búscalo en YouTube</button>.</p>`;
   if (sk && DESC[sk]) {
     const where = d3
       .rollups(
@@ -1808,11 +1814,66 @@ function applyQ(raw) {
     $("learn").hidden = true;
     $("reset").click();
   };
+  if ($("qYt")) $("qYt").onclick = () => liveSearch(raw);
   if (p.city) {
     const c = CITIES[p.city];
     flyTo([c[3], c[2]], Math.max(zoom, 2.2));
   }
   $("learn").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "nearest" });
+}
+// Búsqueda en YouTube (/api/buscar) de lo que no está en la biblioteca. Los resultados suenan en el
+// reproductor de la app, pero no tienen lugar ni estilo: no aparecen en el globo. Sin miniaturas:
+// cargarlas conectaría con Google antes del permiso para YouTube.
+let liveReq = 0;
+function liveSearch(raw) {
+  const q = raw.trim();
+  if (q.length < 2) return;
+  const n = ++liveReq;
+  const box = $("learn");
+  box.innerHTML = `<p class="font-bold" aria-live="polite">Buscando «${esc(q)}» en YouTube…</p>`;
+  box.hidden = false;
+  const fail = (msg) => {
+    if (n !== liveReq) return;
+    box.innerHTML = `<p class="font-bold">${esc(msg)}</p><p><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Buscar «${esc(q)}» en YouTube</a></p>`;
+  };
+  fetch("/api/buscar?q=" + encodeURIComponent(q))
+    .then((r) => r.json().then((b) => [r.ok, b]))
+    .then(([ok, b]) => {
+      if (n !== liveReq) return;
+      if (!ok) return fail(b.error || "No se pudo buscar en YouTube.");
+      const items = (b.items || []).filter((x) => !BLOCK.has(x.yt) && !BAD.has(x.yt));
+      if (!items.length) return fail(`YouTube no encontró música que se pueda escuchar aquí para «${q}».`);
+      const ids = items.map((x) => {
+        const id = "yt:" + x.yt;
+        LIVE.set(id, {
+          id,
+          live: true,
+          yt: x.yt,
+          obra: x.t,
+          song: x.t,
+          art: x.ch,
+          year: x.y,
+          city: null,
+          gen: -1,
+          sub: "",
+        });
+        return id;
+      });
+      box.innerHTML =
+        `<p class="font-bold">En YouTube: ${items.length} ${items.length === 1 ? "resultado" : "resultados"} para «${esc(q)}»</p>` +
+        `<p class="text-[13px] text-dim">No están en el mapa: no sabemos su lugar ni su estilo. Primero van los videos del artista o su sello.</p>` +
+        `<ol class="m-0 mt-2 list-none p-0">${items
+          .map(
+            (x, i) =>
+              `<li><button class="lv flex w-full cursor-pointer items-start gap-2.5 rounded-md border-0 bg-transparent px-1 py-1.5 text-left hover:bg-deep aria-[current=true]:bg-deep" type="button" data-id="${ids[i]}"><span class="mt-0.5 flex-none">${PLAY}</span><span><span class="block font-bold">${esc(x.t)}</span><span class="block text-[13px] text-dim">${esc(x.ch)}${x.of ? " · Oficial" : ""}${x.y ? " · subido en " + x.y : ""}</span></span></button></li>`,
+          )
+          .join("")}</ol>` +
+        `<button class="linkbtn mt-1" type="button" id="undoQ">Cerrar</button>`;
+      box.querySelectorAll(".lv").forEach((el) => (el.onclick = () => playQueue(ids, el.dataset.id)));
+      $("undoQ").onclick = () => (box.hidden = true);
+      markList();
+    })
+    .catch(() => fail("No se pudo conectar. Revisa tu conexión."));
 }
 let sugItems = [],
   sugI = -1;
@@ -1904,6 +1965,10 @@ function showSug() {
         h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:#2ee6ff"></span><span><span class="block font-bold">${esc(c[0])}</span><span class="block text-[13px] text-dim">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
       });
     }
+    if (t.length > 1) {
+      sugItems.push({ k: "yt" });
+      h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:#ff3b3b"></span><span><span class="block font-bold">Buscar «${esc(raw)}» en YouTube</span><span class="block text-[13px] text-dim">Para canciones que no están en el mapa</span></span></button>`;
+    }
   }
   $("sug").innerHTML = h;
   $("sug").hidden = false;
@@ -1919,6 +1984,7 @@ const pickSug = (i) => {
   hideSug();
   if (!it) return;
   if (it.k === "q") applyQ($("q").value);
+  else if (it.k === "yt") liveSearch($("q").value);
   else if (it.k === "a") {
     const d = DATA.find((x) => x.id === it.id);
     $("q").value = d.art;
