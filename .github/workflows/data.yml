@@ -40,9 +40,13 @@ jobs:
           df -h / /mnt
       - run: bash scripts/mb-fetch.sh /mnt/mb
       # géneros de Discogs (CC0) para artistas de MusicBrainz que Wikidata no clasifica (volcado de 640 MB).
-      # Si falla, la biblioteca se arma igual, sin ellos.
+      # Discogs bloquea a GitHub: si la descarga directa falla, usa la copia que se sube a mano cada mes
+      # al release "data" (ver README). Si también falla, la biblioteca se arma igual, sin ellos.
       - run: bash scripts/dg-fetch.sh /mnt/mb
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
       # build-data valida el resultado y falla sin escribir nada si Wikidata respondió incompleto.
       - run: npm run build:data
         env:
