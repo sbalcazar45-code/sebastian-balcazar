@@ -2,7 +2,7 @@
 // Necesita el secreto YOUTUBE_API_KEY (una clave de la API de datos de YouTube, ver README).
 // La consulta la hace el servidor: Google recibe el texto buscado, no la dirección de quien busca.
 // La caché de Cloudflare guarda cada respuesta un día (worker/index.mjs).
-import { normQ, parseSearch, searchUrl } from "../lib/youtube.mjs";
+import { normQ, parseSearch, searchUrl, ytFailure, ytReasons } from "../lib/youtube.mjs";
 
 const send = (status, body, cache) =>
   new Response(JSON.stringify(body), {
@@ -18,12 +18,13 @@ export async function GET(request) {
   if (!key) return send(503, { error: "La búsqueda en YouTube no está activa." }, "no-store");
   try {
     const r = await fetch(searchUrl(q, key), { signal: AbortSignal.timeout(8000) });
-    if (r.status === 403) {
-      // cupo diario agotado (o clave sin permiso): se guarda poco rato para no insistir
-      console.error("buscar", r.status, (await r.text()).slice(0, 300));
-      return send(503, { error: "Se agotaron las búsquedas en YouTube de hoy." }, "public, s-maxage=600");
+    if (!r.ok) {
+      // cupo agotado, clave inválida o sin permiso, API apagada o YouTube caído: cada caso con su mensaje
+      const body = await r.json().catch(() => null);
+      console.error("buscar", r.status, ytReasons(body).join(",") || "sin motivo");
+      const f = ytFailure(r.status, body);
+      return send(f.status, { error: f.error }, f.cache);
     }
-    if (!r.ok) throw new Error("HTTP " + r.status);
     return send(200, { q, items: parseSearch(await r.json()) }, "public, max-age=3600, s-maxage=86400");
   } catch (e) {
     console.error("buscar", e.message);
