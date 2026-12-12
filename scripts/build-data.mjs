@@ -1,4 +1,4 @@
-// Construye public/data/world.json: canciones de todo el mundo con video de YouTube,
+// Construye data/world.json (la biblioteca completa, fuera del sitio) y public/data/ (la app): canciones de todo el mundo con video de YouTube,
 // tomadas de Wikidata (CC0). Corre una vez por semana en GitHub Actions (.github/workflows/data.yml),
 // o como respaldo de scripts/fetch-data.mjs. Si Wikidata falla, falla sin tocar la versión publicada.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -470,7 +470,7 @@ for (let i = 0, n = subs.length; i < n; i++) {
 }
 while (subRoot.length < subs.length) subRoot.push(-1); // ramas agregadas arriba: son principales
 console.log("subgéneros con rama principal:", subRoot.filter((r) => r >= 0).length, "de", subs.length);
-mkdirSync("public/data", { recursive: true });
+mkdirSync("data", { recursive: true });
 const world = { v: FORMAT_VERSION, built: new Date().toISOString(), source: MB ? (DG ? "Wikidata, MusicBrainz y Discogs (CC0)" : "Wikidata y MusicBrainz (CC0)") : "Wikidata (CC0)", fam: FAM, countries, places, artists: artistsOut, subs, subRoot, songs: out, albums: albOut, chans: chOut };
 const errs = validateWorld(world);
 if (errs.length) {
@@ -479,7 +479,8 @@ if (errs.length) {
   process.exit(1);
 }
 const json = JSON.stringify(world);
-writeFileSync("public/data/world.json", json); // Vite lo copia a dist/data/
+// la completa no va al sitio (pasa los 25 MiB por archivo de Cloudflare): se publica en el release "data"
+writeFileSync("data/world.json", json);
 writeLibrary(world); // también partida por género, para usarla en local sin pasar por fetch-data
 const famCount = FAM.map((f, i) => f + " " + out.filter((s) => s[5] === i).length).join(", ");
 console.log(`LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${out.length} canciones, ${albOut.length} discos, ${chOut.length} canales, ${places.length} lugares, ${countries.length} países, ${artistsOut.length} artistas, ${(json.length / 1e6).toFixed(1)} MB. Lugar exacto: ${exact}. Sin lugar: ${noPlace}.`);

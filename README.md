@@ -45,7 +45,8 @@ src/
   legal/           scripts de las páginas legales
 public/            se copia tal cual: mapa detallado, blocklist, fuente y licencias
   data/            biblioteca mundial (generada, no va al repositorio):
-                   world.json completa; index.json, g/<n>.json y artists.json para la app
+                   index.json, g/<n>.json y artists.json para la app (la completa, world-v2.json,
+                   está en el release "data": pasa los 25 MiB por archivo de Cloudflare)
 api/, lib/         funciones del servidor: ficha completa, lista de espera y cobro (ver más abajo)
 worker/            punto de entrada en Cloudflare Workers: dirige /api/* a las funciones de api/
 scripts/           build-data.mjs arma la biblioteca desde Wikidata y MusicBrainz; fetch-data.mjs la descarga ya armada

@@ -9,15 +9,13 @@ const SUN = icon(
 );
 const MOON = icon('<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>');
 
-// tema que se ve ahora: el elegido o, si no hay, el del sistema
-export const currentTheme = (root = document.documentElement, mq = matchMedia("(prefers-color-scheme: light)")) =>
-  root.dataset.theme || (mq.matches ? "light" : "dark");
+// tema que se ve ahora: el elegido o, si no hay, el oscuro (el predeterminado)
+export const currentTheme = (root = document.documentElement) => (root.dataset.theme === "light" ? "light" : "dark");
 
 export function setupTheme(btn) {
-  const root = document.documentElement,
-    mq = matchMedia("(prefers-color-scheme: light)");
+  const root = document.documentElement;
   const paint = () => {
-    const light = currentTheme(root, mq) === "light";
+    const light = currentTheme(root) === "light";
     // muestra el modo al que se cambia, como hacen la mayoría de los sitios
     btn.innerHTML = light ? MOON : SUN;
     const label = light ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
@@ -25,11 +23,10 @@ export function setupTheme(btn) {
     btn.title = label;
   };
   btn.addEventListener("click", () => {
-    const next = currentTheme(root, mq) === "light" ? "dark" : "light";
+    const next = currentTheme(root) === "light" ? "dark" : "light";
     root.dataset.theme = next;
     store.set("gm-theme", next);
     paint();
   });
-  mq.addEventListener("change", paint);
   paint();
 }
