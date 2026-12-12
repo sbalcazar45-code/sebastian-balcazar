@@ -63,7 +63,7 @@ jobs:
               --notes "Archivo de datos que arma cada semana .github/workflows/data.yml desde Wikidata, MusicBrainz y Discogs (CC0). No es una versión de la app."
           fi
           # el nombre lleva la versión del formato (src/lib/format.js), igual que en scripts/fetch-data.mjs
-          V=$(node -p 'JSON.parse(require("fs").readFileSync("public/data/world.json","utf8")).v')
-          cp public/data/world.json "public/data/world-v$V.json"
-          gh release upload data "public/data/world-v$V.json" --repo "$REPO" --clobber
-          echo "Publicada: $(du -h public/data/world.json | cut -f1)"
+          V=$(node -p 'JSON.parse(require("fs").readFileSync("data/world.json","utf8")).v')
+          cp data/world.json "data/world-v$V.json"
+          gh release upload data "data/world-v$V.json" --repo "$REPO" --clobber
+          echo "Publicada: $(du -h data/world.json | cut -f1)"
