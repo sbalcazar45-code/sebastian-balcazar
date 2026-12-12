@@ -2,6 +2,7 @@
 // pull request) y lo muestra por tipo. Un punto en el botón avisa si hay novedades desde la última visita.
 import { esc, store } from "../lib/util.js";
 import { newsList, validateNews } from "../lib/news.js";
+import { gmapsUrl } from "../lib/maps.js";
 
 const TABS = [
   ["", "Todo"],
@@ -47,7 +48,7 @@ export function setupNews($, { search }) {
                 ? `${day(x.fecha)} al ${day(x.hasta)}`
                 : day(x.fecha);
             const meta = [x.artista, x.lugar].filter(Boolean).map(esc).join(" · ");
-            return `<li class="py-3.5 first:pt-0"><p class="m-0 mb-1 font-mono text-[12px] tracking-wide text-dim uppercase"><span class="text-neon-ink">${LABEL[x.tipo]}</span> · ${esc(when)}</p><b class="block text-[17px] leading-snug">${esc(x.titulo)}</b>${meta ? `<p class="m-0 mt-0.5 text-[13.5px] text-dim">${meta}</p>` : ""}<p class="mt-1.5 mb-2 text-[15px]">${esc(x.texto)}</p><p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-sm"><a class="font-bold text-neon-ink" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Leer en ${esc(x.fuente)}</a>${x.artista ? `<button class="linkbtn" type="button" data-art="${esc(x.artista)}">Buscar ${esc(x.artista)} en el mapa</button>` : ""}</p></li>`;
+            return `<li class="py-3.5 first:pt-0"><p class="m-0 mb-1 font-mono text-[12px] tracking-wide text-dim uppercase"><span class="text-neon-ink">${LABEL[x.tipo]}</span> · ${esc(when)}</p><b class="block text-[17px] leading-snug">${esc(x.titulo)}</b>${meta ? `<p class="m-0 mt-0.5 text-[13.5px] text-dim">${meta}</p>` : ""}<p class="mt-1.5 mb-2 text-[15px]">${esc(x.texto)}</p><p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-sm"><a class="font-bold text-neon-ink" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Leer en ${esc(x.fuente)}</a>${x.artista ? `<button class="linkbtn" type="button" data-art="${esc(x.artista)}">Buscar ${esc(x.artista)} en el mapa</button>` : ""}${x.tipo === "evento" && x.lugar ? `<a class="font-semibold text-ink" href="${esc(gmapsUrl({ q: x.lugar }))}" target="_blank" rel="noopener noreferrer">Ver el lugar en Google Maps</a>` : ""}</p></li>`;
           })
           .join("")}</ol>`
       : `<p class="m-0 text-[15px] text-dim">${data && data.actualizado ? "No hay novedades de este tipo esta semana." : "Las novedades se publican cada semana. Vuelve pronto."}</p>`;

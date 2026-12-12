@@ -13,6 +13,8 @@ import { hifiLinks } from "./lib/hifi.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
 import { createEarth, sunView } from "./globe/earth.js";
+import { createStreet } from "./globe/street.js";
+import { mercZoom } from "./lib/maps.js";
 import { setupSounds } from "./ui/sounds.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
@@ -654,6 +656,7 @@ function setData(all) {
       (d) => d.city,
     )
     .map(([k, o]) => ({ k, ...o, ll: [CITIES[k][3], CITIES[k][2]] }));
+  if (street.isOpen()) street.setPoints(streetPts());
   route = [];
   if (filtered() && !state.focus && all.length <= 80) {
     const seq = all.filter((d) => d.year).sort((a, b) => a.year - b.year);
@@ -849,7 +852,10 @@ function paintConn() {
     .attr("d", (d) => pathS({ type: "LineString", coordinates: [d.a, d.b] }));
   s2.exit().remove();
 }
-const ro = new ResizeObserver(size);
+const ro = new ResizeObserver(() => {
+  size();
+  street.resize();
+});
 ro.observe($("globe"));
 const motion = () => {
   moving = true;
@@ -891,17 +897,58 @@ svg.on("click", (e) => {
     render();
   }
 });
+/* mapa de calles: pasado el zoom máximo del globo se entra a un mapa real (src/globe/street.js) */
+const ZMAX = 6;
+const streetPts = () => cityAgg.map((p) => ({ k: p.k, ll: p.ll, n: p.n, c: GEN[p.by[0][0]].c }));
+const street = createStreet($("street"), {
+  info: (k) => {
+    const c = CITIES[k];
+    return c && { name: c[0], country: c[1], lat: c[2], lng: c[3], approx: !!c[4] };
+  },
+  onPick: (k) => pickCity(k),
+  onExit: ({ lng, lat, zoom: mz }) => {
+    // vuelve al globo mirando el mismo punto, un poco más lejos que el zoom de entrada
+    proj.rotate([-lng, -Math.max(-80, Math.min(80, lat))]);
+    zoom = Math.max(1, Math.min(ZMAX - 1, (512 * 2 ** mz) / (2 * Math.PI * base)));
+    proj.scale(base * zoom);
+    $("zst").setAttribute("aria-pressed", "false");
+    $("zst").focus({ preventScroll: true });
+    paint();
+  },
+});
+// centro de lo que se ve del globo, en [lng, lat]
+const viewCenter = () => proj.invert([W / 2, H / 2 - yOff()]) || [-proj.rotate()[0], -proj.rotate()[1]];
+const openStreet = (ll = viewCenter(), mz = mercZoom(base * zoom) + 0.6, pick) => {
+  stopAll();
+  street.setPoints(streetPts());
+  $("zst").setAttribute("aria-pressed", "true");
+  street.open(ll, mz, { pick });
+};
+// «Ver calles» de un lugar: la ciudad de cerca; si solo se conoce el país, el país entero
+const streetAt = (k) => {
+  const c = CITIES[k];
+  if (c) openStreet([c[3], c[2]], c[4] ? 5 : 13, k);
+};
 const setZoom = (z) => {
-  zoom = Math.max(1, Math.min(6, z));
+  if (street.isOpen()) return;
+  if (z > ZMAX && zoom >= ZMAX - 1e-6) return openStreet();
+  zoom = Math.max(1, Math.min(ZMAX, z));
   proj.scale(base * zoom);
   motion();
   paint();
 };
 $("zin").onclick = () => {
   auto = false;
-  setZoom(zoom * 1.5);
+  if (street.isOpen()) street.zoomBy(1);
+  else setZoom(zoom * 1.5);
 };
-$("zout").onclick = () => setZoom(zoom / 1.5);
+$("zout").onclick = () => (street.isOpen() ? street.zoomBy(-1) : setZoom(zoom / 1.5));
+$("zst").onclick = () => {
+  if (street.isOpen()) street.exit();
+  else if (state.focus) streetAt(state.focus);
+  else openStreet(viewCenter(), Math.max(mercZoom(base * zoom) + 0.6, 5));
+};
+$("focusStreet").onclick = () => state.focus && streetAt(state.focus);
 $("g").addEventListener(
   "wheel",
   (e) => {

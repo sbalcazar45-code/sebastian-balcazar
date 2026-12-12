@@ -542,3 +542,133 @@
     stroke-dashoffset: -20;
   }
 }
+/* mapa de calles (src/globe/street.js): barra de arriba, aviso y la ficha de un lugar */
+@utility street {
+  & .st-bar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 66px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    & > * {
+      pointer-events: auto;
+    }
+  }
+  & .st-btn,
+  & .st-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid #34343b;
+    background: rgba(20, 20, 23, 0.92);
+    color: #fafafa;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    &:hover {
+      border-color: var(--color-neon);
+    }
+  }
+  & .st-btn[aria-pressed="true"] {
+    border-color: var(--color-neon);
+    color: var(--color-neon);
+  }
+  & .st-here {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  & .st-msg {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    max-width: 320px;
+    margin: 0;
+    transform: translate(-50%, -50%);
+    padding: 12px 16px;
+    border-radius: 6px;
+    background: #141417;
+    color: #fafafa;
+    text-align: center;
+  }
+  & .st-pop-t {
+    padding-right: 18px;
+    font-size: 16px;
+  }
+  & .st-pop-s {
+    color: #a1a1aa;
+    font-size: 12.5px;
+  }
+  & .st-play {
+    min-height: 38px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--color-neon);
+    color: #09090b;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  & .st-pop-l {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    & .st-link {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+  }
+  @media (max-width: 600px) {
+    & .st-bar {
+      top: 8px;
+      left: 8px;
+    }
+    & .st-btn,
+    & .st-link {
+      min-height: 36px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+  }
+}
+/* Lo que pisa a la hoja de MapLibre va fuera de @utility: la de MapLibre no está en ninguna capa
+   y le gana a cualquier utilidad de Tailwind, sea cual sea su especificidad. */
+.street .st-pop .maplibregl-popup-content {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: #141417;
+  color: #fafafa;
+  font: inherit;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+.street .st-pop .maplibregl-popup-tip {
+  border-top-color: #141417;
+  border-bottom-color: #141417;
+}
+.street .st-pop .maplibregl-popup-close-button {
+  color: #a1a1aa;
+  font-size: 18px;
+  padding: 2px 8px;
+}
+/* la atribución de OpenStreetMap, a la izquierda de los botones de zoom */
+.street .maplibregl-ctrl-bottom-right {
+  right: 58px;
+}
+@media (max-width: 900px) {
+  .street .maplibregl-ctrl-bottom-right {
+    right: 0;
+  }
+}
