@@ -160,13 +160,14 @@ const why = (d) => whyText(d, state);
 let rndSeed = Math.random();
 const order = (arr) => orderItems(arr, state.sort, countryOf, rndSeed);
 
-const chipHTML = (label, c, attrs, pressed, n, dis) =>
-  `<button class="chip" type="button" style="--c:${c}" aria-pressed="${pressed}" ${attrs} ${dis ? "disabled" : ""}><i></i>${esc(label)} <small>${n}</small></button>`;
-// Clases de Tailwind de los filtros: grupo de subgéneros (achica sus chips), su título y la fila de chips.
+// fila de la lista de subgéneros (utilidades sublist y subitem en components.css)
+const subHTML = (label, attrs, pressed, n, dis) =>
+  `<button class="subitem" type="button" aria-pressed="${pressed}" ${attrs} ${dis ? "disabled" : ""}><span>${esc(label)}</span><small>${n}</small></button>`;
+// Clases de Tailwind de los filtros: grupo de subgéneros, su título y la lista.
 const FW = {
-  subs: "-mt-0.5 mb-3 border-l-[3px] border-(--c) py-0.5 pl-2.5 [&_.chip]:min-h-8 [&_.chip]:px-2.5 [&_.chip]:py-[3px] [&_.chip]:text-[13px]",
-  subsP: "mt-0 mb-1.5 text-[13px] font-semibold text-dim",
-  chips: "flex flex-wrap gap-1.5",
+  subs: "mb-3",
+  subsP: "mt-0 mb-1.5 font-mono text-[11px] font-semibold tracking-wider text-dim uppercase",
+  chips: "sublist",
 };
 const SUB_LIM = 12;
 const renderChips = () => {
@@ -181,7 +182,7 @@ const renderChips = () => {
     t = treeOf(g);
   $("genbar").style.setProperty("--c", G.c);
   $("genbar").innerHTML =
-    `<span class="inline-flex items-center gap-2 text-lg font-extrabold"><i class="size-3.5 flex-none rounded-full bg-(--c) shadow-[0_0_8px_var(--c)]"></i>${esc(G.n)} <small class="font-mono text-[13px] font-semibold tracking-tight text-dim">${fmtN(pool.length)}</small></span>` +
+    `<span class="inline-flex items-center gap-2 text-lg font-extrabold"><i class="size-3.5 flex-none rounded-full bg-(--c)"></i>${esc(G.n)} <small class="font-mono text-[13px] font-semibold tracking-tight text-dim">${fmtN(pool.length)}</small></span>` +
     `<button class="linkbtn" type="button" id="changeGen">Cambiar género</button>`;
   const cnt = new Map();
   for (const d of pool) {
@@ -191,33 +192,33 @@ const renderChips = () => {
   const n = (nd) => cnt.get(nd) || 0;
   const tot = (r) => n(r) + (t.kids.get(r) || []).reduce((a, k) => a + n(k), 0);
   const chip = (nd, num) =>
-    chipHTML(nice(nd), G.c, `data-s="${esc(nd)}"`, state.sub === nd, fmtN(num), !num && state.sub !== nd);
+    subHTML(nice(nd), `data-s="${esc(nd)}"`, state.sub === nd, fmtN(num), !num && state.sub !== nd);
   const selRoot = state.sub ? rootOfSub(t, state.sub) : "";
   const roots = t.roots.filter((r) => tot(r) || r === selRoot).sort((a, b) => tot(b) - tot(a));
   let shown = state.allSubs ? roots : roots.slice(0, SUB_LIM);
   if (selRoot && !shown.includes(selRoot)) shown = [...shown, selRoot];
   let h = "";
   if (roots.length)
-    h += `<div class="${FW.subs}" style="--c:${G.c}"><p class="${FW.subsP}">Subgéneros de ${esc(G.n)}</p><div class="${FW.chips}" role="group" aria-label="Subgéneros">${shown.map((r) => chip(r, tot(r))).join("")}${
+    h += `<div class="${FW.subs}"><p class="${FW.subsP}">Subgéneros de ${esc(G.n)}</p><div class="${FW.chips}" role="group" aria-label="Subgéneros">${shown.map((r) => chip(r, tot(r))).join("")}${
       roots.length > SUB_LIM
-        ? `<button class="linkbtn min-h-10 self-center px-1.5! text-[13px]!" type="button" id="allSubs" aria-expanded="${state.allSubs}">${state.allSubs ? "Ver menos" : `Ver los ${roots.length}`}</button>`
+        ? `<button class="subitem justify-center text-[13px]! font-semibold! text-neon-ink!" type="button" id="allSubs" aria-expanded="${state.allSubs}">${state.allSubs ? "Ver menos" : `Ver los ${roots.length}`}</button>`
         : ""
     }</div></div>`;
   const kids = selRoot ? (t.kids.get(selRoot) || []).filter((k) => n(k) || k === state.sub) : [];
   if (kids.length)
-    h += `<div class="${FW.subs} ml-3.5" style="--c:${G.c}"><p class="${FW.subsP}">Ramas de ${esc(nice(selRoot))}</p><div class="${FW.chips}" role="group" aria-label="Ramas de ${esc(nice(selRoot))}">${kids.map((k) => chip(k, n(k))).join("")}</div></div>`;
+    h += `<div class="${FW.subs} ml-4"><p class="${FW.subsP}">Ramas de ${esc(nice(selRoot))}</p><div class="${FW.chips}" role="group" aria-label="Ramas de ${esc(nice(selRoot))}">${kids.map((k) => chip(k, n(k))).join("")}</div></div>`;
   // subgénero que llegó por la búsqueda o la URL y no está en el árbol (por ejemplo, uno curado)
   if (state.sub && !selRoot) {
     const s = selSubs();
-    h += `<div class="${FW.subs}" style="--c:${G.c}"><p class="${FW.subsP}">Subgénero elegido</p><div class="${FW.chips}">${chip(state.sub, pool.filter((d) => s.has(d.sub)).length)}</div></div>`;
+    h += `<div class="${FW.subs}"><p class="${FW.subsP}">Subgénero elegido</p><div class="${FW.chips}">${chip(state.sub, pool.filter((d) => s.has(d.sub)).length)}</div></div>`;
   }
   $("subs").innerHTML = h;
 };
 // Clases de Tailwind de la lista y la ficha (tokens en src/styles/theme.css, btn y av en components.css).
 // trk, ip, item, it, nowtag y rel también son enganches del JS (markList, clics): no se quitan.
 const TW = {
-  trk: "trk group flex items-center border-b border-edge pl-3.5 [&.on]:bg-neon/10",
-  ip: "ip grid size-11 flex-none cursor-pointer place-items-center rounded-full bg-(--c) transition hover:brightness-110 group-[.on]:bg-neon group-[.on]:shadow-glow group-[.on]:[&_path]:fill-void [&_.eq_i]:bg-white [&_.eq_i]:shadow-none group-[.on]:[&_.eq_i]:bg-void",
+  trk: "trk group flex items-center border-b border-edge pl-3.5 [&.on]:bg-raise",
+  ip: "ip grid size-11 flex-none cursor-pointer place-items-center rounded-md bg-(--c) transition hover:brightness-110 group-[.on]:bg-neon group-[.on]:shadow-glow group-[.on]:[&_path]:fill-void [&_.eq_i]:bg-white [&_.eq_i]:shadow-none group-[.on]:[&_.eq_i]:bg-void",
   item: "item grid w-full cursor-pointer grid-cols-[58px_minmax(0,1fr)] gap-3 border-b border-edge py-3 pr-5 pl-5 text-left transition hover:bg-raise",
   itemIn:
     "item grid w-full cursor-pointer grid-cols-[58px_minmax(0,1fr)] gap-3 py-3 pr-5 pl-2 text-left transition hover:bg-raise",
@@ -229,12 +230,12 @@ const TW = {
   why: "mt-0.5 mb-0 text-[12.5px] text-dim",
   pend: "ml-1.5 inline-block rounded-md border border-neon-ink px-1.5 font-mono text-xs font-semibold text-neon-ink",
   now: "nowtag ml-1.5 inline-block font-mono text-xs font-bold text-pulse",
-  more: "mx-5 mt-3.5 mb-5 block min-h-[46px] w-[calc(100%-40px)] cursor-pointer rounded-full border border-edge bg-deep font-bold transition hover:border-neon hover:shadow-glow",
+  more: "mx-5 mt-3.5 mb-5 block min-h-[46px] w-[calc(100%-40px)] cursor-pointer rounded-md border border-edge bg-deep font-bold transition hover:border-neon hover:shadow-glow",
   empty: "px-5 py-7 [&_p]:mt-0 [&_p]:mb-3",
   dl: "mt-0 mb-4 grid grid-cols-[8em_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[15px] [&_dd]:m-0 [&_dt]:text-dim",
   detload: "m-0 text-sm text-dim",
   rel: "rel mt-4.5 [&>p]:mt-0 [&>p]:mb-1.5 [&>p]:text-sm [&>p]:font-bold",
-  src: "mt-2.5 mb-3.5 rounded-xl border border-dashed border-edge px-3.5 py-3 text-sm text-dim",
+  src: "mt-2.5 mb-3.5 rounded-md border border-dashed border-edge px-3.5 py-3 text-sm text-dim",
 };
 // color de género usado como texto: en modo claro se oscurece para leerse sobre fondo blanco
 const genText = (c) => `light-dark(color-mix(in oklab, ${c} 66%, #000), ${c})`;
@@ -290,7 +291,7 @@ const render = () => {
           .slice(0, 6)
       : [];
   $("pulse").innerHTML = top.length
-    ? `<p class="mt-0 mb-2 font-bold">Subgéneros con más canciones aquí</p><div class="${FW.chips}">${top.map(([sb, n]) => chipHTML(nice(sb), GEN[state.gen].c, `data-ps="${esc(sb)}"`, false, fmtN(n))).join("")}</div>`
+    ? `<p class="mt-0 mb-2 font-bold">Subgéneros con más canciones aquí</p><div class="${FW.chips}">${top.map(([sb, n]) => subHTML(nice(sb), `data-ps="${esc(sb)}"`, false, fmtN(n))).join("")}</div>`
     : "";
   lastShown = shown.map((d) => d.id);
   drawPlayAll(shown);
@@ -329,21 +330,23 @@ fetch("countries-50m.json")
     }
   })
   .catch(() => {});
-// Colores del globo, tema holograma neón (los de la interfaz están en src/styles/theme.css)
+// Colores del globo: carbón neutro, líneas blancas tenues y el acento ámbar para lo destacado
+// (los de la interfaz están en src/styles/theme.css). Sin halos ni degradados.
+const ACC = "245,158,11"; // el acento (--color-neon en oscuro), en rgb
 const GC = {
-  aura: ["rgba(46,230,255,.32)", "rgba(46,230,255,0)"], // halo alrededor de la esfera
-  sea: ["#0e3557", "#071c35", "#020814"], // océano, de la zona iluminada al borde
-  grat: "rgba(46,230,255,.07)", // meridianos y paralelos
-  land: ["#0f1d36", "#0e1b33", "#11213d", "#0d1a31"], // países, en cuatro tonos
-  landOn: "#123f5c", // países con música en el filtro actual
-  border: "rgba(46,230,255,.22)", // fronteras
-  coastGlow: "rgba(46,230,255,.18)", // costas: trazo ancho y tenue…
-  coast: "rgba(120,240,255,.85)", // …y trazo fino y brillante encima
-  night: "2,4,12", // sombra de la noche (rgb)
-  shine: ["rgba(160,240,255,.10)", "rgba(4,10,30,0)", "rgba(2,6,20,.55)"], // brillo y borde oscuro
-  label: { halo: "rgba(3,5,12,.85)", on: "#7ff0ff", off: "#8d9dc2" }, // nombres de países
-  pin: { hot: "#ff3ec8", base: "#03050c", num: "#03050c" }, // fondo del pin (sonando / normal) y cifra
-  sky: ["#071026", "#010207"], // fondo del espacio, del centro al borde
+  aura: ["rgba(0,0,0,0)", "rgba(0,0,0,0)"], // sin halo alrededor de la esfera
+  sea: ["#18181b", "#18181b", "#18181b"], // océano, plano
+  grat: "rgba(255,255,255,.05)", // meridianos y paralelos
+  land: ["#27272a", "#26262a", "#29292d", "#252529"], // países, en cuatro tonos
+  landOn: "#3b2f1a", // países con música en el filtro actual (acento muy oscuro)
+  border: "rgba(255,255,255,.14)", // fronteras
+  coastGlow: "rgba(0,0,0,0)", // sin brillo en las costas…
+  coast: "rgba(255,255,255,.32)", // …solo un trazo fino
+  night: "0,0,0", // sombra de la noche (rgb)
+  shine: ["rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(0,0,0,0)"], // sin brillo ni borde oscuro
+  label: { halo: "rgba(9,9,11,.9)", on: "#fafafa", off: "#a1a1aa" }, // nombres de países
+  pin: { hot: `rgb(${ACC})`, base: "#09090b", num: "#09090b" }, // fondo del pin (sonando / normal) y cifra
+  sky: ["#09090b", "#09090b"], // fondo del espacio, plano
 };
 let W = 0,
   H = 0,
@@ -459,27 +462,27 @@ function paintGlobe() {
   ctx.fill();
 }
 /* La Tierra de verdad abajo (WebGL) y encima, como en una pantalla de control, solo líneas de
-   luz: meridianos, fronteras, costas y los países con música resaltados en cian. */
+   luz: meridianos, fronteras, costas y los países con música resaltados con el acento. */
 function paintEarth(cx, cy, R, L) {
   earth.draw(cx, cy, R, proj.rotate(), sunView(d3.geoRotation(proj.rotate()), sunPos(new Date())));
-  ctx.strokeStyle = "rgba(46,230,255,.10)";
+  ctx.strokeStyle = "rgba(255,255,255,.06)";
   ctx.lineWidth = 0.6;
   ctx.beginPath();
   pathC(grat);
   ctx.stroke();
-  ctx.fillStyle = "rgba(46,230,255,.16)";
+  ctx.fillStyle = `rgba(${ACC},.10)`;
   ctx.beginPath();
   for (const f of L.f) {
     const es = NUM2ES[f.id] || EN2ES[f.properties.name];
     if (es && activeC.has(es)) pathC(f);
   }
   ctx.fill();
-  ctx.strokeStyle = "rgba(160,245,255,.28)";
+  ctx.strokeStyle = "rgba(255,255,255,.22)";
   ctx.lineWidth = 0.6;
   ctx.beginPath();
   pathC(L.b);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(120,240,255,.22)";
+  ctx.strokeStyle = "rgba(255,255,255,.16)";
   ctx.lineWidth = 0.7;
   ctx.beginPath();
   pathC(L.c);
@@ -487,7 +490,7 @@ function paintEarth(cx, cy, R, L) {
   // anillo de mira alrededor del globo, con marcas cada 10 grados que giran con la longitud
   const rr = R * 1.1,
     turn = -proj.rotate()[0] * (Math.PI / 180);
-  ctx.strokeStyle = "rgba(46,230,255,.18)";
+  ctx.strokeStyle = "rgba(255,255,255,.10)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.arc(cx, cy, rr, 0, 7);
@@ -523,54 +526,33 @@ const rnd = (() => {
   let s = 20261126;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 })();
-const TEMP = ["#bfefff", "#e6f6ff", "#ffffff", "#ffd6f3", "#c8d4ff"];
+const TEMP = ["#d4d4d8", "#e4e4e7", "#ffffff"]; // estrellas en blancos neutros
 function buildSky() {
   const dpr = Math.min(2, devicePixelRatio || 1),
     LW = W + 240,
     LH = H + 240;
   skyL = [
-    { n: Math.round((LW * LH) / 2600), r: [0.35, 0.8], a: [0.25, 0.7], par: 0.12, band: 1 },
-    { n: Math.round((LW * LH) / 16000), r: [0.8, 1.4], a: [0.55, 1], par: 0.3, glow: 1 },
-    { n: 9, r: [5, 11], a: [0.05, 0.11], par: 0.9, bokeh: 1 },
+    // sin nebulosa de colores ni manchas desenfocadas: solo estrellas sobre fondo plano
+    { n: Math.round((LW * LH) / 2600), r: [0.35, 0.8], a: [0.2, 0.55], par: 0.12 },
+    { n: Math.round((LW * LH) / 16000), r: [0.8, 1.4], a: [0.45, 0.85], par: 0.3, glow: 1 },
   ].map((L) => {
     const c = document.createElement("canvas");
     c.width = LW * dpr;
     c.height = LH * dpr;
     const x = c.getContext("2d");
     x.scale(dpr, dpr);
-    if (L.band) {
-      for (let i = 0; i < 140; i++) {
-        const px = (i / 140) * LW,
-          py = LH * (0.5 + 0.18 * Math.sin((px / LW) * Math.PI * 2)),
-          rr = 70 + rnd() * 110,
-          g = x.createRadialGradient(px, py, 0, px, py, rr);
-        g.addColorStop(0, i % 3 ? "rgba(46,200,255,.035)" : "rgba(255,62,200,.025)");
-        g.addColorStop(1, "rgba(46,200,255,0)");
-        x.fillStyle = g;
-        x.fillRect(px - rr, py - rr, rr * 2, rr * 2);
-      }
-    }
     for (let i = 0; i < L.n; i++) {
       const px = rnd() * LW,
-        py =
-          L.band && rnd() < 0.35
-            ? LH * (0.5 + 0.18 * Math.sin((px / LW) * Math.PI * 2)) + (rnd() - 0.5) * 120
-            : rnd() * LH,
+        py = rnd() * LH,
         r = L.r[0] + rnd() * (L.r[1] - L.r[0]),
         a = L.a[0] + rnd() * (L.a[1] - L.a[0]),
         col = TEMP[Math.floor(rnd() * TEMP.length)];
-      const rr = L.bokeh ? r : L.glow ? r * 3.2 : r * 2,
+      const rr = L.glow ? r * 2.2 : r * 1.6,
         g = x.createRadialGradient(px, py, 0, px, py, rr);
-      if (L.bokeh) {
-        g.addColorStop(0, `rgba(150,230,255,${a})`);
-        g.addColorStop(0.75, `rgba(150,230,255,${a * 0.8})`);
-        g.addColorStop(1, "rgba(150,230,255,0)");
-      } else {
-        x.globalAlpha = a;
-        g.addColorStop(0, "#fff");
-        g.addColorStop(L.glow ? 0.18 : 0.35, col);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-      }
+      x.globalAlpha = a;
+      g.addColorStop(0, "#fff");
+      g.addColorStop(0.35, col);
+      g.addColorStop(1, "rgba(0,0,0,0)");
       x.fillStyle = g;
       x.beginPath();
       x.arc(px, py, rr, 0, 7);
@@ -579,27 +561,7 @@ function buildSky() {
     }
     return { c, par: L.par, LW, LH };
   });
-  // Primer plano, como si la cámara enfocara el globo: polvo grande y desenfocado que pasa
-  // delante y se mueve más rápido que las estrellas. Nunca tapa el centro.
-  const c = document.createElement("canvas"),
-    x = c.getContext("2d");
-  c.width = LW * dpr;
-  c.height = LH * dpr;
-  x.scale(dpr, dpr);
-  x.filter = "blur(7px)";
-  for (let i = 0, n = 0; n < 9 && i < 200; i++) {
-    const px = rnd() * LW,
-      py = rnd() * LH,
-      r = 14 + rnd() * 34,
-      a = 0.05 + rnd() * 0.08;
-    if (Math.hypot((px - LW / 2) / LW, (py - LH / 2) / LH) < 0.3) continue;
-    n++;
-    x.fillStyle = n % 3 ? `rgba(120,225,255,${a})` : `rgba(255,90,210,${a * 0.8})`;
-    x.beginPath();
-    x.arc(px, py, r, 0, 7);
-    x.fill();
-  }
-  fxL = { c, par: 1.7, LW, LH };
+  fxL = null; // sin polvo desenfocado en primer plano
 }
 function paintSky() {
   if (!skyL.length) return;
@@ -607,10 +569,7 @@ function paintSky() {
     r = proj.rotate();
   sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   sctx.clearRect(0, 0, W, H);
-  const vg = sctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
-  vg.addColorStop(0, GC.sky[0]);
-  vg.addColorStop(1, GC.sky[1]);
-  sctx.fillStyle = vg;
+  sctx.fillStyle = GC.sky[0];
   sctx.fillRect(0, 0, W, H);
   skyL.forEach((L) => {
     const ox = -((((r[0] * L.par * 3) % L.LW) + L.LW) % L.LW),
@@ -630,12 +589,6 @@ function paintFx(r) {
     fctx.drawImage(fxL.c, ox, oy, fxL.LW, fxL.LH);
     fctx.drawImage(fxL.c, ox + fxL.LW, oy, fxL.LW, fxL.LH);
   }
-  // bordes más oscuros: el ojo va al centro, como en una foto con poca profundidad de campo
-  const vg = fctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
-  vg.addColorStop(0, "rgba(1,2,7,0)");
-  vg.addColorStop(1, "rgba(1,2,7,.55)");
-  fctx.fillStyle = vg;
-  fctx.fillRect(0, 0, W, H);
 }
 /* country labels */
 function paintLabels() {
@@ -1628,7 +1581,7 @@ document.querySelector(".filters").addEventListener("click", (e) => {
     $("allSubs").focus();
     return;
   }
-  const b = e.target.closest(".chip");
+  const b = e.target.closest(".subitem");
   if (!b || b.dataset.s === undefined) return;
   const s = b.dataset.s,
     root = rootOfSub(treeOf(state.gen), s);
@@ -1636,8 +1589,8 @@ document.querySelector(".filters").addEventListener("click", (e) => {
   setSub(state.sub !== s ? s : root === s ? "" : root);
 });
 $("pulse").addEventListener("click", (e) => {
-  const b = e.target.closest(".chip");
-  if (b) setSub(b.dataset.ps);
+  const b = e.target.closest(".subitem");
+  if (b && b.dataset.ps !== undefined) setSub(b.dataset.ps);
 });
 const yrs = () => {
   stopYears();
@@ -1893,7 +1846,7 @@ const TIPS = [
 // opt (components.css) es también el enganche del teclado y los clics.
 const SW = {
   h: "mx-4 mt-2 mb-1 text-[12.5px] font-bold text-dim",
-  dot: "mx-[11px] size-3.5 flex-none rounded-full bg-(--c) shadow-[0_0_8px_var(--c)]",
+  dot: "mx-[11px] size-3.5 flex-none rounded-full bg-(--c)",
 };
 function showSug() {
   const raw = $("q").value,
@@ -1901,7 +1854,7 @@ function showSug() {
   sugItems = [];
   let h = "";
   if (!t) {
-    h = `<h5 class="${SW.h}">Prueba buscar</h5><div class="flex flex-wrap gap-1.5 px-4 pt-1 pb-2">${TIPS.map((x) => `<button class="min-h-[34px] cursor-pointer rounded-full border-[1.5px] border-edge bg-deep px-3 text-[13.5px] hover:border-neon" type="button" data-tip="${esc(x)}">${esc(x)}</button>`).join("")}</div><h5 class="${SW.h}">Cómo funciona</h5><p class="mx-4 mt-0 mb-2 text-[13.5px] text-dim">Combina artista, estilo, lugar y época en una sola frase. Te contamos qué entendimos y qué es cada estilo.</p>`;
+    h = `<h5 class="${SW.h}">Prueba buscar</h5><div class="flex flex-wrap gap-1.5 px-4 pt-1 pb-2">${TIPS.map((x) => `<button class="min-h-[34px] cursor-pointer rounded-md border border-edge bg-deep px-3 text-[13.5px] hover:border-neon" type="button" data-tip="${esc(x)}">${esc(x)}</button>`).join("")}</div><h5 class="${SW.h}">Cómo funciona</h5><p class="mx-4 mt-0 mb-2 text-[13.5px] text-dim">Combina artista, estilo, lugar y época en una sola frase. Te contamos qué entendimos y qué es cada estilo.</p>`;
   } else {
     const arts = [];
     for (const d of DATA) {
@@ -1962,7 +1915,7 @@ function showSug() {
       pls.forEach(([k, c]) => {
         const n = DATA.filter((d) => d.city === k).length;
         sugItems.push({ k: "c", v: k });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:#2ee6ff"></span><span><span class="block font-bold">${esc(c[0])}</span><span class="block text-[13px] text-dim">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
+        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:var(--color-neon)"></span><span><span class="block font-bold">${esc(c[0])}</span><span class="block text-[13px] text-dim">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
       });
     }
     if (t.length > 1) {
@@ -2253,14 +2206,14 @@ const fromUrl = () => {
 };
 // tarjeta de cada género en la pantalla de inicio (clases de Tailwind; --c es el color del género)
 const GCARD =
-  "gcard relative flex min-h-24 cursor-pointer flex-col items-start gap-1 overflow-hidden rounded-xl border border-edge bg-panel px-3.5 pt-4 pb-3 text-left text-ink transition before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-(--c) before:shadow-[0_0_12px_var(--c)] hover:-translate-y-0.5 hover:border-(--c) hover:bg-[color-mix(in_oklab,var(--c)_10%,var(--color-panel))] hover:shadow-[0_0_24px_-6px_var(--c)] focus-visible:border-(--c) aria-[current=true]:border-(--c) aria-[current=true]:shadow-[0_0_0_1px_var(--c),0_0_24px_-6px_var(--c)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 max-[600px]:min-h-[70px] max-[600px]:px-[11px] max-[600px]:pt-3 max-[600px]:pb-2.5";
+  "gcard relative flex min-h-24 cursor-pointer flex-col items-start gap-1 overflow-hidden rounded-md border border-edge bg-panel px-3.5 pt-4 pb-3 text-left text-ink transition before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-(--c) hover:border-(--c) hover:bg-raise focus-visible:border-(--c) aria-[current=true]:border-(--c) aria-[current=true]:shadow-[0_0_0_1px_var(--c)] max-[600px]:min-h-[70px] max-[600px]:px-[11px] max-[600px]:pt-3 max-[600px]:pb-2.5";
 function drawStart() {
   const cnt = GEN.map(() => 0);
   if (INDEX) INDEX.counts.forEach((c, i) => (cnt[i] = c.songs + c.albums + c.chans));
   else for (const d of DATA) cnt[d.gen]++;
   $("startGrid").innerHTML = GEN.map(
     (g, i) =>
-      `<button class="${GCARD}" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b class="flex items-center gap-2 text-[17px] font-semibold max-[600px]:text-[15px]"><i class="size-3 flex-none rounded-full bg-(--c) shadow-[0_0_8px_var(--c)]"></i>${esc(g.n)}</b><small class="font-mono text-[13px] text-dim">${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span class="text-[13px] leading-snug text-dim max-[600px]:hidden">${esc(DESC[g.n])}</span>` : ""}</button>`,
+      `<button class="${GCARD}" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b class="flex items-center gap-2 text-[17px] font-semibold max-[600px]:text-[15px]"><i class="size-3 flex-none rounded-full bg-(--c)"></i>${esc(g.n)}</b><small class="font-mono text-[13px] text-dim">${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span class="text-[13px] leading-snug text-dim max-[600px]:hidden">${esc(DESC[g.n])}</span>` : ""}</button>`,
   ).join("");
   $("startHint").textContent = INDEX
     ? ""

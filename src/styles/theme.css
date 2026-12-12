@@ -1,15 +1,17 @@
-/* Tema "holograma neón" de GLOBMUSIC, como tokens de Tailwind CSS v4.
+/* Tema de GLOBMUSIC, como tokens de Tailwind CSS v4.
    Cada token de @theme crea una clase (bg-neon, text-dim, font-mono…) y una variable CSS
    (--color-neon…) para usar en components.css o en valores como bg-(--color-neon).
-   IDEA: el globo como holograma en una sala oscura; la música brilla como señal en un radar.
-   COLOR: fondo casi negro, superficies azul noche, cian para acciones y magenta para Plus y
-   lo que está sonando; los colores de cada género quedan para pines, chips y tarjetas.
+   IDEA: interfaz sobria y plana, gris carbón neutro (zinc), para que el color lo pongan la música
+   y el globo. Sin degradados, sin vidrio ni brillos: superficies sólidas, bordes de 1px y esquinas
+   de 6px.
+   COLOR: fondo #09090B, superficies #141417 y un solo acento sólido (ámbar) para acciones, Plus y lo
+   que está sonando. «neon» y «pulse» conservan sus nombres por compatibilidad, pero son el mismo
+   acento. Los colores de cada género quedan para puntos, pines y tarjetas.
    MODO CLARO: cada color tiene dos valores, light-dark(claro, oscuro). El navegador elige según
    color-scheme: el del sistema, o el que la persona eligió con el botón de la cabecera
    (<html data-theme="light|dark">, ver public/theme.js y src/ui/theme.js). El globo queda
    siempre oscuro (scheme-dark en su sección), como una pantalla encendida.
-   «void» es el fondo de la página y también el texto sobre los botones cian y magenta: en
-   claro pasa a casi blanco, y el cian y el magenta se oscurecen para que ese texto se lea.
+   «void» es el fondo de la página y también el texto sobre los botones de acento.
    TIPOGRAFÍA: Space Grotesk para el texto, JetBrains Mono para cifras, años y etiquetas. */
 
 /* Colores y sombras: Tailwind los conoce aquí (bg-neon, shadow-glow…) pero no crea las variables
@@ -49,13 +51,12 @@
   }
 }
 
-/* panel de vidrio: superficie translúcida con desenfoque y borde cian tenue */
+/* panel sobre el globo: superficie sólida con borde de 1px (antes era de vidrio translúcido) */
 @utility glass {
-  background: color-mix(in oklab, var(--color-deep) 70%, transparent);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid color-mix(in oklab, var(--color-neon) 20%, transparent);
+  background: var(--color-deep);
+  border: 1px solid var(--color-edge-hi);
 }
+/* anillo sólido de 1px del color de acento (sin brillo) */
 @utility glow {
   box-shadow: var(--shadow-glow);
 }
@@ -63,14 +64,11 @@
   box-shadow: var(--shadow-glow-pulse);
 }
 @utility text-glow {
-  text-shadow: 0 0 14px color-mix(in oklab, var(--color-neon) 70%, transparent);
+  text-shadow: none;
 }
-/* texto con degradado cian a magenta (logo y títulos) */
+/* palabra destacada (logo y títulos): color de acento sólido */
 @utility text-holo {
-  background: linear-gradient(90deg, var(--color-neon), var(--color-pulse));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-neon);
 }
 
 /* teléfono en horizontal: globo y panel lado a lado */
@@ -80,26 +78,23 @@
   /* paleta: light-dark(claro, oscuro) */
   :root,
   .scheme-dark {
-    --color-void: light-dark(#f3f6fb, #03050c); /* fondo de la página */
-    --color-deep: light-dark(#ffffff, #070b18); /* superficies: lista, diálogos */
-    --color-panel: light-dark(#edf2f9, #0b1224); /* superficies elevadas: filtros, tarjetas */
-    --color-raise: light-dark(#e2e9f5, #111a33); /* hover */
-    --color-edge: light-dark(#d5ddeb, #1b2748); /* líneas */
-    --color-edge-hi: light-dark(#b4c1da, #2c3d6b); /* líneas destacadas */
-    --color-ink: light-dark(#0a1530, #e7f3ff); /* texto */
-    --color-dim: light-dark(#4a5878, #8d9dc2); /* texto secundario (contraste 7:1 sobre deep) */
-    --color-neon: light-dark(#0e7490, #2ee6ff); /* acción principal */
-    --color-neon-ink: light-dark(#0b6680, #7ff0ff); /* enlaces y cifras destacadas */
-    --color-pulse: light-dark(#bd1c88, #ff3ec8); /* Plus, lo que suena, recorridos */
-    --color-volt: light-dark(#4d7c0f, #b8ff4a); /* ecualizador */
+    --color-void: light-dark(#fafafa, #09090b); /* fondo de la página */
+    --color-deep: light-dark(#ffffff, #141417); /* superficies: lista, diálogos, paneles */
+    --color-panel: light-dark(#f4f4f5, #141417); /* superficies de los filtros y tarjetas */
+    --color-raise: light-dark(#ececee, #1c1c20); /* hover y elemento elegido */
+    --color-edge: light-dark(#e4e4e7, #26262b); /* bordes de 1px */
+    --color-edge-hi: light-dark(#d4d4d8, #34343b); /* bordes de controles */
+    --color-ink: light-dark(#09090b, #fafafa); /* texto */
+    --color-dim: light-dark(#52525b, #a1a1aa); /* texto secundario (contraste ≥ 7:1 sobre deep) */
+    --color-neon: light-dark(#b45309, #f59e0b); /* el acento: acción principal */
+    --color-neon-ink: light-dark(#92400e, #fbbf24); /* enlaces y cifras destacadas */
+    --color-pulse: var(--color-neon); /* Plus y lo que suena: el mismo acento */
+    --color-volt: var(--color-neon); /* ecualizador */
 
-    --shadow-glow:
-      0 0 0 1px color-mix(in oklab, var(--color-neon) 45%, transparent),
-      0 0 24px -4px color-mix(in oklab, var(--color-neon) 60%, transparent);
-    --shadow-glow-pulse:
-      0 0 0 1px color-mix(in oklab, var(--color-pulse) 50%, transparent),
-      0 0 24px -4px color-mix(in oklab, var(--color-pulse) 60%, transparent);
-    --shadow-float: 0 18px 50px -12px light-dark(rgb(16 32 64 / 0.22), rgb(0 0 0 / 0.8));
+    /* «glow» es ahora un anillo sólido de 1px; float, una sombra corta para lo que flota sobre el globo */
+    --shadow-glow: 0 0 0 1px var(--color-neon);
+    --shadow-glow-pulse: 0 0 0 1px var(--color-neon);
+    --shadow-float: 0 4px 12px -6px light-dark(rgb(9 9 11 / 0.18), rgb(0 0 0 / 0.6));
   }
   /* claro u oscuro según el sistema, salvo que la persona haya elegido uno */
   :root {
@@ -123,7 +118,7 @@
     scrollbar-color: var(--color-edge-hi) transparent;
   }
   ::selection {
-    background: color-mix(in oklab, var(--color-neon) 35%, transparent);
+    background: color-mix(in oklab, var(--color-neon) 30%, transparent);
   }
   :focus-visible {
     outline: 2px solid var(--color-neon);
@@ -164,22 +159,19 @@
   h4 {
     margin-block: 1.33em;
   }
-  /* diálogos: centrados (sin margin: auto quedan arriba a la izquierda), oscuros y con fondo desenfocado */
+  /* diálogos: centrados (sin margin: auto quedan arriba a la izquierda), con borde sólido y fondo oscurecido */
   dialog {
     margin: auto;
     border: 0;
-    border-radius: 16px;
+    border-radius: 6px;
     padding: 24px;
     max-width: min(560px, 92vw);
     background: var(--color-deep);
     color: var(--color-ink);
-    box-shadow:
-      var(--shadow-float),
-      0 0 0 1px var(--color-edge-hi);
+    box-shadow: 0 0 0 1px var(--color-edge-hi);
   }
   dialog::backdrop {
-    background: light-dark(rgb(16 28 56 / 0.4), rgb(3 5 12 / 0.78));
-    backdrop-filter: blur(6px);
+    background: light-dark(rgb(9 9 11 / 0.45), rgb(0 0 0 / 0.75));
   }
   dialog h3 {
     margin: 0 0 10px;
@@ -194,8 +186,8 @@
   input:is([type="text"], [type="url"], [type="number"], [type="email"]) {
     width: 100%;
     min-height: 44px;
-    border: 1.5px solid var(--color-edge);
-    border-radius: 10px;
+    border: 1px solid var(--color-edge-hi);
+    border-radius: 6px;
     background: var(--color-deep);
     padding: 8px 10px;
     font-size: 16px;

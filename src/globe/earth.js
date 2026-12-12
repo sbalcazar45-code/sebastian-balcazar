@@ -29,7 +29,7 @@ uniform vec3 uRot;      // rotación de d3 en radianes: λ, φ, γ
 uniform vec3 uSun;      // dirección del sol en la pantalla
 uniform sampler2D uDay, uNight, uWater;
 const float PI = 3.14159265;
-const vec3 ATMO = vec3(0.32, 0.62, 1.0);
+const vec3 ATMO = vec3(0.72, 0.72, 0.74); // borde neutro, sin tinte azul
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
@@ -37,15 +37,8 @@ void main() {
   q.y = -q.y;
   float r2 = dot(q, q);
 
-  // fuera de la esfera: halo de la atmósfera, más brillante del lado del sol
-  if (r2 > 1.0) {
-    float h = (sqrt(r2) - 1.0) / 0.075;
-    if (h > 1.0) discard;
-    float lit = smoothstep(-0.6, 0.9, dot(normalize(q), normalize(uSun.xy + vec2(1e-4))) * 0.7 + uSun.z * 0.3);
-    float a = pow(1.0 - h, 2.2) * (0.18 + 0.62 * lit);
-    gl_FragColor = vec4(ATMO * a, a);
-    return;
-  }
+  // fuera de la esfera: nada (sin halo de atmósfera)
+  if (r2 > 1.0) discard;
 
   // de la pantalla a la esfera, y de ahí a longitud y latitud (inversa de la rotación de d3)
   float z = sqrt(1.0 - r2);
@@ -82,9 +75,9 @@ void main() {
   col += vec3(1.0, 0.93, 0.80) * spec;
   // franja anaranjada del atardecer en la línea de día y noche
   col += vec3(1.0, 0.42, 0.18) * exp(-pow(ndl * 8.0, 2.0)) * 0.07;
-  // atmósfera en el borde de la esfera
+  // borde de la esfera apenas aclarado
   float fres = pow(1.0 - z, 2.6);
-  col = mix(col, ATMO * (0.12 + 0.95 * clamp(ndl + 0.35, 0.0, 1.0)), fres * 0.8);
+  col = mix(col, ATMO * (0.12 + 0.95 * clamp(ndl + 0.35, 0.0, 1.0)), fres * 0.25);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
