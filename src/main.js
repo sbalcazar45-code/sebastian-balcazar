@@ -9,6 +9,7 @@ import { CURATED } from "./data/curated.js";
 import { Y0, Y1, baseMatch as matchYearsCountry, isFiltered, whyText, orderItems } from "./lib/filters.js";
 import { parseQuery, subsByLength } from "./lib/search.js";
 import { rank, score, span } from "./lib/rank.js";
+import { hifiLinks } from "./lib/hifi.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
 import { createEarth, sunView } from "./globe/earth.js";
@@ -1201,6 +1202,20 @@ function drawToggle() {
   $("pToggle").setAttribute("aria-label", on ? "Pausar" : "Reproducir");
   document.body.classList.toggle("pnow", pState === 1);
 }
+// dónde escuchar la ficha sin pérdida (src/lib/hifi.js): el audio de YouTube viene comprimido
+function openHifi(d) {
+  if (!d) return;
+  const title = d.ch ? "" : d.song || d.obra;
+  $("hifiFor").textContent = title ? `${title}, de ${d.art}` : d.art;
+  $("hifiList").innerHTML = hifiLinks({ art: d.art, title })
+    .map(
+      (x) =>
+        `<a class="flex min-h-14 items-center justify-between gap-3 rounded-md border border-edge bg-deep px-4 py-2.5 text-ink no-underline hover:border-neon" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span><b class="block text-base">${esc(x.n)}</b><span class="block text-[13px] text-dim">${esc(x.q)}</span></span><span class="text-sm font-bold text-neon-ink" aria-hidden="true">Buscar ↗</span></a>`,
+    )
+    .join("");
+  $("hifi").showModal();
+}
+$("pHifi").onclick = () => openHifi(byId(nowId));
 function drawPlayer() {
   const d = byId(nowId);
   if (!d) return;
@@ -1336,7 +1351,7 @@ const openCard = (id, fromTour) => {
   ${DESC[d.sub] ? `<p class="mt-0 mb-3.5 border-l-4 border-(--c) pl-2.5 text-sm"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
   <dl class="${TW.dl}"><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
   ${v ? `<p class="mt-0 mb-3.5 text-[15px]">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
-  <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn btn-ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn btn-ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}</div>
+  <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn btn-ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn btn-ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}<button class="btn btn-ghost" type="button" id="cardHifi">Alta fidelidad</button></div>
   ${d.wd || d.wdx ? `<section class="my-4 border-t border-edge pt-3.5 [&_h3]:mt-0 [&_h3]:mb-2 [&_h3]:text-[17px]" id="det" aria-live="polite" aria-busy="true"><h3>${esc(detTitle(d))}</h3><p class="${TW.detload}">Buscando los datos de ${d.ch || d.wdk === "artista" ? "este artista" : d.pl || d.wdk === "disco" ? "este disco" : "esta canción"}…</p></section>` : ""}
   <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
   <form class="mt-2.5 flex flex-wrap gap-2 [&_input]:flex-[1_1_220px]" id="lform"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn btn-ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
@@ -1357,6 +1372,7 @@ const openCard = (id, fromTour) => {
     .querySelectorAll(".rel .item")
     .forEach((b) => (b.onclick = () => openCard(b.dataset.id)));
   $("cardSounds").onclick = openSounds;
+  $("cardHifi").onclick = () => openHifi(d);
   if ($("cardTrip")) $("cardTrip").onclick = () => startJourney(d.id);
   if ($("cardPlay"))
     $("cardPlay").onclick = () =>
