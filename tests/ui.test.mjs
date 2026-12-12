@@ -33,11 +33,8 @@ test("soundKeywords: hasta 9, sin repetir, y las del subgénero primero", () => 
   for (const [, en] of SND_GEN[g]) assert.ok(all.has(en), en);
 });
 
-test("currentTheme usa el tema elegido y, si no hay, el del sistema", () => {
-  const sysLight = { matches: true },
-    sysDark = { matches: false };
-  assert.equal(currentTheme({ dataset: {} }, sysLight), "light");
-  assert.equal(currentTheme({ dataset: {} }, sysDark), "dark");
-  assert.equal(currentTheme({ dataset: { theme: "dark" } }, sysLight), "dark");
-  assert.equal(currentTheme({ dataset: { theme: "light" } }, sysDark), "light");
+test("currentTheme usa el tema elegido y, si no hay, el oscuro", () => {
+  assert.equal(currentTheme({ dataset: {} }), "dark");
+  assert.equal(currentTheme({ dataset: { theme: "dark" } }), "dark");
+  assert.equal(currentTheme({ dataset: { theme: "light" } }), "light");
 });

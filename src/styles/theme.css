@@ -8,7 +8,7 @@
    que está sonando. «neon» y «pulse» conservan sus nombres por compatibilidad, pero son el mismo
    acento. Los colores de cada género quedan para puntos, pines y tarjetas.
    MODO CLARO: cada color tiene dos valores, light-dark(claro, oscuro). El navegador elige según
-   color-scheme: el del sistema, o el que la persona eligió con el botón de la cabecera
+   color-scheme: oscuro por defecto, o el que la persona eligió con el botón de la cabecera
    (<html data-theme="light|dark">, ver public/theme.js y src/ui/theme.js). El globo queda
    siempre oscuro (scheme-dark en su sección), como una pantalla encendida.
    «void» es el fondo de la página y también el texto sobre los botones de acento.
@@ -96,9 +96,9 @@
     --shadow-glow-pulse: 0 0 0 1px var(--color-neon);
     --shadow-float: 0 4px 12px -6px light-dark(rgb(9 9 11 / 0.18), rgb(0 0 0 / 0.6));
   }
-  /* claro u oscuro según el sistema, salvo que la persona haya elegido uno */
+  /* oscuro por defecto; claro solo si la persona lo eligió con el botón */
   :root {
-    color-scheme: light dark;
+    color-scheme: dark;
   }
   :root[data-theme="light"] {
     color-scheme: light;
