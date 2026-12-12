@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Artistas en GLOBMUSIC</title>
-<meta name="description" content="Pon tu música en el mapa del mundo: perfil de artista en GLOBMUSIC con pin destacado en el globo, página propia con todas tus plataformas y tus lanzamientos en Novedades.">
+<meta name="description" content="Pon tu música en el mapa del mundo: perfil de artista en GLOBMUSIC con pin destacado en el globo, página propia con todas tus plataformas, tus lanzamientos y tus eventos con venta de entradas.">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/src/styles/legal.css">
 </head>
@@ -22,6 +22,7 @@
   <li><b>Nuevos artistas</b>Apareces en la sección de nuevos artistas por país y estilo, y en el buscador.</li>
   <li><b>Tu página con todas tus plataformas</b>Una dirección propia con botones a Spotify, Apple Music, YouTube, Deezer, TIDAL, Bandcamp y tus redes, para compartir.</li>
   <li><b>Tus lanzamientos en Novedades</b>Tus estrenos salen en el panel de novedades de la semana.</li>
+  <li><b>Tus eventos con venta de entradas</b>Publica tus fechas con recinto, precio y el enlace a tu ticketera: salen en Novedades → Eventos, en tu página y en tu ficha del globo.</li>
 </ul>
 
 <div class="box">
@@ -82,6 +83,13 @@
       <legend>Lanzamientos</legend>
       <p class="m-0 dim">Hasta 5 estrenos con fecha: salen en Novedades desde 60 días antes hasta 90 días después.</p>
       <div id="fRels"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Eventos y entradas</legend>
+      <p class="m-0 dim">Tus próximas fechas: salen en tu página, en tu ficha del globo y en Novedades → Eventos, con el botón para comprar entradas. El recinto debe ser un lugar público (sala, teatro, bar o festival). Hasta 8.</p>
+      <div id="fEvents"></div>
+      <button type="button" class="ghost" id="addEv">Agregar un evento</button>
     </fieldset>
 
     <label class="check"><input type="checkbox" id="fRights"><span>Declaro que soy el artista (o lo represento) y que tengo los derechos para publicar esta música y estos enlaces, y acepto los <a href="terminos.html#artistas" target="_blank" rel="noopener">términos para artistas</a>.</span></label>

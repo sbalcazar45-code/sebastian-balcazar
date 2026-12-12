@@ -6,6 +6,9 @@
 export const LIM = { name: 80, city: 60, country: 60, sub: 60, bio: 600, title: 100 };
 export const MAX_TRACKS = 10;
 export const MAX_RELEASES = 5;
+export const MAX_EVENTS = 8;
+// Eventos: el recinto es un lugar público (sala, teatro, bar, festival), nunca un domicilio
+export const EV_LIM = { title: 100, venue: 80, price: 40, info: 300 };
 
 // Plataformas que se pueden enlazar, con los dominios aceptados para cada una
 export const PLATFORMS = [
@@ -90,6 +93,7 @@ export function checkProfile(raw, { submit = false, genres = 15 } = {}) {
     links: {},
     tracks: [],
     releases: [],
+    events: [],
     rights: r.rights === true,
   };
   if (submit && p.gen < 0) errors.push("Elige el género principal.");
@@ -131,6 +135,44 @@ export function checkProfile(raw, { submit = false, genres = 15 } = {}) {
     if (!u) errors.push(`Lanzamiento ${i + 1}: el enlace debe empezar con https://`);
     if (title && realDay(date) && u) p.releases.push({ title, date, url: u.href });
   });
+  const evs = Array.isArray(r.events) ? r.events : [];
+  if (evs.length > MAX_EVENTS) errors.push(`Máximo ${MAX_EVENTS} eventos.`);
+  evs.slice(0, MAX_EVENTS).forEach((x, i) => {
+    const f = (k, max) => S(x?.[k]).slice(0, max);
+    const e = {
+      title: f("title", EV_LIM.title),
+      date: f("date", 10),
+      until: f("until", 10),
+      time: f("time", 5),
+      venue: f("venue", EV_LIM.venue),
+      city: f("city", LIM.city) || p.city,
+      country: f("country", LIM.country) || p.country,
+      price: f("price", EV_LIM.price),
+      info: f("info", EV_LIM.info),
+    };
+    const tk = S(x?.tickets);
+    if (!e.title && !e.date && !e.venue && !tk) return;
+    const n = `Evento ${i + 1}`;
+    if (!e.title) errors.push(`${n}: falta el nombre.`);
+    if (!realDay(e.date)) errors.push(`${n}: la fecha va como AAAA-MM-DD.`);
+    if (e.until && (!realDay(e.until) || e.until < e.date)) errors.push(`${n}: revisa la fecha de término.`);
+    if (e.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)) errors.push(`${n}: la hora va como 21:30.`);
+    if (!e.venue) errors.push(`${n}: falta el recinto (sala, teatro, bar o festival).`);
+    if (!e.city) errors.push(`${n}: falta la ciudad.`);
+    if (Object.values(e).some((v) => /[<>]/.test(v))) errors.push(`${n}: no uses los signos < ni >.`);
+    const u = tk ? httpsUrl(tk) : null;
+    if (tk && !u) errors.push(`${n}: el enlace de entradas debe empezar con https://`);
+    if (e.title && realDay(e.date) && e.venue && e.city && (!tk || u) && !(e.until && e.until < e.date)) {
+      const ev = { title: e.title, date: e.date, venue: e.venue, city: e.city, country: e.country };
+      if (e.until && e.until !== e.date) ev.until = e.until;
+      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)) ev.time = e.time;
+      if (e.price) ev.price = e.price;
+      if (e.info) ev.info = e.info;
+      if (u) ev.tickets = u.href;
+      p.events.push(ev);
+    }
+  });
+  p.events.sort((a, b) => a.date.localeCompare(b.date));
   if (submit && !p.rights) errors.push("Debes declarar que tienes los derechos de la música que publicas.");
   return { profile: p, errors };
 }
@@ -151,6 +193,7 @@ export function publicArtist(row) {
     l: d.links || {},
     t: (d.tracks || []).map((t) => ({ t: t.title, y: t.yt, ...(t.year ? { yr: t.year } : {}) })),
     r: d.releases || [],
+    e: d.events || [],
   };
 }
 
@@ -188,4 +231,28 @@ export function artistReleases(list, today) {
         });
     }
   return out.sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+}
+
+// Eventos que no han terminado (fecha de término, o de inicio, desde hoy en adelante)
+export const upcoming = (events, today) => (events || []).filter((e) => (e.until || e.date) >= today);
+
+// Eventos de artistas para el panel Novedades (pestañas Todo y Eventos)
+export function artistEvents(list, today) {
+  const out = [];
+  for (const a of list)
+    for (const e of upcoming(a.e, today))
+      out.push({
+        tipo: "evento",
+        fecha: e.date,
+        ...(e.until ? { hasta: e.until } : {}),
+        titulo: e.title,
+        texto: [e.time ? `${e.time} h` : "", e.price || "", e.info || ""].filter(Boolean).join(" · "),
+        fuente: "GLOBMUSIC Artistas",
+        url: e.tickets || "",
+        artista: a.n,
+        lugar: [e.venue, e.city, e.country].filter(Boolean).join(", "),
+        ind: a.s,
+        ...(e.tickets ? { tickets: e.tickets } : {}),
+      });
+  return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
