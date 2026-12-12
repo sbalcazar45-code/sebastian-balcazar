@@ -42,7 +42,7 @@ Cada novedad es un objeto con estos campos (los opcionales se omiten si no aplic
 | `fecha` | `AAAA-MM-DD`: el día del lanzamiento, de la noticia o del inicio del evento |
 | `hasta` | opcional, solo eventos de varios días: el último día |
 | `artista` | opcional: el nombre tal como se escribe (sirve para buscarlo en el mapa) |
-| `lugar` | opcional: «Ciudad, País» del evento, o el país del artista |
+| `lugar` | opcional: en un evento, «Sala o recinto, Ciudad, País» (abre en Google Maps desde el panel; solo lugares públicos, nunca un domicilio); en lo demás, «Ciudad, País» o el país del artista |
 | `fuente` | nombre del medio o sitio, máximo 60 caracteres |
 | `url` | enlace `https` a la nota o página de la fuente |
 

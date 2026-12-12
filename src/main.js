@@ -13,6 +13,9 @@ import { hifiLinks } from "./lib/hifi.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
 import { createEarth, sunView } from "./globe/earth.js";
+import { createStreet } from "./globe/street.js";
+import { mercZoom } from "./lib/maps.js";
+import { okArtist } from "./lib/artists.js";
 import { setupSounds } from "./ui/sounds.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
@@ -35,7 +38,10 @@ let DATA = [],
   GLOAD = new Map(), // género → promesa de su descarga
   LOADED = new Set(), // géneros ya descargados (o que fallaron)
   ARTS = null, // data/artists.json: [nombre, nombre normalizado, géneros en bits], para el buscador
-  SUBROOT = new Map(); // subgénero → su rama principal según Wikidata (world.subRoot), si la biblioteca la trae
+  SUBROOT = new Map(), // subgénero → su rama principal según Wikidata (world.subRoot), si la biblioteca la trae
+  IND = [], // artistas de GLOBMUSIC (membresía de artistas), de /api/artistas
+  INDDATA = [], // sus canciones como fichas del mapa
+  INDCITY = new Set(); // claves de lugar de esos artistas ("ind-<dirección>"): pin destacado
 /* fichas curadas cuyo video no era del artista ni de su sello: no se reproduce ese video */
 const blocked = (d) =>
   BLOCK.size && (BLOCK.has(d.yt) || BLOCK.has(d.pl) || BLOCK.has(d.ch) || BLOCK.has(d.wd) || BLOCK.has(d.id));
@@ -60,6 +66,7 @@ const build = () => {
     cur: true,
   }))
     .concat(extra.filter((e) => CITIES[e.city] && GEN[e.gen]).map((e) => ({ ...e, pend: true })))
+    .concat(INDDATA)
     .concat(WORLD)
     .filter((d) => !blocked(d));
   IDX = new Map(DATA.map((d) => [d.id, d]));
@@ -257,7 +264,7 @@ function drawList() {
           const g = GEN[d.gen],
             v = vid(d),
             on = d.id === nowId;
-          return `<div class="${TW.trk}${on ? " on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="${TW.ip}" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="${TW.itemIn}" type="button" data-id="${d.id}"><span class="${TW.yr}" style="color:${genText(g.c)}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="${TW.it}">${esc(d.song || d.obra)}${on ? NOWTAG : ""}${d.pend ? `<span class="${TW.pend}">Pendiente</span>` : ""}</p><p class="${TW.is}">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="${TW.gt}"><i class="${TW.dot}"></i>${esc(d.sub)}</span>${filtered() ? `<p class="${TW.why}">${esc(why(d))}</p>` : ""}</span></button></div>`;
+          return `<div class="${TW.trk}${on ? " on" : ""}" data-id="${d.id}" style="--c:${g.c}">${v ? `<button class="${TW.ip}" type="button" data-id="${d.id}" aria-label="Escuchar ${esc(d.song || d.obra)}, de ${esc(d.art)}">${on ? EQ : PLAY}</button>` : ""}<button class="${TW.itemIn}" type="button" data-id="${d.id}"><span class="${TW.yr}" style="color:${genText(g.c)}">${d.year ? (d.approx ? "c." + d.year : d.year) : "s/f"}</span><span><p class="${TW.it}">${esc(d.song || d.obra)}${on ? NOWTAG : ""}${d.pend ? `<span class="${TW.pend}">Pendiente</span>` : ""}${d.ind ? `<span class="${TW.pend}">Artista GLOBMUSIC</span>` : ""}</p><p class="${TW.is}">${esc(d.art)}, ${esc(CITIES[d.city][0])}${xtra(d) ? `. ${esc(xtra(d))}` : ""}</p><span class="${TW.gt}"><i class="${TW.dot}"></i>${esc(d.sub)}</span>${filtered() ? `<p class="${TW.why}">${esc(why(d))}</p>` : ""}</span></button></div>`;
         })
         .join("") +
       (shown.length > listLim
@@ -654,6 +661,7 @@ function setData(all) {
       (d) => d.city,
     )
     .map(([k, o]) => ({ k, ...o, ll: [CITIES[k][3], CITIES[k][2]] }));
+  if (street.isOpen()) street.setPoints(streetPts());
   route = [];
   if (filtered() && !state.focus && all.length <= 80) {
     const seq = all.filter((d) => d.year).sort((a, b) => a.year - b.year);
@@ -730,8 +738,19 @@ function paintPins() {
       c.n += p.n;
       c.places.push(p.k);
       c.approx = c.approx && !!CITIES[p.k][4];
+      c.ind = c.ind || INDCITY.has(p.k);
       for (const [g, n] of p.by) c.g.set(g, (c.g.get(g) || 0) + n);
-    } else cl.push({ k: p.k, xy, ll: p.ll, n: p.n, places: [p.k], g: new Map(p.by), approx: !!CITIES[p.k][4] });
+    } else
+      cl.push({
+        k: p.k,
+        xy,
+        ll: p.ll,
+        n: p.n,
+        places: [p.k],
+        g: new Map(p.by),
+        approx: !!CITIES[p.k][4],
+        ind: INDCITY.has(p.k),
+      });
   }
   cl.forEach((c) => {
     c.by = [...c.g].sort((a, b) => b[1] - a[1]);
@@ -772,10 +791,11 @@ function paintPins() {
     .merge(sel)
     .attr("transform", (c) => `translate(${c.xy[0]},${c.xy[1]})`)
     .classed("approx", (c) => c.approx)
+    .classed("ind", (c) => c.ind)
     .attr(
       "aria-label",
       (c) =>
-        `${CITIES[c.k][0]}${c.places.length > 1 ? ` y ${c.places.length - 1} lugares cercanos` : ""}: ${fmtN(c.n)} canciones${c.approx ? ". Ubicación aproximada: solo se conoce el país" : ""}`,
+        `${CITIES[c.k][0]}${c.places.length > 1 ? ` y ${c.places.length - 1} lugares cercanos` : ""}: ${fmtN(c.n)} canciones${c.ind ? ", con artistas de GLOBMUSIC" : ""}${c.approx ? ". Ubicación aproximada: solo se conoce el país" : ""}`,
     );
   const R = (c) => 7 + Math.log2(c.n + 1) * 2.6;
   m.select(".sonar")
@@ -785,7 +805,9 @@ function paintPins() {
     .attr("r", (c) => R(c) + (hot(c) ? 7 : 2.5))
     .attr("fill", (c) => (hot(c) ? GC.pin.hot : GC.pin.base))
     .attr("opacity", (c) => (hot(c) ? 0.95 : 0.55));
-  m.select(".core").attr("r", (c) => (c.n > 1 ? R(c) * 0.55 : R(c) * 0.32));
+  m.select(".core")
+    .attr("r", (c) => (c.n > 1 ? R(c) * 0.55 : R(c) * 0.32))
+    .attr("fill", (c) => (c.ind ? GC.pin.hot : "#fff"));
   m.select(".num")
     .attr("font-size", (c) => (c.n >= 1000 ? 8.5 : 10))
     .text((c) => (c.n > 1 ? fmtK(c.n) : ""));
@@ -793,8 +815,8 @@ function paintPins() {
     .attr("x", (c) => R(c) + 6)
     .attr("dy", "0.35em")
     .text((c) =>
-      lbl.has(c.k) || c.k === state.focus || hot(c)
-        ? CITIES[c.k][0] + (c.places.length > 1 ? ` +${c.places.length - 1}` : "")
+      lbl.has(c.k) || c.k === state.focus || hot(c) || c.ind
+        ? (c.ind ? "★ " : "") + CITIES[c.k][0] + (c.places.length > 1 ? ` +${c.places.length - 1}` : "")
         : "",
     );
   m.select(".ring").each(function (c) {
@@ -849,7 +871,10 @@ function paintConn() {
     .attr("d", (d) => pathS({ type: "LineString", coordinates: [d.a, d.b] }));
   s2.exit().remove();
 }
-const ro = new ResizeObserver(size);
+const ro = new ResizeObserver(() => {
+  size();
+  street.resize();
+});
 ro.observe($("globe"));
 const motion = () => {
   moving = true;
@@ -891,17 +916,58 @@ svg.on("click", (e) => {
     render();
   }
 });
+/* mapa de calles: pasado el zoom máximo del globo se entra a un mapa real (src/globe/street.js) */
+const ZMAX = 6;
+const streetPts = () => cityAgg.map((p) => ({ k: p.k, ll: p.ll, n: p.n, c: GEN[p.by[0][0]].c }));
+const street = createStreet($("street"), {
+  info: (k) => {
+    const c = CITIES[k];
+    return c && { name: c[0], country: c[1], lat: c[2], lng: c[3], approx: !!c[4] };
+  },
+  onPick: (k) => pickCity(k),
+  onExit: ({ lng, lat, zoom: mz }) => {
+    // vuelve al globo mirando el mismo punto, un poco más lejos que el zoom de entrada
+    proj.rotate([-lng, -Math.max(-80, Math.min(80, lat))]);
+    zoom = Math.max(1, Math.min(ZMAX - 1, (512 * 2 ** mz) / (2 * Math.PI * base)));
+    proj.scale(base * zoom);
+    $("zst").setAttribute("aria-pressed", "false");
+    $("zst").focus({ preventScroll: true });
+    paint();
+  },
+});
+// centro de lo que se ve del globo, en [lng, lat]
+const viewCenter = () => proj.invert([W / 2, H / 2 - yOff()]) || [-proj.rotate()[0], -proj.rotate()[1]];
+const openStreet = (ll = viewCenter(), mz = mercZoom(base * zoom) + 0.6, pick) => {
+  stopAll();
+  street.setPoints(streetPts());
+  $("zst").setAttribute("aria-pressed", "true");
+  street.open(ll, mz, { pick });
+};
+// «Ver calles» de un lugar: la ciudad de cerca; si solo se conoce el país, el país entero
+const streetAt = (k) => {
+  const c = CITIES[k];
+  if (c) openStreet([c[3], c[2]], c[4] ? 5 : 13, k);
+};
 const setZoom = (z) => {
-  zoom = Math.max(1, Math.min(6, z));
+  if (street.isOpen()) return;
+  if (z > ZMAX && zoom >= ZMAX - 1e-6) return openStreet();
+  zoom = Math.max(1, Math.min(ZMAX, z));
   proj.scale(base * zoom);
   motion();
   paint();
 };
 $("zin").onclick = () => {
   auto = false;
-  setZoom(zoom * 1.5);
+  if (street.isOpen()) street.zoomBy(1);
+  else setZoom(zoom * 1.5);
 };
-$("zout").onclick = () => setZoom(zoom / 1.5);
+$("zout").onclick = () => (street.isOpen() ? street.zoomBy(-1) : setZoom(zoom / 1.5));
+$("zst").onclick = () => {
+  if (street.isOpen()) street.exit();
+  else if (state.focus) streetAt(state.focus);
+  else openStreet(viewCenter(), Math.max(mercZoom(base * zoom) + 0.6, 5));
+};
+$("focusStreet").onclick = () => state.focus && streetAt(state.focus);
 $("g").addEventListener(
   "wheel",
   (e) => {
@@ -1347,14 +1413,18 @@ const openCard = (id, fromTour) => {
   $("card").style.setProperty("--c", g.c);
   $("card").innerHTML = `<button class="linkbtn" type="button" id="back">Volver a resultados</button>
   <div class="flex items-center gap-3.5"><span class="av size-14! text-xl!" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2 class="mt-1.5 mb-1 text-[30px] leading-[1.05] font-bold tracking-tight text-balance max-[520px]:text-[26px]">${esc(d.obra)}</h2><p class="mt-0.5 mb-0 text-lg font-semibold">${esc(d.art)}</p></div></div>
-  <p class="mt-1.5 mb-3 text-[12.5px] text-dim">La foto oficial aparecerá cuando el artista reclame su ficha.</p>
+  ${d.ind ? `<p class="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><span class="${TW.pend} ml-0!">Artista GLOBMUSIC</span><a class="font-semibold text-neon-ink" href="artista.html?a=${encodeURIComponent(d.ind)}">Su página y todas sus plataformas</a></p>` : `<p class="mt-1.5 mb-3 text-[12.5px] text-dim">La foto oficial aparecerá cuando el artista reclame su ficha. <a class="text-ink" href="artistas.html">¿Eres el artista?</a></p>`}
   ${DESC[d.sub] ? `<p class="mt-0 mb-3.5 border-l-4 border-(--c) pl-2.5 text-sm"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
   <dl class="${TW.dl}"><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
   ${v ? `<p class="mt-0 mb-3.5 text-[15px]">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
   <div class="acts">${v ? `<button class="btn" type="button" id="cardPlay">${d.id === nowId ? "Sonando ahora" : d.ch ? "Escuchar su canal" : d.pl ? "Escuchar el disco completo" : "Escuchar aquí"}</button><a class="btn btn-ghost" href="${ytUrl(d)}" target="_blank" rel="noopener">Ver en YouTube</a><button class="btn btn-ghost" type="button" id="cardTrip">Viaje desde aquí</button>` : `<a class="btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar en YouTube</a>`}<button class="btn btn-ghost" type="button" id="cardHifi">Alta fidelidad</button></div>
   ${d.wd || d.wdx ? `<section class="my-4 border-t border-edge pt-3.5 [&_h3]:mt-0 [&_h3]:mb-2 [&_h3]:text-[17px]" id="det" aria-live="polite" aria-busy="true"><h3>${esc(detTitle(d))}</h3><p class="${TW.detload}">Buscando los datos de ${d.ch || d.wdk === "artista" ? "este artista" : d.pl || d.wdk === "disco" ? "este disco" : "esta canción"}…</p></section>` : ""}
-  <details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
-  <form class="mt-2.5 flex flex-wrap gap-2 [&_input]:flex-[1_1_220px]" id="lform"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn btn-ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>
+  ${
+    d.ind
+      ? ""
+      : `<details class="more"><summary>¿Conoces un video mejor o el canal oficial?</summary>
+  <form class="mt-2.5 flex flex-wrap gap-2 [&_input]:flex-[1_1_220px]" id="lform"><input type="url" id="lurl" placeholder="Pega el enlace de YouTube" aria-label="Enlace del video" required><button class="btn btn-ghost" type="submit">${url ? "Cambiar enlace" : "Aportar enlace"}</button></form></details>`
+  }
   <p class="msg" id="lmsg" role="status"></p>
   <div class="acts mt-3.5"><button class="btn btn-ghost" type="button" id="cardSounds">Sonidos para crear en este estilo</button></div>
   ${rel.length ? `<div class="${TW.rel}"><p>Relacionadas por escena y lugar</p>${rel.map((x) => relRow(x, x.year || "s/f")).join("")}</div>` : ""}
@@ -2215,7 +2285,60 @@ setupNews($, {
     $("q").value = t;
     applyQ(t);
   },
+  artists: () => IND,
+  goArtist: (s) => goArtist(s),
 });
+
+/* Artistas de GLOBMUSIC (membresía de artistas): sus canciones entran al mapa en su ciudad, con
+   pin destacado. Los perfiles los revisa el equipo antes de publicarse (api/artistas.mjs). */
+function goArtist(slugA) {
+  const a = IND.find((x) => x.s === slugA);
+  if (!a) return false;
+  if ($("start").open) $("start").close();
+  if (state.gen !== a.g) {
+    stopAll();
+    state.gen = a.g;
+    state.sub = "";
+    state.allSubs = false;
+    syncUrl(true);
+  }
+  pickCity("ind-" + a.s);
+  openCard(INDDATA.find((d) => d.ind === a.s)?.id);
+  return true;
+}
+fetch("/api/artistas")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((j) => {
+    IND = (j?.artists || []).filter((a) => okArtist(a) && GEN[a.g]);
+    if (!IND.length) return;
+    INDDATA = [];
+    for (const a of IND) {
+      const k = "ind-" + a.s;
+      CITIES[k] = [a.c, a.p, a.lat, a.lng, 0];
+      INDCITY.add(k);
+      a.t.forEach((t, i) =>
+        INDDATA.push({
+          id: `i${a.s}-${i}`,
+          art: a.n,
+          obra: t.t,
+          song: t.t,
+          year: t.yr || 0,
+          city: k,
+          gen: a.g,
+          sub: a.sub || GEN[a.g].n,
+          esc: "",
+          yt: t.y,
+          ind: a.s,
+        }),
+      );
+    }
+    build();
+    refreshIndexes();
+    render();
+    const want = new URLSearchParams(location.search).get("artista");
+    if (want) goArtist(want);
+  })
+  .catch(() => {});
 
 /* biblioteca mundial: la arma cada semana .github/workflows/data.yml y cada publicación la descarga (scripts/fetch-data.mjs) */
 let SUBIDX = new Map();
@@ -2229,7 +2352,7 @@ function refreshIndexes() {
   }
   subsByLen = subsByLength(GEN);
   cityByLen = Object.entries(CITIES)
-    .filter(([k, c]) => c[0] !== c[1])
+    .filter(([k, c]) => c[0] !== c[1] && !k.startsWith("ind-"))
     .sort((a, b) => (b[0][0] !== "p") - (a[0][0] !== "p") || b[1][0].length - a[1][0].length);
 }
 // Al abrir se descarga solo data/index.json (países y conteos). Cada género se descarga al elegirlo

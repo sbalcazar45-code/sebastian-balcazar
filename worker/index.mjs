@@ -2,15 +2,32 @@
 // Los archivos de dist/ (páginas, JS, CSS, biblioteca) los sirve Cloudflare directamente, con las
 // cabeceras de public/_headers. Este código solo atiende /api/* (ver run_worker_first en wrangler.jsonc)
 // y llama a las mismas funciones de api/ que usaba Vercel: reciben un Request y devuelven un Response.
+import * as artista from "../api/artista.mjs";
+import * as artistas from "../api/artistas.mjs";
+import * as artistasAdmin from "../api/artistas-admin.mjs";
 import * as buscar from "../api/buscar.mjs";
 import * as checkout from "../api/checkout.mjs";
 import * as config from "../api/config.mjs";
 import * as ficha from "../api/ficha.mjs";
+import * as login from "../api/login.mjs";
 import * as polarWebhook from "../api/polar-webhook.mjs";
+import * as refresh from "../api/refresh.mjs";
 import * as waitlist from "../api/waitlist.mjs";
 import { normQ } from "../lib/youtube.mjs";
 
-const ROUTES = { buscar, checkout, config, ficha, "polar-webhook": polarWebhook, waitlist };
+const ROUTES = {
+  artista,
+  artistas,
+  "artistas-admin": artistasAdmin,
+  buscar,
+  checkout,
+  config,
+  ficha,
+  login,
+  "polar-webhook": polarWebhook,
+  refresh,
+  waitlist,
+};
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 
 // Cabeceras de seguridad para las respuestas de la API (las de los archivos están en public/_headers)
@@ -67,6 +84,7 @@ const allowed = (route) => {
 };
 
 // Respuestas que se guardan en la caché, cada una según su Cache-Control: la ficha (una semana), la
+// lista pública de artistas (5 minutos), la
 // búsqueda en YouTube (un día), los fallos de Wikidata o YouTube (60 s, para no consultarlos en cada
 // visita mientras están caídos) y el cupo diario de YouTube agotado (10 min).
 const CACHEABLE = (res) =>
@@ -84,7 +102,7 @@ async function respond(name, method, handler, request, url, ctx) {
     // La ficha completa y la búsqueda en YouTube se guardan en la caché de Cloudflare según su
     // Cache-Control: Wikidata y YouTube reciben una consulta por ficha o búsqueda y centro de datos,
     // no una por visita.
-    if ((name === "ficha" || name === "buscar") && method === "GET") {
+    if ((name === "ficha" || name === "buscar" || name === "artistas") && method === "GET") {
       const cache = caches.default;
       const key = new Request(cacheKey(name, url), { method: "GET" });
       const hit = await cache.match(key);

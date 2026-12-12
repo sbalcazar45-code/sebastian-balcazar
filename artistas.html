@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artistas en GLOBMUSIC</title>
+<meta name="description" content="Pon tu música en el mapa del mundo: perfil de artista en GLOBMUSIC con pin destacado en el globo, página propia con todas tus plataformas y tus lanzamientos en Novedades.">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/src/styles/legal.css">
+</head>
+<body>
+<header>
+  <a class="mark" href="/">GLOBMUSIC</a>
+  <nav aria-label="Secciones"><a href="/">Volver al globo</a><a href="artistas.html" aria-current="page">Artistas</a><a href="terminos.html#artistas">Términos para artistas</a><a href="privacidad.html">Privacidad</a></nav>
+</header>
+<main>
+<h1>Tu música en el mapa del mundo</h1>
+<p class="lead">Con la membresía de artista, tu música aparece en el globo en tu ciudad, junto a la de todo el mundo, y lleva a quien la descubre a escucharte y seguirte en tus plataformas.</p>
+
+<ul class="perks">
+  <li><b>Pin destacado en el globo</b>Tu ciudad se marca como «Artista GLOBMUSIC» y tus canciones suenan en «Escuchar todo el mapa» y en el viaje por el mundo.</li>
+  <li><b>Nuevos artistas</b>Apareces en la sección de nuevos artistas por país y estilo, y en el buscador.</li>
+  <li><b>Tu página con todas tus plataformas</b>Una dirección propia con botones a Spotify, Apple Music, YouTube, Deezer, TIDAL, Bandcamp y tus redes, para compartir.</li>
+  <li><b>Tus lanzamientos en Novedades</b>Tus estrenos salen en el panel de novedades de la semana.</li>
+</ul>
+
+<div class="box">
+  <p><b>Reproducciones reales, nunca compradas.</b> GLOBMUSIC no vende reproducciones ni usa bots: las plataformas borran esas canciones y castigan al artista. Lo que hacemos es mostrar tu música a gente de todo el mundo y mandarla a escucharte donde ya estás.</p>
+  <p><b>Tu música sigue siendo tuya.</b> No subes archivos: pegas los enlaces de tu música en YouTube y en tus plataformas. Para estar en Spotify o Apple Music necesitas una distribuidora; estamos trabajando para ofrecerla también desde GLOBMUSIC.</p>
+  <p id="price"><b>Durante la beta la membresía de artista es gratis.</b> Te avisaremos antes de empezar a cobrar, con el precio, y podrás decidir si sigues.</p>
+</div>
+
+<section id="login" aria-labelledby="loginTitle" hidden>
+  <h2 id="loginTitle">Entra con tu correo</h2>
+  <p>Te enviamos un enlace para entrar, sin contraseña. Si es tu primera vez, se crea tu cuenta.</p>
+  <form id="loginForm" novalidate>
+    <label>Correo <input type="email" id="lMail" autocomplete="email" required maxlength="120"></label>
+    <input type="text" id="lWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" name="website">
+    <button type="submit" id="lSend">Enviarme el enlace</button>
+    <p class="msg" id="lMsg" role="status"></p>
+  </form>
+</section>
+
+<section id="panel" aria-labelledby="panelTitle" hidden>
+  <h2 id="panelTitle">Tu perfil de artista</h2>
+  <p class="row"><span id="who" class="dim"></span><span id="status" class="badge"></span><button class="ghost" type="button" id="logout">Salir</button></p>
+  <p class="msg" id="note" hidden></p>
+  <p id="pubLink" hidden>Tu página pública: <a id="pubA" href="#"></a></p>
+  <div class="card" id="payBox" hidden>
+    <p class="mt-0"><b>Activa tu membresía de artista</b> para publicar tu perfil. El pago lo procesa Polar (polar.sh), que emite tu comprobante y cobra los impuestos de tu país. Cancelas cuando quieras.</p>
+    <button type="button" id="pay">Activar membresía de artista</button>
+  </div>
+
+  <form id="pform" novalidate>
+    <fieldset>
+      <legend>Quién eres</legend>
+      <label>Nombre artístico <input id="fName" maxlength="80" required></label>
+      <div class="grid2">
+        <label>País <select id="fCountry" required><option value="">Elige tu país</option></select></label>
+        <label>Ciudad <small>Solo la ciudad, nunca una dirección</small><input id="fCity" maxlength="60" required></label>
+      </div>
+      <div class="grid2">
+        <label>Género principal <select id="fGen" required><option value="">Elige el género</option></select></label>
+        <label>Estilo <small>Opcional, por ejemplo «Cumbia psicodélica»</small><input id="fSub" maxlength="60"></label>
+      </div>
+      <label>Biografía <small>Hasta 600 caracteres</small><textarea id="fBio" maxlength="600"></textarea></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tus canciones</legend>
+      <p class="m-0 dim">Hasta 10, con el enlace de su video en YouTube: suenan en el globo con el reproductor de YouTube.</p>
+      <div id="fTracks"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Dónde escucharte</legend>
+      <p class="m-0 dim">Pega el enlace de tu perfil en cada plataforma donde estás.</p>
+      <div class="grid2" id="fLinks"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Lanzamientos</legend>
+      <p class="m-0 dim">Hasta 5 estrenos con fecha: salen en Novedades desde 60 días antes hasta 90 días después.</p>
+      <div id="fRels"></div>
+    </fieldset>
+
+    <label class="check"><input type="checkbox" id="fRights"><span>Declaro que soy el artista (o lo represento) y que tengo los derechos para publicar esta música y estos enlaces, y acepto los <a href="terminos.html#artistas" target="_blank" rel="noopener">términos para artistas</a>.</span></label>
+    <div class="row">
+      <button type="submit" id="save" class="ghost">Guardar borrador</button>
+      <button type="button" id="submit">Enviar a revisión</button>
+    </div>
+    <p class="msg" id="pMsg" role="status"></p>
+  </form>
+  <p class="dim">Revisamos cada perfil antes de publicarlo, normalmente en pocos días. Si cambias algo después, el cambio se publica cuando lo volvemos a revisar; mientras tanto sigue lo anterior.</p>
+</section>
+
+<section id="admin" aria-labelledby="adminTitle" hidden>
+  <h2 id="adminTitle">Revisión de perfiles</h2>
+  <p class="row" id="aTabs"></p>
+  <p class="msg" id="aMsg" role="status"></p>
+  <div id="aList"></div>
+</section>
+</main>
+<footer>GLOBMUSIC · <a href="terminos.html">Términos</a> · <a href="privacidad.html">Privacidad</a> · <a href="reclamos.html">Reclamos de contenido</a></footer>
+<script type="module" src="/src/artists/panel.js"></script>
+</body>
+</html>

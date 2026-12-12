@@ -1,4 +1,5 @@
-/* Estilos de las páginas de texto: términos, privacidad, reclamos y 404.
+/* Estilos de las páginas de texto: términos, privacidad, reclamos y 404, y de las páginas de
+   artistas (artistas.html, el panel; artista.html, la página pública de cada artista).
    Usan el mismo tema holograma neón que la app (theme.css: colores, fuentes y base),
    con reglas propias para leer texto largo. Tailwind solo mira estas páginas
    (source(none) + @source), así su CSS no carga las clases del globo. */
@@ -7,6 +8,9 @@
 @source "../../privacidad.html";
 @source "../../reclamos.html";
 @source "../../404.html";
+@source "../../artistas.html";
+@source "../../artista.html";
+@source "../artists";
 @source "../legal";
 @import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/jetbrains-mono";
@@ -241,5 +245,131 @@
     border-top: 1px solid var(--color-edge);
     color: var(--color-dim);
     font-size: 14px;
+  }
+
+  /* ---------- páginas de artistas ---------- */
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .perks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+    padding: 0;
+    list-style: none;
+  }
+  .perks li {
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--color-edge);
+    border-radius: 6px;
+    background: var(--color-deep);
+  }
+  .perks b {
+    display: block;
+    color: var(--color-neon-ink);
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--color-edge-hi);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .badge.ok {
+    border-color: #16a34a;
+    color: #22c55e;
+  }
+  .badge.wait {
+    border-color: var(--color-neon);
+    color: var(--color-neon-ink);
+  }
+  .badge.no {
+    border-color: #dc2626;
+    color: #f87171;
+  }
+  fieldset {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--color-edge);
+    border-radius: 6px;
+  }
+  legend {
+    padding: 0 6px;
+    font-weight: 700;
+  }
+  .trk {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) 90px;
+    gap: 8px;
+  }
+  .rel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) 150px minmax(0, 1.6fr);
+    gap: 8px;
+  }
+  @media (max-width: 600px) {
+    .trk,
+    .rel {
+      grid-template-columns: 1fr;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--color-edge);
+    }
+  }
+  .card {
+    margin: 14px 0;
+    padding: 16px;
+    border: 1px solid var(--color-edge);
+    border-radius: 6px;
+    background: var(--color-deep);
+  }
+  .card h3 {
+    margin-top: 0;
+  }
+  .plat {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--color-edge-hi);
+    border-radius: 6px;
+    color: var(--color-ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .plat:hover {
+    border-color: var(--color-neon);
+    color: var(--color-neon-ink);
+  }
+  .tracks {
+    padding: 0;
+    list-style: none;
+  }
+  .tracks li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: baseline;
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-edge);
+  }
+  .dim {
+    color: var(--color-dim);
+  }
+  [hidden] {
+    display: none !important;
   }
 }
