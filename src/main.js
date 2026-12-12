@@ -14,8 +14,8 @@ import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "
 import { sunPos } from "./lib/sun.js";
 import { createEarth, sunView } from "./globe/earth.js";
 import { createStreet } from "./globe/street.js";
-import { mercZoom } from "./lib/maps.js";
-import { okArtist } from "./lib/artists.js";
+import { mercZoom, gmapsUrl } from "./lib/maps.js";
+import { okArtist, upcoming } from "./lib/artists.js";
 import { setupSounds } from "./ui/sounds.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
@@ -1413,7 +1413,7 @@ const openCard = (id, fromTour) => {
   $("card").style.setProperty("--c", g.c);
   $("card").innerHTML = `<button class="linkbtn" type="button" id="back">Volver a resultados</button>
   <div class="flex items-center gap-3.5"><span class="av size-14! text-xl!" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2 class="mt-1.5 mb-1 text-[30px] leading-[1.05] font-bold tracking-tight text-balance max-[520px]:text-[26px]">${esc(d.obra)}</h2><p class="mt-0.5 mb-0 text-lg font-semibold">${esc(d.art)}</p></div></div>
-  ${d.ind ? `<p class="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><span class="${TW.pend} ml-0!">Artista GLOBMUSIC</span><a class="font-semibold text-neon-ink" href="artista.html?a=${encodeURIComponent(d.ind)}">Su página y todas sus plataformas</a></p>` : `<p class="mt-1.5 mb-3 text-[12.5px] text-dim">La foto oficial aparecerá cuando el artista reclame su ficha. <a class="text-ink" href="artistas.html">¿Eres el artista?</a></p>`}
+  ${d.ind ? `<p class="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><span class="${TW.pend} ml-0!">Artista GLOBMUSIC</span><a class="font-semibold text-neon-ink" href="artista.html?a=${encodeURIComponent(d.ind)}">Su página y todas sus plataformas</a></p>${indEvents(d.ind)}` : `<p class="mt-1.5 mb-3 text-[12.5px] text-dim">La foto oficial aparecerá cuando el artista reclame su ficha. <a class="text-ink" href="artistas.html">¿Eres el artista?</a></p>`}
   ${DESC[d.sub] ? `<p class="mt-0 mb-3.5 border-l-4 border-(--c) pl-2.5 text-sm"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
   <dl class="${TW.dl}"><dt>Año</dt><dd>${yearTxt(d)}${d.approx ? " (dato aproximado)" : ""}</dd><dt>Lugar</dt><dd>${c[4] ? `${esc(c[0])} <small>(ubicación aproximada: solo se conoce el país del artista)</small>` : `${esc(c[0])}, ${esc(c[1])}`}</dd><dt>Género</dt><dd>${esc(g.n)}</dd><dt>Subgénero</dt><dd>${esc(d.sub)}</dd><dt>Escena</dt><dd>${esc(d.esc || "Sin escena asignada")}</dd>${filtered() ? `<dt>Por qué aparece</dt><dd>${esc(why(d))}</dd>` : ""}</dl>
   ${v ? `<p class="mt-0 mb-3.5 text-[15px]">${d.ch ? `Canal oficial de <b>${esc(d.art)}</b> en YouTube: suena lo último que publicó.` : d.pl ? `Disco completo <b>${esc(d.obra)}</b>, en la lista oficial de YouTube.` : `Suena <b>${esc(d.song || d.obra)}</b>${d.song && d.song !== d.obra ? `, del disco ${esc(d.obra)}` : ""}.`}</p>` : ""}
@@ -2288,6 +2288,20 @@ setupNews($, {
   artists: () => IND,
   goArtist: (s) => goArtist(s),
 });
+
+// próximos eventos de un artista de GLOBMUSIC, para su ficha (con entradas y cómo llegar)
+function indEvents(s) {
+  const t = new Date(),
+    today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  const evs = upcoming(IND.find((a) => a.s === s)?.e, today).slice(0, 3);
+  if (!evs.length) return "";
+  return `<div class="mb-3.5 rounded-md border border-edge bg-deep px-3 py-2.5"><p class="mt-0 mb-1.5 font-mono text-xs tracking-wide text-dim uppercase">Próximos eventos</p>${evs
+    .map(
+      (e) =>
+        `<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-edge py-2 text-sm first-of-type:border-t-0"><b class="tabular-nums">${esc(e.date.split("-").reverse().join("-"))}</b><span class="min-w-0 flex-1">${esc(e.title)} · ${esc(e.venue)}, ${esc(e.city)}${e.price ? ` · ${esc(e.price)}` : ""}</span>${e.tickets ? `<a class="font-bold text-neon-ink" href="${esc(e.tickets)}" target="_blank" rel="noopener noreferrer">Entradas</a>` : ""}<a class="text-ink" href="${esc(gmapsUrl({ q: [e.venue, e.city, e.country].filter(Boolean).join(", ") }))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a></div>`,
+    )
+    .join("")}</div>`;
+}
 
 /* Artistas de GLOBMUSIC (membresía de artistas): sus canciones entran al mapa en su ciudad, con
    pin destacado. Los perfiles los revisa el equipo antes de publicarse (api/artistas.mjs). */

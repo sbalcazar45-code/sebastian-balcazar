@@ -1,7 +1,16 @@
 // Membresía de artistas: reglas del perfil y el recorrido completo de la API con Supabase simulado.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkProfile, ytVideo, slugify, publicArtist, okArtist, artistReleases } from "../src/lib/artists.js";
+import {
+  checkProfile,
+  ytVideo,
+  slugify,
+  publicArtist,
+  okArtist,
+  artistReleases,
+  artistEvents,
+  upcoming,
+} from "../src/lib/artists.js";
 
 const GOOD = {
   name: "Los Ñandúes",
@@ -73,6 +82,48 @@ test("publicArtist, okArtist y lanzamientos para Novedades", () => {
   assert.equal(r.length, 1);
   assert.equal(r[0].artista, "Los Ñandúes");
   assert.equal(artistReleases([a], "2027-06-01").length, 0);
+});
+
+test("eventos: se limpian, ordenan y salen en Novedades con sus entradas", () => {
+  const { profile, errors } = checkProfile({
+    ...GOOD,
+    events: [
+      { title: "Festival", date: "2027-01-10", until: "2027-01-12", venue: "Parque", city: "Olmué", price: "Gratis" },
+      {
+        title: "Lanzamiento en vivo",
+        date: "2026-12-20",
+        time: "21:30",
+        venue: "Teatro Municipal",
+        tickets: "https://www.passline.com/evento/x",
+        price: "Desde $10.000",
+        info: "+18",
+      },
+      { title: "", date: "", venue: "", tickets: "" }, // fila vacía: se ignora
+    ],
+  });
+  assert.deepEqual(errors, []);
+  assert.deepEqual(
+    profile.events.map((e) => e.title),
+    ["Lanzamiento en vivo", "Festival"],
+  );
+  assert.equal(profile.events[0].city, "Valparaíso"); // la ciudad del artista por omisión
+  assert.equal(profile.events[1].until, "2027-01-12");
+  const bad = checkProfile({
+    ...GOOD,
+    events: [{ title: "X", date: "2026-12-20", until: "2026-12-01", time: "25:00", venue: "", tickets: "http://x" }],
+  }).errors.join(" | ");
+  assert.match(bad, /término/);
+  assert.match(bad, /hora/);
+  assert.match(bad, /recinto/);
+  assert.match(bad, /entradas/);
+  const a = publicArtist({ slug: "los-nandues", data: profile, lat: -33.05, lng: -71.62 });
+  assert.equal(upcoming(a.e, "2026-12-25").length, 1);
+  assert.equal(upcoming(a.e, "2027-01-11").length, 1); // el festival sigue hasta el 12
+  const n = artistEvents([a], "2026-12-12");
+  assert.equal(n[0].tickets, "https://www.passline.com/evento/x");
+  assert.equal(n[0].lugar, "Teatro Municipal, Valparaíso, Chile");
+  assert.match(n[0].texto, /21:30 h · Desde \$10.000 · \+18/);
+  assert.equal(n[1].hasta, "2027-01-12");
 });
 
 /* ---------- API con Supabase simulado ---------- */

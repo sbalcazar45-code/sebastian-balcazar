@@ -1,7 +1,7 @@
 // Panel de artistas (artistas.html): entrar con el correo, editar el perfil, enviarlo a revisión y
 // pagar la membresía. Si la cuenta es del equipo (GM_ADMIN_EMAILS), muestra además la revisión.
 import { GEN } from "../data/genres.js";
-import { PLATFORMS, MAX_TRACKS, MAX_RELEASES, checkProfile } from "../lib/artists.js";
+import { PLATFORMS, MAX_TRACKS, MAX_RELEASES, MAX_EVENTS, EV_LIM, checkProfile } from "../lib/artists.js";
 import { esc } from "../lib/util.js";
 import { takeFromHash, signedIn, logout, api } from "./session.js";
 
@@ -44,6 +44,32 @@ function buildForm() {
   ).join("");
 }
 
+// una fila de evento (se agregan con «Agregar un evento»)
+const evRow = (e = {}) => {
+  const d = document.createElement("div");
+  d.className = "card";
+  d.innerHTML = `<div class="grid2"><label>Nombre del evento<input data-e="title" maxlength="${EV_LIM.title}"></label><label>Recinto <small>Sala, teatro, bar o festival</small><input data-e="venue" maxlength="${EV_LIM.venue}"></label></div>
+    <div class="grid2"><label>Fecha<input data-e="date" type="date"></label><label>Termina <small>Opcional, si dura varios días</small><input data-e="until" type="date"></label><label>Hora<input data-e="time" type="time"></label></div>
+    <div class="grid2"><label>Ciudad <small>Si es otra que la tuya</small><input data-e="city" maxlength="60"></label><label>País<input data-e="country" maxlength="60"></label><label>Precio <small>«Desde $10.000», «Gratis»…</small><input data-e="price" maxlength="${EV_LIM.price}"></label></div>
+    <label>Enlace para comprar entradas <small>Tu ticketera (Passline, Puntoticket, Eventbrite, Ticketmaster…)</small><input data-e="tickets" type="url" inputmode="url" placeholder="https://"></label>
+    <label>Detalles <small>Opcional: invitados, edad mínima, cómo llegar…</small><input data-e="info" maxlength="${EV_LIM.info}"></label>
+    <button type="button" class="ghost" data-delev>Quitar este evento</button>`;
+  for (const i of d.querySelectorAll("[data-e]")) i.value = e[i.dataset.e] || "";
+  return d;
+};
+const addEv = (e) => {
+  if ($("fEvents").children.length >= MAX_EVENTS) return;
+  $("fEvents").append(evRow(e));
+  $("addEv").hidden = $("fEvents").children.length >= MAX_EVENTS;
+};
+$("addEv").onclick = () => addEv();
+$("fEvents").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-delev]");
+  if (!b) return;
+  b.closest(".card").remove();
+  $("addEv").hidden = false;
+});
+
 const readForm = () => ({
   name: $("fName").value,
   country: $("fCountry").value,
@@ -62,6 +88,9 @@ const readForm = () => ({
     date: r.querySelector('[data-r="date"]').value,
     url: r.querySelector('[data-r="url"]').value,
   })),
+  events: [...$("fEvents").children].map((r) =>
+    Object.fromEntries([...r.querySelectorAll("[data-e]")].map((i) => [i.dataset.e, i.value])),
+  ),
   rights: $("fRights").checked,
 });
 
@@ -86,6 +115,9 @@ function fillForm(d = {}) {
     r.querySelector('[data-r="date"]').value = x.date || "";
     r.querySelector('[data-r="url"]').value = x.url || "";
   });
+  $("fEvents").innerHTML = "";
+  for (const e of d.events || []) addEv(e);
+  if (!(d.events || []).length) addEv();
   $("fRights").checked = !!d.rights;
 }
 
@@ -196,6 +228,7 @@ const cardHTML = (r) => {
     ${d.bio ? `<p>${esc(d.bio)}</p>` : ""}
     <p class="row">${links}</p>
     <ol class="tracks">${tracks}</ol>
+    ${(d.events || []).length ? `<p class="m-0"><b>Eventos</b></p><ol class="tracks">${d.events.map((e) => `<li>${esc(e.date)} · <b>${esc(e.title)}</b> · ${esc(e.venue)}, ${esc(e.city)}${e.price ? " · " + esc(e.price) : ""}${e.tickets ? ` · <a href="${esc(e.tickets)}" target="_blank" rel="noopener noreferrer">entradas</a>` : ""}</li>`).join("")}</ol>` : ""}
     ${r.review_note ? `<p class="dim">Nota anterior: ${esc(r.review_note)}</p>` : ""}
     <div class="grid2">
       <label>Latitud de la ciudad<input data-a="lat" value="${r.lat ?? ""}" inputmode="decimal"></label>

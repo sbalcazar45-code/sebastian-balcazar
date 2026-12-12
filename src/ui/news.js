@@ -3,7 +3,7 @@
 import { esc, store } from "../lib/util.js";
 import { newsList, validateNews } from "../lib/news.js";
 import { gmapsUrl } from "../lib/maps.js";
-import { artistReleases } from "../lib/artists.js";
+import { artistReleases, artistEvents } from "../lib/artists.js";
 import { GEN } from "../data/genres.js";
 
 const TABS = [
@@ -47,11 +47,15 @@ export function setupNews($, { search, artists = () => [], goArtist = () => {} }
     ).join("");
     if (tab === "artistas") return drawArtists();
     // los lanzamientos de artistas de GLOBMUSIC se suman a los de la semana
-    const mine = !tab || tab === "lanzamiento" ? artistReleases(artists(), today()) : [];
+    const mine = [
+      ...(!tab || tab === "lanzamiento" ? artistReleases(artists(), today()) : []),
+      ...(!tab || tab === "evento" ? artistEvents(artists(), today()) : []),
+    ];
     // orden: lanzamientos y noticias del más nuevo al más viejo, luego los eventos (ya ordenados)
     const list = [...mine, ...newsList(data, today(), tab)].sort(
       (a, b) =>
-        (a.tipo === "evento") - (b.tipo === "evento") || (a.tipo === "evento" ? 0 : b.fecha.localeCompare(a.fecha)),
+        (a.tipo === "evento") - (b.tipo === "evento") ||
+        (a.tipo === "evento" ? a.fecha.localeCompare(b.fecha) : b.fecha.localeCompare(a.fecha)),
     );
     $("newsList").innerHTML = list.length
       ? `<ol class="m-0 list-none divide-y divide-edge p-0">${list
@@ -61,7 +65,13 @@ export function setupNews($, { search, artists = () => [], goArtist = () => {} }
                 ? `${day(x.fecha)} al ${day(x.hasta)}`
                 : day(x.fecha);
             const meta = [x.artista, x.lugar].filter(Boolean).map(esc).join(" · ");
-            return `<li class="py-3.5 first:pt-0"><p class="m-0 mb-1 font-mono text-[12px] tracking-wide text-dim uppercase"><span class="text-neon-ink">${LABEL[x.tipo]}${x.ind ? " · Artista GLOBMUSIC" : ""}</span> · ${esc(when)}</p><b class="block text-[17px] leading-snug">${esc(x.titulo)}</b>${meta ? `<p class="m-0 mt-0.5 text-[13.5px] text-dim">${meta}</p>` : ""}<p class="mt-1.5 mb-2 text-[15px]">${esc(x.texto)}</p><p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-sm"><a class="font-bold text-neon-ink" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${x.ind ? "Escuchar el lanzamiento" : `Leer en ${esc(x.fuente)}`}</a>${x.ind ? `<button class="linkbtn" type="button" data-ind="${esc(x.ind)}">Escuchar en el globo</button>` : x.artista ? `<button class="linkbtn" type="button" data-art="${esc(x.artista)}">Buscar ${esc(x.artista)} en el mapa</button>` : ""}${x.tipo === "evento" && x.lugar ? `<a class="font-semibold text-ink" href="${esc(gmapsUrl({ q: x.lugar }))}" target="_blank" rel="noopener noreferrer">Ver el lugar en Google Maps</a>` : ""}</p></li>`;
+            return `<li class="py-3.5 first:pt-0"><p class="m-0 mb-1 font-mono text-[12px] tracking-wide text-dim uppercase"><span class="text-neon-ink">${LABEL[x.tipo]}${x.ind ? " · Artista GLOBMUSIC" : ""}</span> · ${esc(when)}</p><b class="block text-[17px] leading-snug">${esc(x.titulo)}</b>${meta ? `<p class="m-0 mt-0.5 text-[13.5px] text-dim">${meta}</p>` : ""}<p class="mt-1.5 mb-2 text-[15px]">${esc(x.texto)}</p><p class="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">${
+              x.ind && x.tipo === "evento"
+                ? x.tickets
+                  ? `<a class="btn min-h-9!" href="${esc(x.tickets)}" target="_blank" rel="noopener noreferrer">Comprar entradas</a>`
+                  : `<a class="font-bold text-neon-ink" href="artista.html?a=${encodeURIComponent(x.ind)}">Ver en su página</a>`
+                : `<a class="font-bold text-neon-ink" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${x.ind ? "Escuchar el lanzamiento" : `Leer en ${esc(x.fuente)}`}</a>`
+            }${x.ind ? `<button class="linkbtn" type="button" data-ind="${esc(x.ind)}">Escuchar en el globo</button>` : x.artista ? `<button class="linkbtn" type="button" data-art="${esc(x.artista)}">Buscar ${esc(x.artista)} en el mapa</button>` : ""}${x.tipo === "evento" && x.lugar ? `<a class="font-semibold text-ink" href="${esc(gmapsUrl({ q: x.lugar }))}" target="_blank" rel="noopener noreferrer">Ver el lugar en Google Maps</a>` : ""}</p></li>`;
           })
           .join("")}</ol>`
       : `<p class="m-0 text-[15px] text-dim">${data && data.actualizado ? "No hay novedades de este tipo esta semana." : "Las novedades se publican cada semana. Vuelve pronto."}</p>`;
