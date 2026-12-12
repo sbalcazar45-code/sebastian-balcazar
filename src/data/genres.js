@@ -18,6 +18,7 @@ export const GEN=[
  {n:"Country",c:"#84cc16",s:[]},
  {n:"Otros estilos",c:"#94a3b8",s:[]}];
 export const DESC={
+"Sin clasificar":"Canciones que todavía no tienen un estilo en Wikidata ni en Discogs. Están en el mapa por su artista y su lugar; puedes ayudar a clasificarlas en Wikidata.",
 "Folclor y canción":"Músicas de raíz tradicional y canción de autor, ligadas a un territorio y a sus instrumentos.",
 "Nueva canción":"Movimiento de los años 60 y 70 que unió el folclor latinoamericano con letras sociales y políticas.",
 "Folclore argentino":"Zambas, chacareras y otros ritmos del interior de Argentina, con guitarra y bombo legüero.",
