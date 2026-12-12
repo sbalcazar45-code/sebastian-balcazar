@@ -143,6 +143,26 @@ await pool(batches, 3, async (ids, i) => {
   if (i % 25 === 0) console.log(`artistas lote ${i + 1}/${batches.length}`);
 });
 
+// 2b. género de los discos de MusicBrainz enlazados a Wikidata: se usa para las canciones de MusicBrainz
+// cuyo artista no tiene género ni en Wikidata ni en Discogs
+const rgG = new Map(); // QID del disco → Map(QID del género → nombre)
+if (MB && MB.rgs) {
+  const ids = [...new Set(MB.rgs.map((r) => r[0]).filter(Boolean))];
+  const rb = []; for (let i = 0; i < ids.length; i += 300) rb.push(ids.slice(i, i + 300));
+  await pool(rb, 3, async (ids) => {
+    const rows = await sparql(`SELECT ?s ?g ?gL WHERE { VALUES ?s { ${ids.map((x) => "wd:" + x).join(" ")} }
+      ?s wdt:P136 ?g . ?g rdfs:label ?gL . FILTER(LANG(?gL) = "es" || LANG(?gL) = "en") }`);
+    for (const b of rows) {
+      const id = qid(val(b, "s")), g = qid(val(b, "g")), gl = val(b, "gL");
+      if (!id || !g || !gl) continue;
+      let m = rgG.get(id);
+      if (!m) rgG.set(id, (m = new Map()));
+      if (!m.has(g) || b.gL["xml:lang"] === "es") m.set(g, gl);
+    }
+  });
+  console.log(`discos de MusicBrainz con género en Wikidata: ${rgG.size} de ${ids.length}`);
+}
+
 // 3. nombres de lugares
 const placeIds = [...new Set([...artists.values()].map((a) => a.pl).filter(Boolean))];
 const placeName = new Map();
@@ -206,12 +226,13 @@ const famOf = (label) => { const n = norm(label); for (const [f, re] of RULES) i
 const gLabel = new Map(), gLang = new Map();
 const setLabel = (q, l, lang) => { if (q && l && !isLabelId(l, q) && (!gLabel.has(q) || (lang === "es" && gLang.get(q) !== "es"))) { gLabel.set(q, l); gLang.set(q, lang); } };
 for (const x of [...songs.values(), ...albums.values(), ...artists.values()]) for (const [q, l] of x.g) setLabel(q, l, "es");
+for (const m of rgG.values()) for (const [q, l] of m) setLabel(q, l, "es");
 // 5a. las etiquetas de Discogs se buscan en Wikidata por su nombre en inglés, para usar el mismo género
 // (y su nombre en español y su jerarquía) que las fichas de Wikidata. Las que no aparecen quedan con
 // el nombre de Discogs.
 const dgQ = new Map(); // etiqueta de Discogs → QID
 if (DG) {
-  const labels = [...new Set(Object.values(DG.artists).flat())];
+  const labels = [...new Set([...Object.values(DG.artists), ...Object.values(DG.masters || {})].flat())];
   const byName = new Map(), orig = new Map(); // nombre en minúsculas → etiquetas de Discogs, y su forma original
   for (const l of labels) { const o = dgName(l), n = o.toLowerCase(); byName.set(n, [...(byName.get(n) || []), l]); if (!orig.has(n)) orig.set(n, o); }
   const names = [...orig.values()], nb = [];
@@ -359,35 +380,63 @@ if (MB) {
     return pIdx(q, inf.n && !isLabelId(inf.n, q) ? inf.n : name, cIdx(cq), inf.c);
   };
   // géneros de Discogs del artista, como los de Wikidata: Map(QID o "dg:etiqueta" → nombre)
+  const dgPair = (l) => (dgQ.has(l) && gLabel.has(dgQ.get(l)) ? [dgQ.get(l), gLabel.get(dgQ.get(l))] : ["dg:" + l, l]);
   const dgG = (id) => {
     const ls = id && DG && DG.artists[id];
     if (!ls) return null;
-    return { g: new Map(ls.map((l) => (dgQ.has(l) && gLabel.has(dgQ.get(l)) ? [dgQ.get(l), gLabel.get(dgQ.get(l))] : ["dg:" + l, l]))) };
+    return { g: new Map(ls.map(dgPair)) };
   };
-  const who = MB.artists.map(([name, wd, ai, , dg]) => {
+  // géneros de una lista de discos (índices en MB.rgs), del más repetido al menos: primero los de Wikidata
+  // y, si ningún disco tiene, los de Discogs. { g: Map, src: "wd" | "dg" } o null
+  const RGS = MB.rgs || [];
+  const discG = (list) => {
+    if (!list || !list.length) return null;
+    for (const src of ["wd", "dg"]) {
+      const n = new Map(), lab = new Map();
+      for (const i of list) {
+        const [wd, dm] = RGS[i] || [];
+        const pairs = src === "wd" ? [...((wd && rgG.get(wd)) || [])] : ((dm && DG && DG.masters && DG.masters[dm]) || []).map(dgPair);
+        for (const [q, l] of pairs) { n.set(q, (n.get(q) || 0) + 1); lab.set(q, l); }
+      }
+      if (n.size) return { g: new Map([...n].sort((a, b) => b[1] - a[1]).map(([q]) => [q, lab.get(q)])), src };
+    }
+    return null;
+  };
+  // discos de todas las canciones de cada artista: para los temas sin discos propios con género y los canales
+  const artRgs = new Map();
+  for (const r of MB.recs) if (r[4]) { const l = artRgs.get(r[2]); if (l) l.push(...r[4]); else artRgs.set(r[2], [...r[4]]); }
+  const who = MB.artists.map(([name, wd, ai, , dg], i) => {
     const ar = artOk(wd);
     let p = ar ? placeOf(ar, { o: null }) : -1;
     if (p < 0 && ai >= 0) p = mbPlace(ai);
-    return p < 0 ? null : { n: ar ? ar.n : name, ar, p, dg: dgG(dg) };
+    return p < 0 ? null : { n: ar ? ar.n : name, ar, p, dg: dgG(dg), rgs: artRgs.get(i) };
   });
-  // el género sale de Wikidata; si Wikidata no lo sabe, de Discogs
-  const mbStyle = (w) => {
+  // el género sale del artista en Wikidata; si no, del artista en Discogs; si no, de los discos de la
+  // canción (Wikidata y luego Discogs); si no, de los discos de todas las canciones del artista
+  const mbStyle = (w, rgs) => {
     let st = styleOf(w.ar, null);
-    if (st[1] < 0 && w.dg) { st = styleOf(null, w.dg); if (st[1] >= 0) st.dg = true; }
+    if (st[1] < 0 && w.dg) { st = styleOf(null, w.dg); if (st[1] >= 0) st.how = "dg"; }
+    for (const [list, how] of [[rgs, "disco"], [w.rgs, "discos del artista"]]) {
+      if (st[1] >= 0) break;
+      const d = discG(list);
+      if (d) { st = styleOf(null, d); if (st[1] >= 0) st.how = how + " " + d.src; }
+    }
     return st;
   };
+  const byHow = new Map();
   const ytWd = new Set(out.map((r) => r[0]));
-  for (const [yt, title, ai, year] of MB.recs) {
+  for (const [yt, title, ai, year, rgs] of MB.recs) {
     const w = who[ai];
     if (!w || ytWd.has(yt) || seenYt.has(yt)) continue;
     // sin ningún género en Wikidata no se sabe dónde mostrarla: queda fuera (los géneros de
     // MusicBrainz tienen licencia no comercial y no se usan)
-    const st = mbStyle(w);
+    const st = mbStyle(w, rgs);
     if (st[1] < 0) { mbNoGenre++; continue; }
     seenYt.add(yt);
     out.push([yt, title, aIdx(w.n), year > 1800 && year <= 2030 ? year : 0, w.p, st[0], st[1], ""]);
     mbSongs++;
-    if (st.dg) mbDg++;
+    if (st.how === "dg") mbDg++;
+    else if (st.how) byHow.set(st.how, (byHow.get(st.how) || 0) + 1);
   }
   const chSeen = new Set(chOut.map((r) => r[0])), artSeen = new Set(chOut.map((r) => r[1]));
   for (const [ch, ai] of MB.chans) {
@@ -402,6 +451,8 @@ if (MB) {
     mbChans++;
   }
   console.log(`MusicBrainz sumó ${mbSongs} canciones (${mbDg} con el género de Discogs) y ${mbChans} canales (${mbNoGenre} canciones sin género quedaron fuera)`);
+  // de dónde salió el género cuando el artista no lo tenía: «disco wd» = un disco de la canción en Wikidata, etc.
+  console.log("género por los discos:", [...byHow].map(([k, v]) => `${k} ${v}`).join(", ") || "ninguno");
 }
 out.sort((a, b) => a[4] - b[4] || a[3] - b[3]);
 albOut.sort((a, b) => a[4] - b[4] || a[3] - b[3]);

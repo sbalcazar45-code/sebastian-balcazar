@@ -8,7 +8,8 @@ OUT="${1:-data-src}"
 BASE="https://data.metabrainz.org/pub/musicbrainz/data/fullexport"
 UA="GLOBMUSIC/0.11 (https://github.com/sbalcazar45-code/sebastian-balcazar) data-build"
 TABLES=(url l_recording_url l_artist_url l_area_url l_area_area link link_type recording
-  track medium release_country release_unknown_country artist_credit_name artist area)
+  track medium release_country release_unknown_country artist_credit_name artist area
+  release l_release_group_url)
 BZ="$(command -v lbzip2 || command -v bzip2)"
 
 mkdir -p "$OUT"
