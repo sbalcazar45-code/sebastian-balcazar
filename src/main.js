@@ -8,6 +8,7 @@ import { LABELS } from "./data/labels.js";
 import { CURATED } from "./data/curated.js";
 import { Y0, Y1, baseMatch as matchYearsCountry, isFiltered, whyText, orderItems } from "./lib/filters.js";
 import { parseQuery, subsByLength } from "./lib/search.js";
+import { rank, score, span } from "./lib/rank.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
 import { sunPos } from "./lib/sun.js";
 import { createEarth, sunView } from "./globe/earth.js";
@@ -1687,7 +1688,33 @@ const drawSample = () => {
 drawSample();
 
 /* friendly search */
-const nn = (d) => d._n || (d._n = norm(d.art + " " + d.obra));
+// artistas de lo ya descargado, agrupados: nombre normalizado, cuántas fichas tiene y la primera.
+// Se rehace solo cuando cambian los datos.
+let artIx = null,
+  artIxN = -1;
+function artIndex() {
+  if (artIxN === DATA.length && artIx) return artIx;
+  const m = new Map();
+  for (const d of DATA) {
+    const k = normA(d.art);
+    const a = m.get(k);
+    if (a) a.c++;
+    else m.set(k, { n: norm(d.art), d, c: 1 });
+  }
+  artIx = [...m.values()];
+  artIxN = DATA.length;
+  return artIx;
+}
+const soN = (d) => d._s || (d._s = norm(d.song || d.obra));
+// estilos y géneros para buscar por nombre (los géneros pesan más a igual coincidencia)
+const styleList = () =>
+  subsByLen.map(([s, i]) => ({ s, i, n: norm(s) })).concat(GEN.map((g, i) => ({ s: g.n, i, n: norm(g.n), g: 1 })));
+// el estilo más parecido a t, para corregir errores de tipeo ("cumbai")
+const typoStyle = (t) => rank(t, styleList(), (x) => x.n, { max: 1, weight: (x) => x.g || 0 })[0];
+// se aceptan errores de tipeo en un artista solo si t es largo y no se parece más a un estilo
+const typoOk = (t) => t.length >= 5 && !typoStyle(t);
+// el mejor artista para el texto t
+const bestArt = (t) => rank(t, artIndex(), (x) => x.n, { max: 1, weight: (x) => x.c, fuzzy: typoOk(t) })[0]?.d;
 let subsByLen = subsByLength(GEN);
 let cityByLen = Object.entries(CITIES).sort((a, b) => b[1][0].length - a[1][0].length);
 // búsqueda en lenguaje natural (src/lib/search.js) con el vocabulario de lo ya descargado
@@ -1698,13 +1725,35 @@ const parseQ = (raw) =>
     countries,
     adj: ADJ,
     famSyn: FAMSYN,
-    findArt: (t) => DATA.find((d) => nn(d).includes(t))?.id,
+    findArt: (t) => (bestArt(t) || DATA.find((d) => soN(d) === t))?.id,
   });
-function applyQ(raw) {
+// lo que se entendió de una búsqueda, en palabras: ["estilo rock", "lugar Concepción", …]
+function qBits(p) {
+  const bits = [];
+  if (p.subs.length) bits.push(`estilo ${p.subs.join(" y ")}`);
+  else if (p.gens.length) bits.push(`estilo ${p.gens.map((g) => GEN[g].n).join(" y ")}`);
+  if (p.city) bits.push(`lugar ${CITIES[p.city][0]}`);
+  else if (p.country) bits.push(`país ${p.country}`);
+  if (p.y0) bits.push(`años ${p.y0} a ${p.y1}`);
+  return bits;
+}
+// búsquedas recientes, solo en este navegador
+const RECENT_N = 6;
+let recent = store
+  .get("gm-recent", [])
+  .filter((x) => typeof x === "string")
+  .slice(0, RECENT_N);
+function remember(raw) {
+  const q = raw.trim().slice(0, 80);
+  if (q.length < 2) return;
+  recent = [q, ...recent.filter((x) => norm(x) !== norm(q))].slice(0, RECENT_N);
+  store.set("gm-recent", recent);
+}
+function applyQ(raw, fixedFrom) {
   const p = parseQ(raw);
   const tg = p.gens.length ? p.gens[0] : -1;
   if (tg >= 0 && !LOADED.has(tg)) {
-    ensureGenre(tg).then(() => applyQ(raw));
+    ensureGenre(tg).then(() => applyQ(raw, fixedFrom));
     return;
   }
   // un artista de un género que todavía no se descargó: se cambia a ese género
@@ -1715,7 +1764,15 @@ function applyQ(raw) {
       ensureGenre(hit.g).then(() => applyQ(raw));
       return;
     }
+    // un error de tipeo en un estilo ("cumbai"): se busca el estilo más parecido
+    const fix = !hit && !fixedFrom && typoStyle(norm(raw));
+    if (fix) {
+      $("q").value = fix.s;
+      applyQ(fix.s, raw);
+      return;
+    }
   }
+  remember(raw);
   if (p.art) {
     $("learn").hidden = true;
     const a = IDX.get(p.art);
@@ -1735,16 +1792,14 @@ function applyQ(raw) {
   $("country").value = state.country;
   showList();
   render();
-  const bits = [];
-  if (p.subs.length) bits.push(`estilo ${p.subs.join(" y ")}`);
-  else if (p.gens.length) bits.push(`estilo ${p.gens.map((g) => GEN[g].n).join(" y ")}`);
-  if (p.city) bits.push(`lugar ${CITIES[p.city][0]}`);
-  else if (p.country) bits.push(`país ${p.country}`);
-  if (p.y0) bits.push(`años ${p.y0} a ${p.y1}`);
+  const bits = qBits(p);
   const n = DATA.filter(match).filter((d) => !state.focus || d.city === state.focus).length;
   const sk = p.subs[0] || (p.gens.length ? GEN[p.gens[0]].n : ""),
     gi = p.gens[0];
-  let html = bits.length
+  let html = fixedFrom
+    ? `<p class="text-[13px] text-dim">No encontré «${esc(fixedFrom)}»; busqué «${esc(raw)}».</p>`
+    : "";
+  html += bits.length
     ? `<p class="font-bold">Entendí: ${esc(bits.join(", "))}. Encontré ${n} ${n === 1 ? "ficha" : "fichas"}.</p>`
     : `<p class="font-bold">No reconocí un artista, estilo, lugar ni época en «${esc(raw)}».</p><p>Prueba con un artista, un estilo (cumbia, tango, rock nacional), un lugar (Lima, Chile) o una década (años 70), o <button class="linkbtn" type="button" id="qYt">búscalo en YouTube</button>.</p>`;
   if (sk && DESC[sk]) {
@@ -1848,85 +1903,143 @@ const SW = {
   h: "mx-4 mt-2 mb-1 text-[12.5px] font-bold text-dim",
   dot: "mx-[11px] size-3.5 flex-none rounded-full bg-(--c)",
 };
+// texto con lo escrito resaltado (para las sugerencias)
+const hl = (text, t) => {
+  const r = span(text, t);
+  if (!r) return esc(text);
+  return `${esc(text.slice(0, r[0]))}<mark class="bg-transparent text-neon-ink">${esc(text.slice(r[0], r[1]))}</mark>${esc(text.slice(r[1]))}`;
+};
+// una fila de la lista de sugerencias; lead es el círculo o el punto de color de la izquierda
+const optHTML = (lead, title, sub) =>
+  `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}">${lead}<span class="min-w-0"><span class="block truncate font-bold">${title}</span>${sub ? `<span class="block truncate text-[13px] text-dim">${sub}</span>` : ""}</span></button>`;
+const dotHTML = (c) => `<span class="${SW.dot}" style="--c:${c}"></span>`;
 function showSug() {
   const raw = $("q").value,
     t = norm(raw);
   sugItems = [];
   let h = "";
   if (!t) {
-    h = `<h5 class="${SW.h}">Prueba buscar</h5><div class="flex flex-wrap gap-1.5 px-4 pt-1 pb-2">${TIPS.map((x) => `<button class="min-h-[34px] cursor-pointer rounded-md border border-edge bg-deep px-3 text-[13.5px] hover:border-neon" type="button" data-tip="${esc(x)}">${esc(x)}</button>`).join("")}</div><h5 class="${SW.h}">Cómo funciona</h5><p class="mx-4 mt-0 mb-2 text-[13.5px] text-dim">Combina artista, estilo, lugar y época en una sola frase. Te contamos qué entendimos y qué es cada estilo.</p>`;
-  } else {
-    const arts = [];
-    for (const d of DATA) {
-      if (nn(d).includes(t)) {
-        arts.push(d);
-        if (arts.length >= 6) break;
-      }
-    }
-    const seen = new Set(arts.map((d) => normA(d.art)));
-    const other = [];
-    if (ARTS && t.length > 1)
-      for (const a of ARTS) {
-        if (other.length + arts.length >= 6) break;
-        if (a[1].includes(t) && !seen.has(normA(a[0]))) {
-          seen.add(normA(a[0]));
-          other.push(a);
-        }
-      }
-    const sty = subsByLen
-      .filter(([s]) => norm(s).includes(t))
-      .slice(0, 3)
-      .map(([s, i]) => ({ s, i }))
-      .concat(
-        GEN.map((g, i) => ({ s: g.n, i }))
-          .filter((x) => norm(x.s).includes(t))
-          .slice(0, 2),
-      );
-    const pls = Object.entries(CITIES)
-      .filter(([k, c]) => norm(c[0]).includes(t) || norm(c[1]).includes(t))
-      .slice(0, 3);
-    sugItems.push({ k: "q" });
-    h += `<button class="opt" role="option" type="button" data-i="0"><span class="${SW.dot}" style="--c:var(--color-neon)"></span><span><span class="block font-bold">Buscar «${esc(raw)}»</span><span class="block text-[13px] text-dim">Combina todo lo que escribiste</span></span></button>`;
-    if (arts.length) {
-      h += `<h5 class="${SW.h}">Artistas y obras</h5>`;
-      arts.forEach((d) => {
-        sugItems.push({ k: "a", id: d.id });
-        const g = GEN[d.gen];
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${g.c}">${esc(ini(d.art))}</span><span><span class="block font-bold">${esc(d.art)}</span><span class="block text-[13px] text-dim">${esc(d.song || d.obra)}${d.year ? ", " + d.year : ""}. Estilo: ${esc(d.sub)}, ${esc(CITIES[d.city][0])}</span></span></button>`;
+    if (recent.length) {
+      h += `<div class="flex items-baseline justify-between pr-4"><h5 class="${SW.h}">Búsquedas recientes</h5><button class="linkbtn text-[12.5px]" type="button" id="recentClr">Borrar</button></div>`;
+      recent.forEach((r) => {
+        sugItems.push({ k: "r", v: r });
+        h += optHTML(dotHTML("var(--color-edge-hi)"), esc(r), "");
       });
     }
-    if (other.length) {
-      if (!arts.length) h += `<h5 class="${SW.h}">Artistas y obras</h5>`;
-      other.forEach((a) => {
-        const g = genOfArt(a);
-        sugItems.push({ k: "ag", v: a[0], g });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="av" style="--c:${GEN[g].c}">${esc(ini(a[0]))}</span><span><span class="block font-bold">${esc(a[0])}</span><span class="block text-[13px] text-dim">En ${esc(GEN[g].n)}</span></span></button>`;
+    h += `<h5 class="${SW.h}">Prueba buscar</h5><div class="flex flex-wrap gap-1.5 px-4 pt-1 pb-2">${TIPS.map((x) => `<button class="min-h-[34px] cursor-pointer rounded-md border border-edge bg-deep px-3 text-[13.5px] hover:border-neon" type="button" data-tip="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+    if (!recent.length)
+      h += `<h5 class="${SW.h}">Cómo funciona</h5><p class="mx-4 mt-0 mb-2 text-[13.5px] text-dim">Combina artista, estilo, lugar y época en una sola frase. No importan las tildes ni un error de tipeo. Atajo: tecla /.</p>`;
+  } else {
+    // artistas: primero los ya descargados (con sus fichas), luego los de toda la biblioteca
+    // lo parecido (errores de tipeo) solo si nada calza de verdad en ningún grupo
+    const exact = (l, key) =>
+      l.some((x) => {
+        const v = score(t, key(x));
+        return v >= 0 && v < 4;
+      });
+    const fz = !(
+      exact(artIndex(), (a) => a.n) ||
+      exact(styleList(), (x) => x.n) ||
+      (ARTS && t.length > 1 && exact(ARTS, (a) => a[1]))
+    );
+    const arts = rank(t, artIndex(), (a) => a.n, { max: 5, weight: (a) => a.c, fuzzy: fz });
+    const seen = new Set(arts.map((a) => normA(a.d.art)));
+    const other = [];
+    if (ARTS && t.length > 1 && arts.length < 5) {
+      const pick = (fuzzy) => rank(t, ARTS, (a) => a[1], { max: 10, fuzzy }).filter((a) => !seen.has(normA(a[0])));
+      const more = pick(fz);
+      for (const a of more) {
+        if (other.length + arts.length >= 5) break;
+        seen.add(normA(a[0]));
+        other.push(a);
+      }
+    }
+    // canciones y discos por su título
+    const songs =
+      t.length >= 3
+        ? rank(t, DATA, soN, { max: 3, fuzzy: false }).filter((d) => !seen.has(normA(d.art)) || score(t, soN(d)) <= 1)
+        : [];
+    const sty = rank(t, styleList(), (x) => x.n, { max: 4, weight: (x) => x.g || 0, fuzzy: fz });
+    const cityN = d3.rollup(
+      DATA,
+      (v) => v.length,
+      (d) => d.city,
+    );
+    const pls = rank(t, Object.entries(CITIES), ([, c]) => norm(c[0] + " " + c[1]), {
+      max: 3,
+      weight: ([k]) => cityN.get(k) || 0,
+      fuzzy: fz,
+    });
+    // la búsqueda combinada, con lo que se entendería
+    const bits = qBits(parseQ(raw));
+    sugItems.push({ k: "q" });
+    h += optHTML(
+      dotHTML("var(--color-neon)"),
+      `Buscar «${esc(raw)}»`,
+      bits.length ? `Entendí: ${esc(bits.join(" · "))}` : "Combina artista, estilo, lugar y época",
+    );
+    if (arts.length || other.length) h += `<h5 class="${SW.h}">Artistas</h5>`;
+    arts.forEach(({ d, c }) => {
+      sugItems.push({ k: "a", id: d.id });
+      h += optHTML(
+        `<span class="av" style="--c:${GEN[d.gen].c}">${esc(ini(d.art))}</span>`,
+        hl(d.art, t),
+        `${esc(d.sub)}, ${esc(CITIES[d.city][0])} · ${c} ${c === 1 ? "ficha" : "fichas"}`,
+      );
+    });
+    other.forEach((a) => {
+      const g = genOfArt(a);
+      sugItems.push({ k: "ag", v: a[0], g });
+      h += optHTML(
+        `<span class="av" style="--c:${GEN[g].c}">${esc(ini(a[0]))}</span>`,
+        hl(a[0], t),
+        `En ${esc(GEN[g].n)}`,
+      );
+    });
+    if (songs.length) {
+      h += `<h5 class="${SW.h}">Canciones y discos</h5>`;
+      songs.forEach((d) => {
+        sugItems.push({ k: "a", id: d.id });
+        h += optHTML(
+          `<span class="av" style="--c:${GEN[d.gen].c}">${esc(ini(d.art))}</span>`,
+          hl(d.song || d.obra, t),
+          `${esc(d.art)}${d.year ? ", " + d.year : ""}`,
+        );
       });
     }
     if (sty.length) {
       h += `<h5 class="${SW.h}">Estilos</h5>`;
       sty.forEach((x) => {
         sugItems.push({ k: "s", v: x.s });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:${GEN[x.i].c}"></span><span><span class="block font-bold">${esc(x.s)}</span><span class="block text-[13px] text-dim">${esc(DESC[x.s] || "")}</span></span></button>`;
+        h += optHTML(dotHTML(GEN[x.i].c), hl(x.s, t), esc(DESC[x.s] || (x.g ? "Género" : "")));
       });
     }
     if (pls.length) {
       h += `<h5 class="${SW.h}">Lugares</h5>`;
       pls.forEach(([k, c]) => {
-        const n = DATA.filter((d) => d.city === k).length;
+        const n = cityN.get(k) || 0;
         sugItems.push({ k: "c", v: k });
-        h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:var(--color-neon)"></span><span><span class="block font-bold">${esc(c[0])}</span><span class="block text-[13px] text-dim">${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}</span></span></button>`;
+        h += optHTML(dotHTML("var(--color-neon)"), hl(c[0], t), `${esc(c[1])}, ${n} ${n === 1 ? "ficha" : "fichas"}`);
       });
     }
     if (t.length > 1) {
+      const none = sugItems.length === 1;
       sugItems.push({ k: "yt" });
-      h += `<button class="opt" role="option" type="button" data-i="${sugItems.length - 1}"><span class="${SW.dot}" style="--c:#ff3b3b"></span><span><span class="block font-bold">Buscar «${esc(raw)}» en YouTube</span><span class="block text-[13px] text-dim">Para canciones que no están en el mapa</span></span></button>`;
+      if (none)
+        h += `<p class="mx-4 mt-2 mb-1 text-[13.5px] text-dim">No está en el mapa. Puedes escucharlo desde YouTube:</p>`;
+      h += optHTML(dotHTML("#ff3b3b"), `Buscar «${esc(raw)}» en YouTube`, "Para canciones que no están en el mapa");
     }
   }
   $("sug").innerHTML = h;
   $("sug").hidden = false;
   $("q").setAttribute("aria-expanded", "true");
   sugI = -1;
+  if ($("recentClr"))
+    $("recentClr").onclick = () => {
+      recent = [];
+      store.set("gm-recent", recent);
+      showSug();
+    };
 }
 const hideSug = () => {
   $("sug").hidden = true;
@@ -1937,15 +2050,20 @@ const pickSug = (i) => {
   hideSug();
   if (!it) return;
   if (it.k === "q") applyQ($("q").value);
-  else if (it.k === "yt") liveSearch($("q").value);
+  else if (it.k === "r") {
+    $("q").value = it.v;
+    applyQ(it.v);
+  } else if (it.k === "yt") liveSearch($("q").value);
   else if (it.k === "a") {
     const d = DATA.find((x) => x.id === it.id);
     $("q").value = d.art;
+    remember(d.art);
     $("learn").hidden = true;
     goGenre(d.gen);
     openCard(d.id);
   } else if (it.k === "ag") {
     $("q").value = it.v;
+    remember(it.v);
     $("learn").hidden = true;
     goGenre(it.g);
     ensureGenre(it.g).then(() => applyQ(it.v));
@@ -1959,9 +2077,21 @@ const pickSug = (i) => {
 };
 $("q").addEventListener("focus", showSug);
 // la lista de artistas de toda la biblioteca se descarga recién cuando se escribe
+// se espera una pausa corta al escribir para no recalcular con cada letra
+let sugT = 0;
 $("q").addEventListener("input", () => {
-  showSug();
+  clearTimeout(sugT);
+  sugT = setTimeout(showSug, 70);
   if ($("q").value.trim().length > 1) loadArtists();
+});
+// tecla / para ir al buscador desde cualquier parte (salvo mientras se escribe en otro campo)
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const a = document.activeElement;
+  if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  e.preventDefault();
+  $("q").focus();
+  $("q").select();
 });
 $("q").addEventListener("keydown", (e) => {
   const opts = [...$("sug").querySelectorAll(".opt")];
@@ -1973,6 +2103,7 @@ $("q").addEventListener("keydown", (e) => {
     opts[sugI].scrollIntoView({ block: "nearest" });
   } else if (e.key === "Enter") {
     e.preventDefault();
+    clearTimeout(sugT);
     if (sugI >= 0) pickSug(+opts[sugI].dataset.i);
     else if ($("q").value.trim()) {
       hideSug();
@@ -2175,7 +2306,7 @@ function loadArtists() {
 const genOfArt = (a) => (state.gen >= 0 && a[2] & (1 << state.gen) ? state.gen : (a[3] ?? 0));
 const findArtist = (t) => {
   if (!ARTS || t.length < 3) return null;
-  const a = ARTS.find((x) => x[1] === t) || ARTS.find((x) => x[1].includes(t));
+  const a = rank(t, ARTS, (x) => x[1], { max: 1, fuzzy: typoOk(t) })[0];
   return a ? { name: a[0], g: genOfArt(a) } : null;
 };
 // cambia de género sin abrir la pantalla de inicio (búsqueda, sugerencias)
