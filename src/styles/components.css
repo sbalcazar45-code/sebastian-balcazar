@@ -2,14 +2,14 @@
    se escriben como cualquier clase (class="btn btn-ghost") y aceptan variantes (max-[600px]:btn-sm).
    Lo que aparece en un solo lugar se escribe directo con clases de Tailwind en su plantilla. */
 
-/* botón principal: cian con texto oscuro */
+/* botón principal: acento sólido con texto oscuro */
 @utility btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 9999px;
+  border-radius: 6px;
   border: 1px solid var(--color-neon);
   background: var(--color-neon);
   color: var(--color-void);
@@ -17,10 +17,10 @@
   text-decoration: none;
   cursor: pointer;
   transition:
-    box-shadow 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
     filter 0.15s;
   &:hover {
-    box-shadow: var(--shadow-glow);
     filter: brightness(1.08);
   }
 }
@@ -53,14 +53,14 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   &:hover {
-    text-shadow: 0 0 10px color-mix(in oklab, var(--color-neon) 60%, transparent);
+    color: var(--color-ink);
   }
 }
 /* avatar con las iniciales del artista, del color de su género (--c) */
 @utility av {
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: 6px;
   display: grid;
   place-items: center;
   flex: none;
@@ -68,7 +68,6 @@
   color: #fff;
   font-weight: 800;
   font-size: 14px;
-  box-shadow: 0 0 16px -4px var(--c);
 }
 /* aviso bajo un formulario */
 @utility msg {
@@ -79,11 +78,11 @@
 
 /* ── Fase 3: reproductor, filtros, buscador y diálogos ── */
 
-/* botón redondo del reproductor; rb-big es el de reproducir/pausar */
+/* botón del reproductor; rb-big es el de reproducir/pausar */
 @utility rb {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: 6px;
   border: 1px solid var(--color-edge-hi);
   background: transparent;
   color: var(--color-ink);
@@ -92,13 +91,12 @@
   cursor: pointer;
   flex: none;
   &:hover {
-    background: color-mix(in oklab, var(--color-neon) 12%, transparent);
+    background: var(--color-raise);
     border-color: var(--color-neon);
   }
   &[aria-pressed="true"] {
     background: var(--color-pulse);
     border-color: var(--color-pulse);
-    box-shadow: var(--shadow-glow-pulse);
   }
   &[aria-pressed="true"] :is(path, circle) {
     stroke: var(--color-void);
@@ -109,9 +107,9 @@
   height: 52px;
   background: var(--color-neon);
   border-color: var(--color-neon);
-  box-shadow: var(--shadow-glow);
   &:hover {
     background: var(--color-neon);
+    filter: brightness(1.08);
   }
   & path {
     fill: var(--color-void);
@@ -129,7 +127,6 @@
     height: 4px;
     border-radius: 1px;
     background: var(--color-volt);
-    box-shadow: 0 0 6px var(--color-volt);
   }
   & i:nth-child(2) {
     animation-delay: -0.3s;
@@ -160,52 +157,61 @@
   }
 }
 
-/* chip de filtro: --c es el color del género; aria-pressed lo marca como elegido */
-@utility chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 5px 12px 5px 9px;
-  border: 1.5px solid var(--color-edge);
-  border-radius: 9999px;
+/* lista de subgéneros: filas de alto contraste separadas por bordes de 1px */
+@utility sublist {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-edge);
+  border-radius: 6px;
   background: var(--color-deep);
+  overflow: hidden;
+  & > * + * {
+    border-top: 1px solid var(--color-edge);
+  }
+}
+/* fila de la lista: nombre a la izquierda y cantidad a la derecha; aria-pressed la marca como elegida */
+@utility subitem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 12px 6px 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
   color: var(--color-ink);
+  font: inherit;
   font-size: 14px;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-  & i {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: var(--c);
-    flex: none;
-    box-shadow: 0 0 0 2px var(--color-deep);
+  & span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   & small {
+    flex: none;
     color: var(--color-dim);
     font-family: var(--font-mono);
     font-size: 12px;
     letter-spacing: -0.02em;
   }
   &:hover:not(:disabled) {
-    border-color: var(--c);
+    background: var(--color-raise);
   }
   &[aria-pressed="true"] {
-    background: color-mix(in oklab, var(--c) 24%, var(--color-deep));
-    border-color: var(--c);
-    box-shadow: 0 0 16px -4px var(--c);
-  }
-  &[aria-pressed="true"] i {
-    box-shadow: 0 0 8px var(--c);
+    background: var(--color-raise);
+    border-left-color: var(--color-neon);
+    font-weight: 700;
   }
   &[aria-pressed="true"] small {
-    color: color-mix(in oklab, var(--color-ink) 75%, transparent);
+    color: var(--color-neon-ink);
   }
   &:disabled {
-    opacity: 0.45;
+    color: var(--color-dim);
     cursor: default;
   }
 }
@@ -226,7 +232,6 @@
     border-radius: 50%;
     background: var(--color-neon);
     border: 3px solid var(--color-deep);
-    box-shadow: 0 0 12px var(--color-neon);
     cursor: pointer;
   }
   &::-moz-range-thumb {
@@ -236,7 +241,6 @@
     border-radius: 50%;
     background: var(--color-neon);
     border: 3px solid var(--color-deep);
-    box-shadow: 0 0 12px var(--color-neon);
     cursor: pointer;
   }
 }
@@ -288,7 +292,7 @@
   padding: 0;
   overflow: auto;
 }
-/* cabecera fija de un diálogo ancho, de vidrio */
+/* cabecera fija de un diálogo ancho, sólida */
 @utility dlg-head {
   position: sticky;
   top: 0;
@@ -298,9 +302,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 24px;
-  background: color-mix(in oklab, var(--color-panel) 88%, transparent);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  background: var(--color-panel);
   border-bottom: 1px solid var(--color-edge);
   & h3 {
     margin: 0;
@@ -317,7 +319,7 @@
   width: 44px;
   height: 44px;
   flex: none;
-  border-radius: 50%;
+  border-radius: 6px;
   border: 1px solid var(--color-edge-hi);
   background: transparent;
   color: var(--color-ink);
@@ -336,8 +338,8 @@
   gap: 2px;
   min-height: 76px;
   padding: 16px 18px;
-  border: 2px solid var(--color-edge);
-  border-radius: 16px;
+  border: 1px solid var(--color-edge);
+  border-radius: 6px;
   background: var(--color-deep);
   text-align: left;
   cursor: pointer;
@@ -353,8 +355,7 @@
   }
   &[aria-selected="true"] {
     border-color: var(--color-neon);
-    background: color-mix(in oklab, var(--color-neon) 10%, var(--color-deep));
-    box-shadow: var(--shadow-glow);
+    background: var(--color-raise);
   }
 }
 /* botón de género (en Sonidos): punto del color del género (--c) */
@@ -364,8 +365,8 @@
   gap: 8px;
   min-height: 44px;
   padding: 8px 16px;
-  border: 2px solid var(--color-edge);
-  border-radius: 9999px;
+  border: 1px solid var(--color-edge);
+  border-radius: 6px;
   background: var(--color-deep);
   font-size: 15px;
   font-weight: 600;
@@ -377,12 +378,8 @@
     background: var(--c);
   }
   &[aria-pressed="true"] {
-    background: color-mix(in oklab, var(--c) 24%, var(--color-deep));
+    background: var(--color-raise);
     border-color: var(--c);
-    box-shadow: 0 0 18px -4px var(--c);
-  }
-  &[aria-pressed="true"] i {
-    box-shadow: 0 0 8px var(--c);
   }
 }
 /* tarjeta con botón de reproducir (canción o búsqueda de sonidos) */
@@ -393,8 +390,8 @@
   width: 100%;
   min-height: 76px;
   padding: 14px;
-  border: 2px solid var(--color-edge);
-  border-radius: 16px;
+  border: 1px solid var(--color-edge);
+  border-radius: 6px;
   background: var(--color-deep);
   color: var(--color-ink);
   font: inherit;
@@ -404,7 +401,6 @@
   &:hover,
   &:focus-visible {
     border-color: var(--c);
-    box-shadow: 0 0 18px -6px var(--c);
   }
   & .pbtn {
     flex: none;
@@ -412,7 +408,7 @@
     place-items: center;
     width: 48px;
     height: 48px;
-    border-radius: 50%;
+    border-radius: 6px;
     background: var(--c);
   }
   & b {
@@ -437,16 +433,16 @@
   align-items: center;
   gap: 8px;
   padding: 6px 6px 6px 14px;
-  border-radius: 9999px;
+  border-radius: 6px;
   font-size: 14px;
   font-weight: 600;
   color: var(--color-ink);
   & button {
     min-height: 32px;
     padding: 0 12px;
-    border-radius: 9999px;
-    border: 1px solid color-mix(in oklab, var(--color-neon) 45%, transparent);
-    background: color-mix(in oklab, var(--color-neon) 14%, transparent);
+    border-radius: 6px;
+    border: 1px solid var(--color-edge-hi);
+    background: transparent;
     color: var(--color-neon-ink);
     font-size: 13px;
     cursor: pointer;
@@ -456,11 +452,9 @@
     font-size: 12.5px;
   }
 }
-/* pastilla del recorrido por décadas, en magenta (va junto con pill y glass) */
+/* pastilla del recorrido por décadas, con borde de acento (va junto con pill y glass) */
 @utility pill-tour {
-  background: color-mix(in oklab, var(--color-pulse) 20%, var(--color-deep));
   border-color: var(--color-pulse);
-  box-shadow: var(--shadow-glow-pulse);
   & button {
     background: var(--color-pulse);
     border-color: var(--color-pulse);
