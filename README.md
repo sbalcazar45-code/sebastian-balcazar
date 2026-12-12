@@ -74,6 +74,10 @@ tests/             pruebas (node --test)
 - La acción `.github/workflows/deploy.yml` publica con cada cambio en `main` (después de lint y pruebas) y cuando termina la biblioteca semanal. Necesita los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` en GitHub.
 - Probar en local con el motor de Cloudflare: `npm run cf:dev` (secretos de prueba en `.dev.vars`, que no va al repositorio).
 
+## Novedades semanales
+
+El panel «Novedades» muestra `public/novedades.json`: lanzamientos, noticias y eventos de música de todo el mundo. Lo renueva cada viernes una tarea programada de Claude que sigue la skill `.claude/skills/novedades/SKILL.md`: busca en la web, escribe resúmenes propios con el enlace a cada fuente y abre un pull request que se revisa antes del merge. `tests/news.test.mjs` valida el archivo en cada pull request (tipos, fechas, enlaces https, largos y sin HTML), así un archivo mal formado no llega al sitio. Para actualizarlas a mano, pide «actualiza las novedades» en Claude Code dentro del repositorio.
+
 ## Desarrollo
 
 Requiere Node.js 26.

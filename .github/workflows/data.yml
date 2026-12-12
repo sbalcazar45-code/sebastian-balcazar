@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180 # la descarga de MusicBrainz a veces tarda más de una hora
     permissions:
       contents: write # solo para subir el archivo al release "data"
     steps:

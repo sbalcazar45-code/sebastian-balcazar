@@ -15,6 +15,7 @@ import { createEarth, sunView } from "./globe/earth.js";
 import { setupSounds } from "./ui/sounds.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
+import { setupNews } from "./ui/news.js";
 import { buildTree, isNotMusic, nice, slug } from "./lib/subgenres.js";
 import { checkVersion, decodeGenre, decodeArtists, COLS } from "./lib/format.js";
 
@@ -2193,6 +2194,12 @@ $("q").addEventListener("blur", () => setTimeout(hideSug, 150));
 /* GLOBMUSIC Plus y lista de espera (src/ui/member.js) */
 setupMember($);
 setupTheme($("themeBtn"));
+setupNews($, {
+  search: (t) => {
+    $("q").value = t;
+    applyQ(t);
+  },
+});
 
 /* biblioteca mundial: la arma cada semana .github/workflows/data.yml y cada publicación la descarga (scripts/fetch-data.mjs) */
 let SUBIDX = new Map();
