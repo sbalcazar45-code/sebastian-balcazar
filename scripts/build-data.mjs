@@ -340,6 +340,11 @@ function styleOf(ar, x) {
   if (!subQid.has(label)) subQid.set(label, [sub[0], fam]);
   return [fam, sIdx(label)];
 }
+// Sin ningún género (ni en Wikidata ni en Discogs) la ficha igual entra, en «Otros estilos» con el
+// subgénero «Sin clasificar»: tiene lugar y video, y se encuentra por artista o título.
+const UNCL = "Sin clasificar";
+let uncl = 0;
+const orUncl = (st) => (st[1] >= 0 ? st : (uncl++, [14, sIdx(UNCL)]));
 // Filas en el orden de COLS (src/lib/format.js): cambiar una columna obliga a subir FORMAT_VERSION.
 const artOk = (aid) => { const ar = aid && artists.get(aid); return ar && !isLabelId(ar.n, aid) ? ar : null; };
 for (const x of songs.values()) {
@@ -347,19 +352,19 @@ for (const x of songs.values()) {
   const ar = artOk(x.a[0]); if (!ar) continue;
   const p = placeOf(ar, x); if (p < 0) { noPlace++; continue; }
   seenYt.add(x.yt);
-  out.push([x.yt, x.t, aIdx(ar.n), x.y || 0, p, ...styleOf(ar, x), x.id]);
+  out.push([x.yt, x.t, aIdx(ar.n), x.y || 0, p, ...orUncl(styleOf(ar, x)), x.id]);
 }
 const albOut = [];
 for (const x of albums.values()) {
   const ar = artOk(x.a[0]); if (!ar) continue;
   const p = placeOf(ar, { o: null }); if (p < 0) continue;
-  albOut.push([x.pl, x.t, aIdx(ar.n), x.y || 0, p, ...styleOf(ar, x), x.id]);
+  albOut.push([x.pl, x.t, aIdx(ar.n), x.y || 0, p, ...orUncl(styleOf(ar, x)), x.id]);
 }
 const chOut = [];
 for (const [aid, ch] of chans) {
   const ar = artOk(aid); if (!ar) continue;
   const p = placeOf(ar, { o: null }); if (p < 0) continue;
-  chOut.push([ch, aIdx(ar.n), p, ...styleOf(ar, null), aid]);
+  chOut.push([ch, aIdx(ar.n), p, ...orUncl(styleOf(ar, null)), aid]);
 }
 // MusicBrainz: el artista se ubica como los de Wikidata si tiene código; si no, por su área
 // (la primera que tenga coordenadas subiendo de barrio a ciudad, región y país).
@@ -428,10 +433,10 @@ if (MB) {
   for (const [yt, title, ai, year, rgs] of MB.recs) {
     const w = who[ai];
     if (!w || ytWd.has(yt) || seenYt.has(yt)) continue;
-    // sin ningún género en Wikidata no se sabe dónde mostrarla: queda fuera (los géneros de
-    // MusicBrainz tienen licencia no comercial y no se usan)
-    const st = mbStyle(w, rgs);
-    if (st[1] < 0) { mbNoGenre++; continue; }
+    // sin ningún género entra como «Sin clasificar» (los géneros de MusicBrainz tienen licencia no
+    // comercial y no se usan)
+    let st = mbStyle(w, rgs);
+    if (st[1] < 0) { mbNoGenre++; st = orUncl(st); }
     seenYt.add(yt);
     out.push([yt, title, aIdx(w.n), year > 1800 && year <= 2030 ? year : 0, w.p, st[0], st[1], ""]);
     mbSongs++;
@@ -442,15 +447,14 @@ if (MB) {
   for (const [ch, ai] of MB.chans) {
     const w = who[ai];
     if (!w || chSeen.has(ch)) continue;
-    const st = mbStyle(w);
-    if (st[1] < 0) continue;
+    const st = orUncl(mbStyle(w));
     const a = aIdx(w.n);
     if (artSeen.has(a)) continue;
     chSeen.add(ch); artSeen.add(a);
     chOut.push([ch, a, w.p, st[0], st[1], ""]);
     mbChans++;
   }
-  console.log(`MusicBrainz sumó ${mbSongs} canciones (${mbDg} con el género de Discogs) y ${mbChans} canales (${mbNoGenre} canciones sin género quedaron fuera)`);
+  console.log(`MusicBrainz sumó ${mbSongs} canciones (${mbDg} con el género de Discogs) y ${mbChans} canales (${mbNoGenre} de esas canciones sin género, como «${UNCL}»)`);
   // de dónde salió el género cuando el artista no lo tenía: «disco wd» = un disco de la canción en Wikidata, etc.
   console.log("género por los discos:", [...byHow].map(([k, v]) => `${k} ${v}`).join(", ") || "ninguno");
 }
@@ -480,3 +484,4 @@ writeLibrary(world); // también partida por género, para usarla en local sin p
 const famCount = FAM.map((f, i) => f + " " + out.filter((s) => s[5] === i).length).join(", ");
 console.log(`LISTO en ${Math.round((Date.now() - t0) / 1000)} s: ${out.length} canciones, ${albOut.length} discos, ${chOut.length} canales, ${places.length} lugares, ${countries.length} países, ${artistsOut.length} artistas, ${(json.length / 1e6).toFixed(1)} MB. Lugar exacto: ${exact}. Sin lugar: ${noPlace}.`);
 console.log(famCount);
+console.log(`«${UNCL}» (sin género en Wikidata ni Discogs): ${uncl} fichas entre canciones, discos y canales`);
