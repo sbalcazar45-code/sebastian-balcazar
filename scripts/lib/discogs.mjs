@@ -21,16 +21,23 @@ const tags = (xml, tag) => {
   return out;
 };
 
+// géneros y estilos musicales de un <master> (sin los que no son música)
+function masterTags(master) {
+  const g = master.match(/<genres>([\s\S]*?)<\/genres>/),
+    s = master.match(/<styles>([\s\S]*?)<\/styles>/);
+  return {
+    genres: g ? tags(g[1], "genre").filter((x) => !SKIP.has(x)) : [],
+    styles: s ? tags(s[1], "style").filter((x) => !SKIP_STYLE.has(x)) : [],
+  };
+}
+
 // suma los estilos y géneros de un <master> a sus artistas principales que estén en want
 export function styleCounts(master, want, counts) {
   const a = master.match(/<artists>([\s\S]*?)<\/artists>/);
   if (!a) return;
   const ids = [...a[1].matchAll(/<artist><id>(\d+)<\/id>/g)].map((m) => +m[1]).filter((id) => want.has(id));
   if (!ids.length) return;
-  const g = master.match(/<genres>([\s\S]*?)<\/genres>/),
-    s = master.match(/<styles>([\s\S]*?)<\/styles>/);
-  const genres = g ? tags(g[1], "genre").filter((x) => !SKIP.has(x)) : [],
-    styles = s ? tags(s[1], "style").filter((x) => !SKIP_STYLE.has(x)) : [];
+  const { genres, styles } = masterTags(master);
   if (!genres.length && !styles.length) return;
   for (const id of new Set(ids)) {
     let c = counts.get(id);
@@ -38,6 +45,18 @@ export function styleCounts(master, want, counts) {
     for (const x of styles) c.s.set(x, (c.s.get(x) || 0) + 1);
     for (const x of genres) c.g.set(x, (c.g.get(x) || 0) + 1);
   }
+}
+
+// estilos y género de un <master> cuyo código esté en want (los discos que MusicBrainz enlaza a Discogs):
+// [código, etiquetas como las de topStyles] o null
+export function masterStyles(master, want) {
+  const m = master.match(/<master id="(\d+)"/);
+  if (!m || !want.has(+m[1])) return null;
+  const { genres, styles } = masterTags(master);
+  // en un solo disco no hay frecuencias: se respeta el orden en que Discogs los lista
+  const top = styles.slice(0, 3);
+  if (genres[0] && !top.includes(genres[0])) top.push(genres[0]);
+  return top.length ? [+m[1], top] : null;
 }
 
 // hasta 3 estilos, del más frecuente al menos, y al final el género más frecuente

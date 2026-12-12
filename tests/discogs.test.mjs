@@ -1,7 +1,7 @@
 // Pruebas de la lectura de géneros del volcado de Discogs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dgName, dgVariants, styleCounts, topStyles, unxml } from "../scripts/lib/discogs.mjs";
+import { dgName, dgVariants, masterStyles, styleCounts, topStyles, unxml } from "../scripts/lib/discogs.mjs";
 
 const master = (ids, genres, styles) =>
   `<master id="1"><main_release>2</main_release><artists>${ids
@@ -28,6 +28,15 @@ test("decodifica entidades y descarta lo que no es música", () => {
   styleCounts(master([6], ["Non-Music"], ["Audiobook"]), new Set([6]), c2);
   assert.equal(c2.size, 0);
   assert.equal(unxml("R&amp;B &#233; &#x41;"), "R&B é A");
+});
+
+test("estilos de cada disco pedido, en el orden de Discogs", () => {
+  const xml = (id, genres, styles) => master([9], genres, styles).replace('<master id="1">', `<master id="${id}">`);
+  assert.deepEqual(masterStyles(xml(7, ["Latin"], ["Cumbia", "Salsa", "Bolero", "Son"]), new Set([7])), [7, ["Cumbia", "Salsa", "Bolero", "Latin"]]);
+  assert.equal(masterStyles(xml(8, ["Rock"], ["Punk"]), new Set([7])), null);
+  // el primero del volcado viene pegado a la cabecera del archivo
+  assert.deepEqual(masterStyles('<?xml version="1.0"?><masters>' + xml(7, ["Jazz"], []), new Set([7])), [7, ["Jazz"]]);
+  assert.equal(masterStyles(xml(7, ["Non-Music"], ["Audiobook"]), new Set([7])), null);
 });
 
 test("hasta 3 estilos y el género al final, sin repetir", () => {
