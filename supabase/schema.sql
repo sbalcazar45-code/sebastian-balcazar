@@ -93,3 +93,71 @@ create table if not exists public.waitlist (
   updated_at timestamptz not null default now()
 );
 alter table public.waitlist enable row level security;
+
+-- ============ Membresía de artistas ============
+-- Perfil que cada artista publica (uno por cuenta). Solo el servidor lee y escribe (sin políticas):
+-- la API valida el contenido (src/lib/artists.js). El artista edita `draft`; al aprobarlo, quien
+-- revisa lo copia a `data`, que es lo único que se publica. Así un cambio no sale sin revisión.
+-- status: estado de la última revisión de draft: draft (sin enviar), pending (en revisión),
+-- approved, rejected (con review_note) o suspended (no se publica nada).
+-- Se publica `data` si approved_at no es nulo y status no es suspended.
+-- lat y lng son de la CIUDAD (los pone quien revisa, redondeados), nunca de una dirección.
+create table if not exists public.artist_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  slug text unique check (slug ~ '^[a-z0-9-]{2,40}$'),
+  draft jsonb not null default '{}'::jsonb,
+  data jsonb,
+  status text not null default 'draft' check (status in ('draft', 'pending', 'approved', 'rejected', 'suspended')),
+  review_note text not null default '' check (char_length(review_note) <= 400),
+  lat double precision check (lat between -90 and 90),
+  lng double precision check (lng between -180 and 180),
+  submitted_at timestamptz,
+  approved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists artist_profiles_status_idx on public.artist_profiles (status);
+alter table public.artist_profiles enable row level security;
+
+-- Suscripción de artista en Polar (producto aparte de Plus). La escribe solo el webhook.
+create table if not exists public.artist_subs (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  status text not null default 'none',
+  active boolean not null default false,        -- true = membresía de artista al día
+  polar_customer_id text,
+  polar_subscription_id text,
+  current_period_end timestamptz,
+  cancel_at_period_end boolean not null default false,
+  polar_modified_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.artist_subs enable row level security;
+
+-- Igual que upsert_member: descarta avisos de Polar que llegan fuera de orden.
+create or replace function public.upsert_artist_sub(m jsonb) returns boolean
+language sql security invoker set search_path = '' as $$
+  with up as (
+    insert into public.artist_subs as t (user_id, email, status, active, polar_customer_id, polar_subscription_id,
+                                         current_period_end, cancel_at_period_end, polar_modified_at, updated_at)
+    values ((m->>'user_id')::uuid, m->>'email', coalesce(m->>'status', 'unknown'), coalesce((m->>'plus')::boolean, false),
+            m->>'polar_customer_id', m->>'polar_subscription_id', (m->>'current_period_end')::timestamptz,
+            coalesce((m->>'cancel_at_period_end')::boolean, false), (m->>'polar_modified_at')::timestamptz, now())
+    on conflict (user_id) do update set
+      email = coalesce(excluded.email, t.email),
+      status = excluded.status,
+      active = excluded.active,
+      polar_customer_id = coalesce(excluded.polar_customer_id, t.polar_customer_id),
+      polar_subscription_id = excluded.polar_subscription_id,
+      current_period_end = excluded.current_period_end,
+      cancel_at_period_end = excluded.cancel_at_period_end,
+      polar_modified_at = excluded.polar_modified_at,
+      updated_at = now()
+    where (t.polar_modified_at is null or excluded.polar_modified_at >= t.polar_modified_at)
+      and not (t.active and not excluded.active and t.polar_subscription_id is distinct from excluded.polar_subscription_id)
+    returning 1
+  )
+  select exists (select 1 from up);
+$$;
+revoke execute on function public.upsert_artist_sub(jsonb) from public, anon, authenticated;
+grant execute on function public.upsert_artist_sub(jsonb) to service_role;

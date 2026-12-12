@@ -8,6 +8,12 @@ import {
   recordEvent,
   upsertMember,
 } from "../lib/billing.mjs";
+import { upsertArtistSub } from "../lib/artists-db.mjs";
+
+// ¿La suscripción es la membresía de artista? Por el producto, o por el plan guardado al pagar.
+const isArtistSub = (sub) =>
+  (!!env("POLAR_ARTIST_PRODUCT_ID") && (sub.product_id || sub.product?.id) === env("POLAR_ARTIST_PRODUCT_ID")) ||
+  sub.metadata?.plan === "artista";
 
 export async function POST(request) {
   const body = await request.text();
@@ -35,7 +41,8 @@ export async function POST(request) {
     if (type.startsWith("subscription.")) {
       const m = memberFromSubscription(evt.data || {}, type);
       if (!m.user_id) aviso = "Suscripción sin usuario de GLOBMUSIC asociado";
-      else if (!(await upsertMember(m))) aviso = "Aviso más antiguo que el estado guardado: no cambia la membresía";
+      else if (!(await (isArtistSub(evt.data || {}) ? upsertArtistSub(m) : upsertMember(m))))
+        aviso = "Aviso más antiguo que el estado guardado: no cambia la membresía";
     }
     // Se registra al final: si algo de arriba falla, Polar reintenta y el aviso se procesa de nuevo.
     // Repetir el procesamiento es seguro porque upsert_member es idempotente.

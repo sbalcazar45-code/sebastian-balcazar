@@ -55,6 +55,8 @@ export default defineConfig({
         privacidad: page("privacidad.html"),
         reclamos: page("reclamos.html"),
         notFound: page("404.html"),
+        artistas: page("artistas.html"),
+        artista: page("artista.html"),
       },
     },
   },

@@ -463,7 +463,7 @@
 }
 
 /* Piezas SVG que dibuja d3 sobre el globo (src/main.js). */
-/* pin de un lugar; approx: solo se conoce el país del artista (borde punteado) */
+/* pin de un lugar; approx: solo se conoce el país del artista (borde punteado); ind: artistas de GLOBMUSIC */
 @utility pin {
   cursor: pointer;
   &:focus:not(:focus-visible) {
@@ -473,6 +473,15 @@
     stroke: #fff;
     stroke-width: 1.5;
     stroke-dasharray: 3 3;
+  }
+  /* lugar con artistas de GLOBMUSIC (membresía de artistas): aro y nombre con el acento */
+  &.ind .bg {
+    stroke: var(--color-neon);
+    stroke-width: 2.5;
+    opacity: 0.95;
+  }
+  &.ind .clabel {
+    fill: var(--color-neon);
   }
 }
 /* onda que sale de los pines con música sonando */
