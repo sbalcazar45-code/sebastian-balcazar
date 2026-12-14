@@ -81,7 +81,7 @@ tests/             pruebas (node --test)
 
 ## Membresía de artistas
 
-Artistas y bandas crean su perfil en `artistas.html`: entran con un enlace al correo (Supabase Auth, sin contraseña), cargan nombre, ciudad, país, género, biografía, hasta 10 canciones con su video de YouTube, sus enlaces a Spotify, Apple Music, Deezer, TIDAL, Bandcamp, etc., hasta 5 lanzamientos y hasta 8 eventos (recinto público, fecha, hora, precio y enlace a su ticketera). Lo envían a revisión y, al aprobarse, aparece:
+Artistas y bandas crean su perfil en `artistas.html`: entran con un enlace al correo (Supabase Auth, sin contraseña; la sesión se guarda como indica «Sesión del panel» más abajo), cargan nombre, ciudad, país, género, biografía, hasta 10 canciones con su video de YouTube, sus enlaces a Spotify, Apple Music, Deezer, TIDAL, Bandcamp, etc., hasta 5 lanzamientos y hasta 8 eventos (recinto público, fecha, hora, precio y enlace a su ticketera). Lo envían a revisión y, al aprobarse, aparece:
 
 - en el globo, en su ciudad, con pin destacado («★», aro con el acento) y sus canciones como fichas que suenan con el reproductor de YouTube;
 - en Novedades → «Nuevos artistas» (por país y género) y sus lanzamientos en la lista de la semana;
@@ -106,6 +106,10 @@ Para activarla:
 3. Secretos del Worker: `GM_ADMIN_EMAILS` (correos de quienes revisan, separados por coma) y, para cobrar, `POLAR_ARTIST_PRODUCT_ID` (producto «Membresía de artista» en Polar). El webhook de Polar es el mismo: separa las suscripciones por producto.
 4. Mientras `GM_BILLING_ENABLED` no sea `true`, la membresía de artista es gratis (beta) y cualquier artista puede enviar su perfil.
 
+
+### Sesión del panel
+
+El token de renovación de Supabase, el que dura, nunca queda al alcance de JavaScript. Al volver del correo, `src/artists/session.js` lo entrega a `POST /api/refresh` (`api/refresh.mjs`), que lo rota y lo guarda en la cookie `gm_rt`: `HttpOnly; Secure; SameSite=Strict; Path=/api/refresh`, 30 días. La página guarda solo el token de acceso, en memoria (dura una hora); al recargar pide otro con la cookie. En el almacenamiento local queda solo la marca `gm-artist-in`, sin tokens. `/api/refresh` rechaza los pedidos con un `Origin` de otro sitio. Salir (`DELETE /api/refresh`) revoca la sesión en Supabase y borra la cookie. Las sesiones guardadas por la versión anterior (`gm-artist-session` con los tokens) se pasan a la cookie la primera vez y se borran.
 ## Novedades semanales
 
 El panel «Novedades» muestra `public/novedades.json`: lanzamientos, noticias y eventos de música de todo el mundo. Lo renueva cada viernes una tarea programada de Claude que sigue la skill `.claude/skills/novedades/SKILL.md`: busca en la web, escribe resúmenes propios con el enlace a cada fuente y abre un pull request que se revisa antes del merge. `tests/news.test.mjs` valida el archivo en cada pull request (tipos, fechas, enlaces https, largos y sin HTML), así un archivo mal formado no llega al sitio. Para actualizarlas a mano, pide «actualiza las novedades» en Claude Code dentro del repositorio.

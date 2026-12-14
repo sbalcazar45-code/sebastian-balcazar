@@ -305,8 +305,9 @@ $("loginForm").onsubmit = async (e) => {
     $("lSend").disabled = false;
   }
 };
-$("logout").onclick = () => {
-  logout();
+$("logout").onclick = async () => {
+  $("logout").disabled = true;
+  await logout();
   location.reload();
 };
 $("pform").onsubmit = (e) => {
