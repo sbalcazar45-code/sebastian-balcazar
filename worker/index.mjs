@@ -10,10 +10,12 @@ import * as checkout from "../api/checkout.mjs";
 import * as config from "../api/config.mjs";
 import * as ficha from "../api/ficha.mjs";
 import * as login from "../api/login.mjs";
+import * as musica from "../api/musica.mjs";
 import * as polarWebhook from "../api/polar-webhook.mjs";
 import * as refresh from "../api/refresh.mjs";
 import * as waitlist from "../api/waitlist.mjs";
 import { normQ } from "../lib/youtube.mjs";
+import { buildQuery } from "../lib/youtube-music.mjs";
 
 const ROUTES = {
   artista,
@@ -24,6 +26,7 @@ const ROUTES = {
   config,
   ficha,
   login,
+  musica,
   "polar-webhook": polarWebhook,
   refresh,
   waitlist,
@@ -85,12 +88,17 @@ const allowed = (route) => {
 
 // Respuestas que se guardan en la caché, cada una según su Cache-Control: la ficha (una semana), la
 // lista pública de artistas (5 minutos), la
-// búsqueda en YouTube (un día), los fallos de Wikidata o YouTube (60 s, para no consultarlos en cada
+// búsqueda en YouTube y en YouTube Music (un día), los fallos de Wikidata o YouTube (60 s, para no consultarlos en cada
 // visita mientras están caídos) y el cupo diario de YouTube agotado (10 min).
 const CACHEABLE = (res) =>
   res.ok || res.status === 502 || (res.status === 503 && /s-maxage/.test(res.headers.get("cache-control") || ""));
 // clave de la caché: la búsqueda normalizada, así «Bad Bunny» y «bad  bunny» gastan una sola consulta
 const cacheKey = (name, url) => {
+  if (name === "musica") {
+    const p = url.searchParams,
+      q = buildQuery({ q: p.get("q"), artist: p.get("artist"), genre: p.get("genre"), max: p.get("n") });
+    return new URL(url.pathname + "?" + (q ? q.key : ""), url.origin).toString();
+  }
   if (name !== "buscar") return url.toString();
   const u = new URL(url.pathname, url.origin);
   u.searchParams.set("q", normQ(url.searchParams.get("q")));
@@ -102,7 +110,7 @@ async function respond(name, method, handler, request, url, ctx) {
     // La ficha completa y la búsqueda en YouTube se guardan en la caché de Cloudflare según su
     // Cache-Control: Wikidata y YouTube reciben una consulta por ficha o búsqueda y centro de datos,
     // no una por visita.
-    if ((name === "ficha" || name === "buscar" || name === "artistas") && method === "GET") {
+    if ((name === "ficha" || name === "buscar" || name === "musica" || name === "artistas") && method === "GET") {
       const cache = caches.default;
       const key = new Request(cacheKey(name, url), { method: "GET" });
       const hit = await cache.match(key);
