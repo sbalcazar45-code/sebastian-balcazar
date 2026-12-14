@@ -7,19 +7,19 @@ export const Y0 = 1900,
   Y1 = 2026;
 
 // años y país (el género y el subgénero se filtran aparte, con el árbol de subgéneros).
-// Un tema sin año solo aparece mientras el filtro de años esté completo.
+// El mapa muestra un lustro a la vez (src/lib/lustros.js): st.nd elige los temas sin año; si no,
+// un tema sin año solo aparece con el rango de años completo.
 export const baseMatch = (d, st, countryOf) =>
-  (d.year ? Math.max(Y0, d.year) >= st.y0 && d.year <= st.y1 : st.y0 === Y0 && st.y1 === Y1) &&
+  (st.nd ? !d.year : d.year ? d.year >= st.y0 && d.year <= st.y1 : st.y0 === Y0 && st.y1 === Y1) &&
   (!st.country || countryOf(d) === st.country);
 
-// si hay algún filtro activo además del género
-export const isFiltered = (st) => !!st.sub || st.y0 > Y0 || st.y1 < Y1 || !!st.country;
+// si hay algún filtro activo además del género y el lustro, que siempre están
+export const isFiltered = (st) => !!st.sub || !!st.country;
 
 // texto "Coincide: ..." que explica por qué un tema está en la lista
 export const whyText = (d, st) => {
   const p = [];
   if (st.sub) p.push(nice(d.sub));
-  if (st.y0 > Y0 || st.y1 < Y1) p.push(`${st.y0} a ${st.y1}`);
   if (st.country) p.push(st.country);
   return "Coincide: " + p.join(", ");
 };

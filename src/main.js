@@ -8,6 +8,7 @@ import { LABELS } from "./data/labels.js";
 import { CURATED } from "./data/curated.js";
 import { Y0, Y1, baseMatch as matchYearsCountry, isFiltered, whyText, orderItems } from "./lib/filters.js";
 import { parseQuery, subsByLength } from "./lib/search.js";
+import { lustros, pickLustro, stepLustro, keyOf, lustroTxt, SF } from "./lib/lustros.js";
 import { rank, score, span } from "./lib/rank.js";
 import { hifiLinks } from "./lib/hifi.js";
 import { OK_HOSTS, store, esc, norm, normA, ini, hash, fmtN, fmtK, ytId } from "./lib/util.js";
@@ -79,8 +80,11 @@ const state = {
   gen: -1,
   sub: "",
   allSubs: false,
+  // lustro del mapa (src/lib/lustros.js): siempre uno, elegido en ensureLustro(); nd = sin fecha
   y0: Y0,
   y1: Y1,
+  nd: false,
+  lk: "", // lustro pedido (URL, búsqueda, ficha abierta): se respeta si tiene temas
   country: "",
   sort: store.get("gm-sort", "rel"),
   focus: "",
@@ -165,6 +169,82 @@ const genMatch = (d) => {
   return !s || s.has(d.sub);
 };
 const match = (d) => baseMatch(d) && genMatch(d);
+
+/* Época del mapa: un lustro (5 años) a la vez, para no pintar todo el catálogo junto. Los bloques
+   van del año más antiguo al más nuevo del género (o de todo el catálogo si no hay género), y sus
+   conteos siguen el subgénero y el país elegidos. */
+let luItems = { key: "", a: [] },
+  luCache = { key: "", b: [] };
+const luBlocks = () => {
+  const ik = state.gen + ":" + dataVer;
+  if (luItems.key !== ik) luItems = { key: ik, a: state.gen < 0 ? DATA : DATA.filter((d) => d.gen === state.gen) };
+  const key = ik + ":" + state.sub + ":" + state.country;
+  if (luCache.key !== key)
+    luCache = {
+      key,
+      b: lustros(luItems.a, (d) => genMatch(d) && (!state.country || countryOf(d) === state.country)),
+    };
+  return luCache.b;
+};
+let luI = -1, // índice del lustro elegido en luBlocks()
+  luAuto = true; // nadie eligió lustro todavía: se usa el más poblado del género cuando termine de cargar
+// asegura que el lustro elegido exista y tenga temas; si no, el más cercano (o el más poblado)
+function ensureLustro() {
+  if (state.lk) luAuto = false;
+  const b = luBlocks(),
+    want = state.lk || (luAuto ? "" : state.nd ? SF : String(state.y0));
+  luI = pickLustro(b, want);
+  if (luAuto && state.gen >= 0 && LOADED.has(state.gen)) luAuto = false;
+  const x = b[luI];
+  if (x) {
+    state.y0 = x.y0;
+    state.y1 = x.y1;
+    state.nd = !!x.nd;
+  } else {
+    // sin temas con estos filtros: un rango vacío, para no pintar todo el catálogo
+    state.y0 = 1;
+    state.y1 = 0;
+    state.nd = false;
+  }
+  // el pedido se cumple una vez; después manda el lustro elegido
+  // (mientras el género termina de descargarse, el pedido espera: puede que ese lustro aún no tenga temas)
+  if (state.lk && x && (state.gen < 0 || LOADED.has(state.gen))) state.lk = "";
+  syncUrl();
+}
+// pinta el control de época: texto, barras por lustro, rango por pasos y anterior/siguiente
+function drawLustro() {
+  const b = luBlocks(),
+    x = b[luI],
+    max = Math.max(1, ...b.map((y) => y.n));
+  $("yrOut").textContent = x ? lustroTxt(x) : "Sin temas";
+  $("luN").textContent = x ? `${fmtN(x.n)} ${x.n === 1 ? "tema" : "temas"}` : "";
+  $("luBars").innerHTML = b
+    .map(
+      (y, i) =>
+        `<i class="${i === luI ? "on" : y.n ? "" : "z"}" style="height:${y.n ? Math.max(8, Math.round((Math.sqrt(y.n) / Math.sqrt(max)) * 100)) : 4}%"></i>`,
+    )
+    .join("");
+  const r = $("luR");
+  r.max = Math.max(0, b.length - 1);
+  r.value = Math.max(0, luI);
+  r.disabled = b.length < 2;
+  r.setAttribute("aria-valuetext", x ? `${lustroTxt(x)}, ${fmtN(x.n)} temas` : "Sin temas");
+  $("luPrev").disabled = stepLustro(b, luI, -1) < 0;
+  $("luNext").disabled = stepLustro(b, luI, 1) < 0;
+  const dated = b.filter((y) => !y.nd);
+  $("luA").textContent = dated.length ? dated[0].y0 : "";
+  $("luB").textContent = b.length ? (b.at(-1).nd ? "s/f" : b.at(-1).y1) : "";
+}
+// cambia el lustro (índice en luBlocks) y vuelve a pintar el mapa y la lista
+function setLustro(i, keepTimer) {
+  const x = luBlocks()[i];
+  if (!x) return;
+  if (!keepTimer) stopYears();
+  state.lk = keyOf(x);
+  state.focus = "";
+  showList();
+  render();
+}
 const filtered = () => isFiltered(state);
 const why = (d) => whyText(d, state);
 let rndSeed = Math.random();
@@ -270,21 +350,20 @@ function drawList() {
       (shown.length > listLim
         ? `<button class="${TW.more}" type="button" id="moreRows">Mostrar ${fmtN(Math.min(150, shown.length - listLim))} más, quedan ${fmtN(shown.length - listLim)}</button>`
         : "")
-    : `<div class="${TW.empty}"><p><b>No hay fichas para este cruce.</b> Amplía el rango de años, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
+    : `<div class="${TW.empty}"><p><b>No hay fichas para este cruce.</b> Prueba otro lustro, quita un subgénero o elige otro lugar.</p><p>Si conoces música de este lugar y época, súmala.</p><button class="btn" type="button" id="emptySuggest">Sugerir una ficha</button></div>`;
   const es = $("emptySuggest");
   if (es) es.onclick = openSuggest;
   markList();
 }
 const render = () => {
   if (state.gen >= 0 && !GLOAD.has(state.gen)) ensureGenre(state.gen);
+  ensureLustro();
   const all = DATA.filter(match),
     shown = order(state.focus ? all.filter((d) => d.city === state.focus) : all);
   renderChips();
   $("count").textContent = fmtN(shown.length);
   $("countTxt").textContent = shown.length === 1 ? "resultado" : "resultados";
-  $("yrOut").textContent = `${state.y0} a ${state.y1}`;
-  $("trk").style.left = ((state.y0 - Y0) / (Y1 - Y0)) * 100 + "%";
-  $("trk").style.right = ((Y1 - state.y1) / (Y1 - Y0)) * 100 + "%";
+  drawLustro();
   $("focus").hidden = !state.focus;
   if (state.focus) $("focusName").textContent = CITIES[state.focus][0];
   const t = state.gen >= 0 ? treeOf(state.gen) : null;
@@ -1402,6 +1481,11 @@ const openCard = (id, fromTour) => {
   if (!d) return;
   state.open = id;
   if (!fromTour) stopAll();
+  // la ficha abierta tiene que verse en el mapa: si es de otro lustro, el mapa pasa a ese lustro
+  if (d.gen === state.gen && (d.year ? state.nd || d.year < state.y0 || d.year > state.y1 : !state.nd)) {
+    state.lk = d.year ? String(d.year) : SF;
+    render();
+  }
   const c = CITIES[d.city],
     g = GEN[d.gen],
     url = links[d.id] || d.url || "",
@@ -1607,35 +1691,29 @@ function stopYears() {
   clearInterval(yearsT);
   yearsT = 0;
   $("playYears").setAttribute("aria-pressed", "false");
-  $("playYears").textContent = "Recorrer décadas";
+  $("playYears").textContent = "Recorrer lustros";
 }
-const setYears = (a, b) => {
-  state.y0 = a;
-  state.y1 = b;
-  $("y0").value = a;
-  $("y1").value = b;
-};
+// recorre los lustros con temas del más antiguo al más nuevo y vuelve al que estaba elegido
 $("playYears").onclick = () => {
   if (yearsT) {
     stopYears();
     return;
   }
   stopTour();
-  let y = 1950;
+  const b = luBlocks(),
+    back = luI,
+    seq = b.map((x, i) => [x, i]).filter(([x]) => x.n > 0 && !x.nd);
+  if (seq.length < 2) return;
+  let k = 0;
   $("playYears").setAttribute("aria-pressed", "true");
   $("playYears").textContent = "Detener";
   const tick = () => {
-    if (y > 2020) {
+    if (k >= seq.length) {
       stopYears();
-      setYears(Y0, Y1);
-      showList();
-      render();
+      setLustro(back);
       return;
     }
-    setYears(y, y + 9);
-    showList();
-    render();
-    y += 10;
+    setLustro(seq[k++][1], true);
   };
   tick();
   yearsT = setInterval(tick, RM ? 2200 : 1400);
@@ -1680,21 +1758,9 @@ $("pulse").addEventListener("click", (e) => {
   const b = e.target.closest(".subitem");
   if (b && b.dataset.ps !== undefined) setSub(b.dataset.ps);
 });
-const yrs = () => {
-  stopYears();
-  let a = +$("y0").value,
-    b = +$("y1").value;
-  if (a > b) {
-    if (document.activeElement === $("y0")) $("y0").value = a = b;
-    else $("y1").value = b = a;
-  }
-  state.y0 = a;
-  state.y1 = b;
-  showList();
-  render();
-};
-$("y0").oninput = yrs;
-$("y1").oninput = yrs;
+$("luR").oninput = (e) => setLustro(+e.target.value);
+$("luPrev").onclick = () => setLustro(stepLustro(luBlocks(), luI, -1));
+$("luNext").onclick = () => setLustro(stepLustro(luBlocks(), luI, 1));
 $("country").onchange = (e) => {
   stopAll();
   state.country = e.target.value;
@@ -1712,7 +1778,6 @@ $("reset").onclick = () => {
   stopAll();
   state.sub = "";
   syncUrl();
-  setYears(Y0, Y1);
   state.country = "";
   state.focus = "";
   $("country").value = "";
@@ -1880,7 +1945,8 @@ function applyQ(raw, fixedFrom) {
   syncUrl(true);
   state.country = p.country || "";
   state.focus = p.city || "";
-  setYears(p.y0 || Y0, p.y1 || Y1);
+  // una época en la búsqueda («años 70») lleva a su primer lustro; si no, se queda el elegido
+  if (p.y0) state.lk = String(p.y0);
   $("country").value = state.country;
   showList();
   render();
@@ -2551,14 +2617,19 @@ function syncUrl(push) {
   const u = new URL(location.href);
   u.searchParams.delete("g");
   u.searchParams.delete("s");
+  u.searchParams.delete("l");
   if (state.gen >= 0) u.searchParams.set("g", slug(GEN[state.gen].n));
   if (state.gen >= 0 && state.sub) u.searchParams.set("s", state.sub);
+  // el lustro del mapa (?l=1995, o ?l=sf para los temas sin fecha)
+  const l = state.lk || (luI >= 0 ? (state.nd ? SF : String(state.y0)) : "");
+  if (state.gen >= 0 && l) u.searchParams.set("l", l);
   if (u.href !== location.href) history[push ? "pushState" : "replaceState"](null, "", u);
 }
 const fromUrl = () => {
   const q = new URLSearchParams(location.search),
     g = GEN.findIndex((x) => slug(x.n) === q.get("g"));
-  return { g, s: g >= 0 ? (q.get("s") || "").slice(0, 120) : "" };
+  const l = q.get("l") || "";
+  return { g, s: g >= 0 ? (q.get("s") || "").slice(0, 120) : "", l: /^(\d{3,4}|sf)$/.test(l) ? l : "" };
 };
 // tarjeta de cada género en la pantalla de inicio (clases de Tailwind; --c es el color del género)
 const GCARD =
@@ -2603,17 +2674,18 @@ $("startGrid").addEventListener("click", (e) => {
   render();
 });
 addEventListener("popstate", () => {
-  const { g, s } = fromUrl();
+  const { g, s, l } = fromUrl();
   stopAll();
   state.gen = g;
   state.sub = s;
+  state.lk = l;
   state.focus = "";
   showList();
   render();
   if (g < 0) openStart();
   else if ($("start").open) $("start").close();
 });
-({ g: state.gen, s: state.sub } = fromUrl());
+({ g: state.gen, s: state.sub, l: state.lk } = fromUrl());
 refreshIndexes();
 sunTick();
 render();
