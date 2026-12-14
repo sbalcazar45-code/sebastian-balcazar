@@ -1145,7 +1145,7 @@ const loadYT = () =>
   }));
 // No se carga al abrir: el script de YouTube se descarga recién con el primer play (playAt),
 // como dice la política de privacidad. Antes de tocar play, Google no recibe nada.
-// LIVE: canciones encontradas en YouTube con /api/buscar; no están en el mapa, solo en el reproductor
+// LIVE: canciones encontradas en YouTube Music con /api/musica; no están en el mapa, solo en el reproductor
 const LIVE = new Map();
 const byId = (id) => IDX.get(id) || LIVE.get(id);
 function drawPlayAll(shown) {

@@ -14,7 +14,6 @@ import * as musica from "../api/musica.mjs";
 import * as polarWebhook from "../api/polar-webhook.mjs";
 import * as refresh from "../api/refresh.mjs";
 import * as waitlist from "../api/waitlist.mjs";
-import { normQ } from "../lib/youtube.mjs";
 import { buildQuery } from "../lib/youtube-music.mjs";
 import { COST, limitedResponse, readLimits } from "../lib/quota.mjs";
 
@@ -103,10 +102,7 @@ const cacheKey = (name, url) => {
       q = buildQuery({ q: p.get("q"), artist: p.get("artist"), genre: p.get("genre"), max: p.get("n") });
     return new URL(url.pathname + "?" + (q ? q.key : ""), url.origin).toString();
   }
-  if (name !== "buscar") return url.toString();
-  const u = new URL(url.pathname, url.origin);
-  u.searchParams.set("q", normQ(url.searchParams.get("q")));
-  return u.toString();
+  return url.toString();
 };
 
 // Antes de una búsqueda nueva en YouTube (no guardada en la caché) se reserva su cupo en el
@@ -117,11 +113,7 @@ const cacheKey = (name, url) => {
 async function guard(name, request, url, env) {
   if (!env.QUOTA || !process.env.YOUTUBE_API_KEY) return null;
   const p = url.searchParams;
-  const valid =
-    name === "musica"
-      ? !!buildQuery({ q: p.get("q"), artist: p.get("artist"), genre: p.get("genre"), max: p.get("n") })
-      : normQ(p.get("q")).length >= 2;
-  if (!valid) return null;
+  if (!buildQuery({ q: p.get("q"), artist: p.get("artist"), genre: p.get("genre"), max: p.get("n") })) return null;
   try {
     const stub = env.QUOTA.get(env.QUOTA.idFromName("youtube"));
     const r = await stub.fetch("https://quota/spend", {
@@ -145,7 +137,7 @@ async function respond(name, method, handler, request, url, ctx, env = {}) {
     // La ficha completa y la búsqueda en YouTube se guardan en la caché de Cloudflare según su
     // Cache-Control: Wikidata y YouTube reciben una consulta por ficha o búsqueda y centro de datos,
     // no una por visita.
-    if ((name === "ficha" || name === "buscar" || name === "musica" || name === "artistas") && method === "GET") {
+    if ((name === "ficha" || name === "musica" || name === "artistas") && method === "GET") {
       const cache = caches.default;
       const key = new Request(cacheKey(name, url), { method: "GET" });
       const hit = await cache.match(key);

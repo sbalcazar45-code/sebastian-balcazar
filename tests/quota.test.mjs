@@ -169,13 +169,10 @@ test("Worker: solo las búsquedas nuevas gastan cupo; lo guardado en la caché n
   assert.equal((await call("/api/musica?q=tres", "198.51.100.2")).status, 200);
 });
 
-test("Worker: búsquedas inválidas no gastan cupo y /api/buscar también cuenta", async () => {
+test("Worker: búsquedas inválidas no gastan cupo", async () => {
   const before = counter.quota.used;
   assert.equal((await call("/api/musica?q=", "192.0.2.7")).status, 400);
-  assert.equal((await call("/api/buscar?q=a", "192.0.2.7")).status, 400);
   assert.equal(counter.quota.used, before);
-  await call("/api/buscar?q=algo", "192.0.2.7");
-  assert.equal(counter.quota.used, before + COST.buscar);
 });
 
 test("Worker: con el cupo del día agotado responde 503 sin llamar a YouTube", async () => {
