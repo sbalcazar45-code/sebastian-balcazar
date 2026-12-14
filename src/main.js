@@ -8,6 +8,7 @@ import { LABELS } from "./data/labels.js";
 import { CURATED } from "./data/curated.js";
 import { Y0, Y1, baseMatch as matchYearsCountry, isFiltered, whyText, orderItems } from "./lib/filters.js";
 import { parseQuery, subsByLength } from "./lib/search.js";
+import { looseFind } from "./lib/fallback.js";
 import { lustros, pickLustro, stepLustro, keyOf, lustroTxt, SF } from "./lib/lustros.js";
 import { rank, score, span } from "./lib/rank.js";
 import { hifiLinks } from "./lib/hifi.js";
@@ -2097,6 +2098,52 @@ const LEARN_X = `<button class="xbtn sm float-right ml-2" type="button" data-lea
 $("learn").addEventListener("click", (e) => {
   if (e.target.closest("[data-learn-x]")) $("learn").hidden = true;
 });
+// Respaldo del buscador (src/lib/fallback.js): hasta max artistas y canciones de la biblioteca que
+// calzan con lo escrito o con alguna de sus palabras. Cada uno con su acción para pickLib.
+function libraryNear(raw, max = 5) {
+  const t = norm(raw);
+  const out = [];
+  const seen = new Set();
+  for (const { d, c } of looseFind(t, artIndex(), (a) => a.n, { max, weight: (a) => a.c })) {
+    seen.add(normA(d.art));
+    out.push({
+      it: { k: "a", id: d.id },
+      c: GEN[d.gen].c,
+      name: d.art,
+      title: d.art,
+      sub: `${d.sub}, ${CITIES[d.city][0]} · ${c} ${c === 1 ? "ficha" : "fichas"}`,
+    });
+  }
+  if (ARTS)
+    for (const a of looseFind(t, ARTS, (x) => x[1], { max: max * 2 })) {
+      if (out.length >= max) break;
+      if (seen.has(normA(a[0]))) continue;
+      seen.add(normA(a[0]));
+      const g = genOfArt(a);
+      out.push({ it: { k: "ag", v: a[0], g }, c: GEN[g].c, name: a[0], title: a[0], sub: `En ${GEN[g].n}` });
+    }
+  for (const d of looseFind(t, DATA, soN, { max: 3, fuzzy: false })) {
+    if (out.length >= max) break;
+    if (seen.has(normA(d.art))) continue;
+    out.push({
+      it: { k: "a", id: d.id },
+      c: GEN[d.gen].c,
+      name: d.art,
+      title: d.song || d.obra,
+      sub: `${d.art}${d.year ? ", " + d.year : ""}`,
+    });
+  }
+  return out;
+}
+const nearHTML = (list) =>
+  list.length
+    ? `<p class="mt-3 mb-0 font-bold">En la biblioteca del mapa</p><p class="mt-0 text-[13px] text-dim">Lo más parecido a lo que buscaste, con su lugar y su estilo.</p><ul class="m-0 list-none p-0">${list
+        .map(
+          (x, i) =>
+            `<li><button class="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-1 py-1.5 text-left hover:bg-deep" type="button" data-near="${i}"><span class="av" style="--c:${x.c}">${esc(ini(x.name))}</span><span class="min-w-0"><span class="block truncate font-bold">${esc(x.title)}</span><span class="block truncate text-[13px] text-dim">${esc(x.sub)}</span></span></button></li>`,
+        )
+        .join("")}</ul>`
+    : "";
 function liveSearch(raw) {
   const q = raw.trim();
   if (q.length < 2) return;
@@ -2104,9 +2151,17 @@ function liveSearch(raw) {
   const box = $("learn");
   box.innerHTML = `${LEARN_X}<p class="font-bold" aria-live="polite">No está en el mapa: buscando «${esc(q)}» en YouTube…</p>`;
   box.hidden = false;
+  // sin YouTube (límite, caída, sin conexión) o sin resultados: lo más parecido de la biblioteca
   const fail = (msg) => {
     if (n !== liveReq) return;
-    box.innerHTML = `${LEARN_X}<p class="font-bold">${esc(msg)}</p><p><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Buscar «${esc(q)}» en YouTube</a></p>`;
+    const draw = () => {
+      const near = libraryNear(q);
+      box.innerHTML = `${LEARN_X}<p class="font-bold">${esc(msg)}</p>${nearHTML(near)}<p class="mt-2"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Buscar «${esc(q)}» en YouTube</a></p>`;
+      box.querySelectorAll("[data-near]").forEach((el) => (el.onclick = () => pickLib(near[+el.dataset.near].it)));
+    };
+    draw();
+    // los artistas de toda la biblioteca llegan la primera vez que se usa el buscador
+    if (!ARTS) loadArtists().then(() => n === liveReq && !box.hidden && draw());
   };
   ytFetch(q).then(({ items, error }) => {
     if (n !== liveReq) return;
@@ -2170,7 +2225,14 @@ function ytAuto(raw) {
     const box = $("ytAuto");
     if (!box || $("q").value !== raw) return;
     if (error || !items.length) {
-      box.innerHTML = `<p class="mx-4 mt-0 mb-2 text-[13.5px] text-dim">${esc(error || "YouTube no encontró música que se pueda escuchar aquí.")}</p>`;
+      let h = `<p class="mx-4 mt-0 mb-2 text-[13.5px] text-dim">${esc(error || "YouTube no encontró música que se pueda escuchar aquí.")}</p>`;
+      const near = libraryNear(raw, 4);
+      if (near.length) h += `<h5 class="${SW.h}">En la biblioteca del mapa</h5>`;
+      near.forEach((x) => {
+        sugItems.push(x.it);
+        h += optHTML(`<span class="av" style="--c:${x.c}">${esc(ini(x.name))}</span>`, esc(x.title), esc(x.sub));
+      });
+      box.innerHTML = h;
       return;
     }
     const ids = regLive(items);
@@ -2338,19 +2400,8 @@ const pickSug = (i) => {
     remember($("q").value);
     playQueue(it.ids, it.id);
     markList();
-  } else if (it.k === "a") {
-    const d = DATA.find((x) => x.id === it.id);
-    $("q").value = d.art;
-    remember(d.art);
-    $("learn").hidden = true;
-    goGenre(d.gen);
-    openCard(d.id);
-  } else if (it.k === "ag") {
-    $("q").value = it.v;
-    remember(it.v);
-    $("learn").hidden = true;
-    goGenre(it.g);
-    ensureGenre(it.g).then(() => applyQ(it.v));
+  } else if (it.k === "a" || it.k === "ag") {
+    pickLib(it);
   } else if (it.k === "s") {
     $("q").value = it.v;
     applyQ(it.v);
@@ -2359,6 +2410,23 @@ const pickSug = (i) => {
     applyQ(CITIES[it.v][0]);
   }
 };
+// abre un artista o una canción de la biblioteca (sugerencias y respaldo del buscador)
+function pickLib(it) {
+  $("learn").hidden = true;
+  if (it.k === "a") {
+    const d = DATA.find((x) => x.id === it.id);
+    if (!d) return;
+    $("q").value = d.art;
+    remember(d.art);
+    goGenre(d.gen);
+    openCard(d.id);
+  } else {
+    $("q").value = it.v;
+    remember(it.v);
+    goGenre(it.g);
+    ensureGenre(it.g).then(() => applyQ(it.v));
+  }
+}
 $("q").addEventListener("focus", showSug);
 // la lista de artistas de toda la biblioteca se descarga recién cuando se escribe
 // se espera una pausa corta al escribir para no recalcular con cada letra
