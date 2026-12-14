@@ -403,6 +403,20 @@
     border-color: var(--color-neon);
     color: var(--color-neon);
   }
+  &.sm {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+    line-height: 1;
+  }
+  /* × que se agrega a los diálogos que no tienen cabecera propia (src/ui/views.js) */
+  &.dlg-x {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    background: var(--color-deep);
+  }
 }
 /* tarjeta grande con título y explicación (qué quieres hacer, en Sonidos) */
 @utility mode {

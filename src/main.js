@@ -19,6 +19,7 @@ import { mercZoom, gmapsUrl } from "./lib/maps.js";
 import { okArtist, upcoming } from "./lib/artists.js";
 import { searchSongs, previewWindow } from "./lib/youtubeMusicService.js";
 import { setupSounds } from "./ui/sounds.js";
+import { registerView, closeAll, setupDialogs, setupEscape } from "./ui/views.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
 import { setupNews } from "./ui/news.js";
@@ -1087,8 +1088,11 @@ const flyTo = (ll, z) => {
       paint();
     });
 };
+// zoom de antes de elegir un lugar: al soltarlo, el globo vuelve a esa distancia
+let preFocusZoom = 0;
 const pickCity = (k) => {
   stopAll();
+  if (!state.focus) preFocusZoom = zoom;
   state.focus = k;
   state.open = "";
   showList();
@@ -1497,6 +1501,12 @@ const showList = () => {
   $("card").hidden = true;
   $("list").hidden = false;
 };
+// cierra la ficha y vuelve a la lista
+function closeCard() {
+  state.open = "";
+  stopTour();
+  showList();
+}
 const openCard = (id, fromTour) => {
   const d = DATA.find((x) => x.id === id);
   if (!d) return;
@@ -1516,7 +1526,8 @@ const openCard = (id, fromTour) => {
   const rel = DATA.filter((x) => x.id !== d.id && x.city === d.city && x.gen === d.gen).slice(0, 4),
     conn = connsOf(d, 6);
   $("card").style.setProperty("--c", g.c);
-  $("card").innerHTML = `<button class="linkbtn" type="button" id="back">Volver a resultados</button>
+  $("card").innerHTML =
+    `<div class="flex items-center justify-between gap-2"><button class="linkbtn" type="button" id="back">← Volver a resultados</button><button class="xbtn sm" type="button" id="cardX" aria-label="Cerrar la ficha">×</button></div>
   <div class="flex items-center gap-3.5"><span class="av size-14! text-xl!" style="--c:${g.c}" aria-hidden="true">${esc(ini(d.art))}</span><div><h2 class="mt-1.5 mb-1 text-[30px] leading-[1.05] font-bold tracking-tight text-balance max-[520px]:text-[26px]">${esc(d.obra)}</h2><p class="mt-0.5 mb-0 text-lg font-semibold">${esc(d.art)}</p></div></div>
   ${d.ind ? `<p class="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><span class="${TW.pend} ml-0!">Artista GLOBMUSIC</span><a class="font-semibold text-neon-ink" href="artista.html?a=${encodeURIComponent(d.ind)}">Su página y todas sus plataformas</a></p>${indEvents(d.ind)}` : `<p class="mt-1.5 mb-3 text-[12.5px] text-dim">La foto oficial aparecerá cuando el artista reclame su ficha. <a class="text-ink" href="artistas.html">¿Eres el artista?</a></p>`}
   ${DESC[d.sub] ? `<p class="mt-0 mb-3.5 border-l-4 border-(--c) pl-2.5 text-sm"><b>${esc(d.sub)}:</b> ${esc(DESC[d.sub])}</p>` : ""}
@@ -1538,11 +1549,7 @@ const openCard = (id, fromTour) => {
   <p class="${TW.src}"><a href="${repUrl(d)}" target="_blank" rel="noopener">Reportar un problema con esta ficha</a>: derechos, video no oficial o datos equivocados.</p>`;
   $("list").hidden = true;
   $("card").hidden = false;
-  $("back").onclick = () => {
-    state.open = "";
-    stopTour();
-    showList();
-  };
+  $("back").onclick = $("cardX").onclick = closeCard;
   $("card")
     .querySelectorAll(".rel .item")
     .forEach((b) => (b.onclick = () => openCard(b.dataset.id)));
@@ -1805,17 +1812,24 @@ $("reset").onclick = () => {
   showList();
   render();
 };
-$("clearFocus").onclick = () => {
+// suelta el lugar elegido (pin o ciudad): lista completa y el globo se aleja de forma suave
+function clearFocus() {
+  if (!state.focus) return;
   state.focus = "";
   showList();
   render();
-};
+  const r = proj.rotate();
+  if (preFocusZoom && preFocusZoom < zoom) flyTo([-r[0], -r[1]], preFocusZoom);
+  preFocusZoom = 0;
+}
+$("clearFocus").onclick = clearFocus;
 const openSuggest = () => {
   $("smsg").textContent = "";
   $("suggest").showModal();
 };
 
-document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
+// diálogos: × en todos, Escape y clic fuera cierran (la pantalla de inicio, solo con un género elegido)
+setupDialogs({ canClose: (dlg) => dlg.id !== "start" || state.gen >= 0 });
 $("sform").onsubmit = (e) => {
   e.preventDefault();
   const u = $("sUrl").value.trim();
@@ -1994,7 +2008,7 @@ function applyQ(raw, fixedFrom) {
     html += `<div class="mt-2.5 mb-1 border-l-4 border-(--c) py-1.5 pl-3 text-sm" style="--c:${GEN[gi].c}"><b class="block text-base">Qué es ${esc(sk)}</b>${esc(DESC[sk])}${where.length ? ` En el mapa: ${esc(where.join(", "))}.` : ""}</div>`;
   }
   html += `<button class="linkbtn" type="button" id="undoQ">Quitar esta búsqueda</button>`;
-  $("learn").innerHTML = html;
+  $("learn").innerHTML = LEARN_X + html;
   $("learn").hidden = false;
   $("undoQ").onclick = () => {
     $("q").value = "";
@@ -2074,16 +2088,21 @@ function showCovers() {
   document.querySelectorAll(".ytCovers").forEach((b) => b.remove());
 }
 let liveReq = 0;
+// × del panel de la búsqueda (explicación o resultados de YouTube): siempre arriba a la derecha
+const LEARN_X = `<button class="xbtn sm float-right ml-2" type="button" data-learn-x aria-label="Cerrar la búsqueda">×</button>`;
+$("learn").addEventListener("click", (e) => {
+  if (e.target.closest("[data-learn-x]")) $("learn").hidden = true;
+});
 function liveSearch(raw) {
   const q = raw.trim();
   if (q.length < 2) return;
   const n = ++liveReq;
   const box = $("learn");
-  box.innerHTML = `<p class="font-bold" aria-live="polite">No está en el mapa: buscando «${esc(q)}» en YouTube…</p>`;
+  box.innerHTML = `${LEARN_X}<p class="font-bold" aria-live="polite">No está en el mapa: buscando «${esc(q)}» en YouTube…</p>`;
   box.hidden = false;
   const fail = (msg) => {
     if (n !== liveReq) return;
-    box.innerHTML = `<p class="font-bold">${esc(msg)}</p><p><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Buscar «${esc(q)}» en YouTube</a></p>`;
+    box.innerHTML = `${LEARN_X}<p class="font-bold">${esc(msg)}</p><p><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Buscar «${esc(q)}» en YouTube</a></p>`;
   };
   ytFetch(q).then(({ items, error }) => {
     if (n !== liveReq) return;
@@ -2091,6 +2110,7 @@ function liveSearch(raw) {
     if (!items.length) return fail(`YouTube no encontró música que se pueda escuchar aquí para «${q}».`);
     const ids = regLive(items);
     box.innerHTML =
+      LEARN_X +
       `<p class="font-bold">En YouTube Music: ${items.length} ${items.length === 1 ? "resultado" : "resultados"} para «${esc(q)}»</p>` +
       `<p class="text-[13px] text-dim">No están en el mapa: no sabemos su lugar ni su estilo. Primero van las del artista o su sello. «30 s» escucha un tramo cerca del coro.${store.get(YT_OK, 0) ? "" : `<span class="ytCovers"> <button class="linkbtn" type="button">Mostrar carátulas</button> (se cargan desde YouTube)</span>`}</p>` +
       `<ol class="m-0 mt-2 list-none p-0">${items
@@ -2371,7 +2391,10 @@ $("q").addEventListener("keydown", (e) => {
       hideSug();
       applyQ($("q").value);
     }
-  } else if (e.key === "Escape") hideSug();
+  } else if (e.key === "Escape" && !$("sug").hidden) {
+    hideSug();
+    e.preventDefault(); // ya se usó: no cierra además otra vista
+  }
 });
 $("sug").addEventListener("mousedown", (e) => e.preventDefault());
 $("sug").addEventListener("click", (e) => {
@@ -2692,6 +2715,7 @@ function drawStart() {
 }
 function openStart() {
   drawStart();
+  $("start").querySelector(".dlg-x").hidden = state.gen < 0;
   if (!$("start").open) $("start").showModal();
   const cur = $("startGrid").querySelector('[aria-current="true"]');
   if (cur) cur.focus();
@@ -2729,6 +2753,48 @@ addEventListener("popstate", () => {
   if (g < 0) openStart();
   else if ($("start").open) $("start").close();
 });
+/* Vistas que se cierran (src/ui/views.js): Escape cierra la de más arriba y el logo, todas. */
+registerView({ name: "sugerencias", order: 90, isOpen: () => !$("sug").hidden, close: hideSug });
+registerView({ name: "calles", order: 80, isOpen: () => street.isOpen(), close: () => street.exit() });
+registerView({ name: "ficha", order: 60, isOpen: () => !$("card").hidden, close: closeCard });
+registerView({
+  name: "búsqueda",
+  order: 50,
+  isOpen: () => !$("learn").hidden,
+  close: () => ($("learn").hidden = true),
+});
+registerView({ name: "viaje guiado", order: 40, isOpen: () => !!tourT, close: stopTour });
+registerView({ name: "recorrido de lustros", order: 35, isOpen: () => !!yearsT, close: stopYears });
+registerView({ name: "lugar", order: 20, isOpen: () => !!state.focus, close: clearFocus });
+setupEscape();
+
+/* Logo: volver al inicio desde cualquier vista. Cierra diálogos, ficha, búsqueda y calles, quita los
+   filtros (subgénero, lugar, búsqueda), vuelve al lustro con más temas del género y lleva el globo a su
+   vista inicial. La música que suena sigue sonando; sin género elegido, abre la pantalla de inicio. */
+function goHome() {
+  closeAll();
+  stopAll();
+  hideSug();
+  $("q").value = "";
+  $("learn").hidden = true;
+  state.sub = "";
+  state.allSubs = false;
+  state.country = "";
+  state.focus = "";
+  state.open = "";
+  state.lk = "";
+  luAuto = true;
+  $("country").value = "";
+  preFocusZoom = 0;
+  showList();
+  render();
+  syncUrl();
+  flyTo([-70.67, -33.45], 1.3);
+  document.querySelector("aside")?.scrollTo({ top: 0, behavior: RM ? "auto" : "smooth" });
+  if (state.gen < 0) openStart();
+}
+$("home").onclick = goHome;
+
 ({ g: state.gen, s: state.sub, l: state.lk } = fromUrl());
 refreshIndexes();
 sunTick();

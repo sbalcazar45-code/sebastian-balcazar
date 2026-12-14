@@ -187,7 +187,10 @@ export function createStreet(host, { info, onPick, onExit }) {
     }
   });
   host.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") exit();
+    if (e.key === "Escape") {
+      exit();
+      e.preventDefault(); // ya se usó: no cierra además otra vista
+    }
   });
 
   function exit() {
