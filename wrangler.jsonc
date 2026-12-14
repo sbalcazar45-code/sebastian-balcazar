@@ -19,5 +19,14 @@
   // Variables públicas (no secretas).
   // SITE_URL: dirección oficial del sitio (regreso del pago en Polar y contacto ante Wikidata).
   // Cambiarla por el dominio propio cuando esté conectado.
-  "vars": { "SITE_URL": "https://globmusic.sbalcazar45.workers.dev" }
+  // Límite de búsquedas en YouTube (lib/quota.mjs): búsquedas nuevas por hora y conexión, y
+  // unidades de cupo por día (el cupo gratuito de YouTube es 10.000; 9.000 deja margen).
+  "vars": {
+    "SITE_URL": "https://globmusic.sbalcazar45.workers.dev",
+    "YT_SEARCHES_PER_IP": "20",
+    "YT_DAILY_BUDGET": "9000"
+  },
+  // Contador del cupo de YouTube (worker/quota.mjs): un Durable Object con SQLite (plan gratuito).
+  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "QuotaCounter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["QuotaCounter"] }]
 }

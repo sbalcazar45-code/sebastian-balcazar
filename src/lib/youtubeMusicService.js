@@ -33,9 +33,26 @@ export async function searchSongs({ q = "", artist = "", genre = "", max } = {},
   if (max) p.set("n", String(max));
   const r = await fetch("/api/musica?" + p, { signal });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.error || "No se pudo buscar en YouTube Music.");
+  if (!r.ok) throw new SearchError(body.error || "No se pudo buscar en YouTube Music.", r.status, retryOf(r, body));
   return body.items || [];
 }
+
+/**
+ * Error de búsqueda. `retry` (segundos) solo viene cuando el servidor frenó por el límite de
+ * búsquedas (por conexión o del día): hasta entonces no tiene sentido volver a pedir.
+ */
+export class SearchError extends Error {
+  constructor(message, status, retry = 0) {
+    super(message);
+    this.status = status;
+    this.retry = retry;
+  }
+}
+const retryOf = (r, body) => {
+  if (!body.limit) return 0;
+  const s = Number.parseInt(r.headers.get("retry-after"), 10);
+  return Number.isFinite(s) && s > 0 ? Math.min(s, 86400) : 60;
+};
 
 /**
  * Tramo de previsualización de una canción: `len` segundos que empiezan cerca del 35 % (suele ser el

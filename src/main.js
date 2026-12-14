@@ -2029,8 +2029,11 @@ function applyQ(raw, fixedFrom) {
 // Cada texto se pide una sola vez por visita (y el servidor guarda la respuesta un día): la cuota
 // diaria de YouTube alcanza para pocas búsquedas.
 const ytCache = new Map();
+// si el servidor frenó por el límite de búsquedas, no se vuelve a pedir hasta que pase el plazo
+let ytHold = { until: 0, error: "" };
 function ytFetch(q) {
   const k = norm(q);
+  if (!ytCache.has(k) && Date.now() < ytHold.until) return Promise.resolve({ error: ytHold.error });
   if (!ytCache.has(k))
     ytCache.set(
       k,
@@ -2051,6 +2054,7 @@ function ytFetch(q) {
         }))
         .catch((e) => {
           ytCache.delete(k);
+          if (e.retry) ytHold = { until: Date.now() + e.retry * 1000, error: e.message };
           return { error: e instanceof TypeError ? "No se pudo conectar. Revisa tu conexión." : e.message };
         }),
     );

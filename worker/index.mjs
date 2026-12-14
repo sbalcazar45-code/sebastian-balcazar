@@ -16,6 +16,10 @@ import * as refresh from "../api/refresh.mjs";
 import * as waitlist from "../api/waitlist.mjs";
 import { normQ } from "../lib/youtube.mjs";
 import { buildQuery } from "../lib/youtube-music.mjs";
+import { COST, limitedResponse, readLimits } from "../lib/quota.mjs";
+
+// el Durable Object del cupo de YouTube (wrangler.jsonc) se exporta desde el módulo principal
+export { QuotaCounter } from "./quota.mjs";
 
 const ROUTES = {
   artista,
@@ -75,7 +79,7 @@ export default {
         }),
       );
     loadEnv(env);
-    const res = await respond(m[1], method, handler, request, url, ctx);
+    const res = await respond(m[1], method, handler, request, url, ctx, env);
     return secure(head ? new Response(null, res) : res);
   },
 };
@@ -105,7 +109,38 @@ const cacheKey = (name, url) => {
   return u.toString();
 };
 
-async function respond(name, method, handler, request, url, ctx) {
+// Antes de una búsqueda nueva en YouTube (no guardada en la caché) se reserva su cupo en el
+// contador (lib/quota.mjs): por conexión y por día. Devuelve la respuesta de rechazo, o null para
+// seguir. Sin contador (pruebas locales, Vercel), sin clave o con una búsqueda inválida (que la
+// función rechaza sin llamar a YouTube) no se cuenta nada. Si el contador falla, la búsqueda sigue:
+// el cupo propio de YouTube es el último freno.
+async function guard(name, request, url, env) {
+  if (!env.QUOTA || !process.env.YOUTUBE_API_KEY) return null;
+  const p = url.searchParams;
+  const valid =
+    name === "musica"
+      ? !!buildQuery({ q: p.get("q"), artist: p.get("artist"), genre: p.get("genre"), max: p.get("n") })
+      : normQ(p.get("q")).length >= 2;
+  if (!valid) return null;
+  try {
+    const stub = env.QUOTA.get(env.QUOTA.idFromName("youtube"));
+    const r = await stub.fetch("https://quota/spend", {
+      method: "POST",
+      body: JSON.stringify({
+        ip: request.headers.get("cf-connecting-ip") || "",
+        units: COST[name],
+        ...readLimits(env),
+      }),
+    });
+    const d = await r.json();
+    return d && d.ok === false ? limitedResponse(d) : null;
+  } catch (e) {
+    console.error("cupo", e);
+    return null;
+  }
+}
+
+async function respond(name, method, handler, request, url, ctx, env = {}) {
   try {
     // La ficha completa y la búsqueda en YouTube se guardan en la caché de Cloudflare según su
     // Cache-Control: Wikidata y YouTube reciben una consulta por ficha o búsqueda y centro de datos,
@@ -115,6 +150,12 @@ async function respond(name, method, handler, request, url, ctx) {
       const key = new Request(cacheKey(name, url), { method: "GET" });
       const hit = await cache.match(key);
       if (hit) return hit;
+      const block = COST[name] ? await guard(name, request, url, env) : null;
+      if (block) {
+        // el cupo del día agotado se guarda 10 minutos para esa búsqueda; el límite por conexión, nunca
+        if (CACHEABLE(block)) ctx.waitUntil(cache.put(key, block.clone()));
+        return block;
+      }
       const res = await handler(request);
       if (CACHEABLE(res)) ctx.waitUntil(cache.put(key, res.clone()));
       return res;
