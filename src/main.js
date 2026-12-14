@@ -17,6 +17,7 @@ import { createEarth, sunView } from "./globe/earth.js";
 import { createStreet } from "./globe/street.js";
 import { mercZoom, gmapsUrl } from "./lib/maps.js";
 import { okArtist, upcoming } from "./lib/artists.js";
+import { searchSongs, previewWindow } from "./lib/youtubeMusicService.js";
 import { setupSounds } from "./ui/sounds.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
@@ -1156,6 +1157,18 @@ function drawPlayAll(shown) {
     : "No hay canciones para este cruce";
   b.disabled = !n;
 }
+// Vista previa: 30 s de una canción encontrada en YouTube Music, cerca del coro (previewWindow)
+let pvNext = null,
+  curWin = null;
+function playPreview(id) {
+  const d = byId(id);
+  if (!d || !vid(d)) return;
+  mode = "lista";
+  queue = [id];
+  qi = 0;
+  pvNext = { id, ...previewWindow(d.dur) };
+  playAt(0, false);
+}
 function playQueue(ids, start) {
   mode = "lista";
   queue = ids.filter((id) => {
@@ -1176,7 +1189,10 @@ function askYouTube() {
   ytAsk = new Promise((res) => {
     const dlg = $("ytok");
     const done = (ok) => {
-      if (ok) store.set(YT_OK, Date.now());
+      if (ok) {
+        store.set(YT_OK, Date.now());
+        showCovers();
+      }
       dlg.onclose = null;
       if (dlg.open) dlg.close();
       ytAsk = null;
@@ -1200,6 +1216,9 @@ function playAt(i, fly) {
   const d = byId(queue[qi]);
   if (!d) return;
   const v = vid(d);
+  // vista previa de 30 s (playPreview): solo para esta canción y esta vez
+  curWin = pvNext && pvNext.id === d.id ? pvNext : null;
+  pvNext = null;
   const wasHidden = $("player").hidden;
   nowId = d.id;
   nowCity = d.city || "";
@@ -1222,6 +1241,7 @@ function playAt(i, fly) {
   const load = (p, x) => {
     const l = plOf(x);
     if (l) p.loadPlaylist({ list: l, listType: "playlist", index: 0 });
+    else if (curWin) p.loadVideoById({ videoId: x, startSeconds: curWin.start, endSeconds: curWin.end });
     else p.loadVideoById(x);
   };
   const go = () => {
@@ -1242,6 +1262,7 @@ function playAt(i, fly) {
           rel: 0,
           origin: location.origin,
           ...(l ? { listType: "playlist", list: l } : {}),
+          ...(!l && curWin ? { start: curWin.start, end: curWin.end } : {}),
         },
         events: {
           onReady: (e) => {
@@ -1367,7 +1388,7 @@ function drawPlayer() {
   const c = CITIES[d.city];
   $("pTitle").textContent = d.song || d.obra;
   $("pSub").textContent = d.live
-    ? `${d.art}. Encontrada en YouTube, fuera del mapa`
+    ? `${d.art}${d.al ? ", " + d.al : ""}. ${curWin ? "Vista previa de 30 s" : "Encontrada en YouTube Music, fuera del mapa"}`
     : `${d.ch ? "Canal oficial" : d.art}, ${c[0]}${d.year ? " " + d.year : ""}${d.pl ? ". Disco completo" : ""}`;
   $("pPos").textContent =
     mode === "viaje" ? `Parada ${qi + 1}` : queue.length > 1 ? `${fmtN(qi + 1)} de ${fmtN(queue.length)}` : "";
@@ -1987,9 +2008,10 @@ function applyQ(raw, fixedFrom) {
   }
   $("learn").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "nearest" });
 }
-// Búsqueda en YouTube (/api/buscar) de lo que no está en la biblioteca. Los resultados suenan en el
-// reproductor de la app, pero no tienen lugar ni estilo: no aparecen en el globo. Sin miniaturas:
-// cargarlas conectaría con Google antes del permiso para YouTube.
+// Búsqueda en YouTube Music (/api/musica, src/lib/youtubeMusicService.js) de lo que no está en la
+// biblioteca. Los resultados suenan en el reproductor de la app, pero no tienen lugar ni estilo: no
+// aparecen en el globo. Las carátulas vienen de Google (i.ytimg.com): se muestran recién después del
+// permiso para YouTube; antes, un recuadro vacío.
 // Cada texto se pide una sola vez por visita (y el servidor guarda la respuesta un día): la cuota
 // diaria de YouTube alcanza para pocas búsquedas.
 const ytCache = new Map();
@@ -1998,18 +2020,24 @@ function ytFetch(q) {
   if (!ytCache.has(k))
     ytCache.set(
       k,
-      fetch("/api/buscar?q=" + encodeURIComponent(q))
-        .then((r) => r.json().then((b) => [r.ok, b]))
-        .then(([ok, b]) => {
-          if (!ok) {
-            ytCache.delete(k);
-            return { error: b.error || "No se pudo buscar en YouTube." };
-          }
-          return { items: (b.items || []).filter((x) => !BLOCK.has(x.yt) && !BAD.has(x.yt)) };
-        })
-        .catch(() => {
+      searchSongs({ q })
+        .then((songs) => ({
+          items: songs
+            .filter((x) => /^[\w-]{11}$/.test(x.id) && !BLOCK.has(x.id) && !BAD.has(x.id))
+            .map((x) => ({
+              yt: x.id,
+              t: x.title,
+              ch: x.artist,
+              al: x.album,
+              y: x.year,
+              ya: x.yearApprox,
+              of: x.official,
+              dur: x.duration,
+            })),
+        }))
+        .catch((e) => {
           ytCache.delete(k);
-          return { error: "No se pudo conectar. Revisa tu conexión." };
+          return { error: e instanceof TypeError ? "No se pudo conectar. Revisa tu conexión." : e.message };
         }),
     );
   return ytCache.get(k);
@@ -2025,14 +2053,26 @@ const regLive = (items) =>
       obra: x.t,
       song: x.t,
       art: x.ch,
+      al: x.al,
       year: x.y,
+      dur: x.dur,
       city: null,
       gen: -1,
       sub: "",
     });
     return id;
   });
-const ytSub = (x) => `${esc(x.ch)}${x.of ? " · Oficial" : ""}${x.y ? " · " + x.y : ""}`;
+const ytSub = (x) =>
+  `${esc(x.ch)}${x.al && x.al !== x.t ? " · " + esc(x.al) : ""}${x.of ? " · Oficial" : ""}${x.y ? " · " + (x.ya ? "c. " : "") + x.y : ""}`;
+// carátula (miniatura del video): con permiso para YouTube se carga; sin permiso, data-cover espera
+const coverHTML = (x, cls) => {
+  const u = `https://i.ytimg.com/vi/${x.yt}/mqdefault.jpg`;
+  return `<img class="${cls} flex-none rounded-sm bg-edge object-cover" alt="" loading="lazy" decoding="async" data-cover="${u}"${store.get(YT_OK, 0) ? ` src="${u}"` : ""}>`;
+};
+function showCovers() {
+  document.querySelectorAll("img[data-cover]:not([src])").forEach((i) => (i.src = i.dataset.cover));
+  document.querySelectorAll(".ytCovers").forEach((b) => b.remove());
+}
 let liveReq = 0;
 function liveSearch(raw) {
   const q = raw.trim();
@@ -2051,16 +2091,20 @@ function liveSearch(raw) {
     if (!items.length) return fail(`YouTube no encontró música que se pueda escuchar aquí para «${q}».`);
     const ids = regLive(items);
     box.innerHTML =
-      `<p class="font-bold">En YouTube: ${items.length} ${items.length === 1 ? "resultado" : "resultados"} para «${esc(q)}»</p>` +
-      `<p class="text-[13px] text-dim">No están en el mapa: no sabemos su lugar ni su estilo. Primero van los videos del artista o su sello.</p>` +
+      `<p class="font-bold">En YouTube Music: ${items.length} ${items.length === 1 ? "resultado" : "resultados"} para «${esc(q)}»</p>` +
+      `<p class="text-[13px] text-dim">No están en el mapa: no sabemos su lugar ni su estilo. Primero van las del artista o su sello. «30 s» escucha un tramo cerca del coro.${store.get(YT_OK, 0) ? "" : `<span class="ytCovers"> <button class="linkbtn" type="button">Mostrar carátulas</button> (se cargan desde YouTube)</span>`}</p>` +
       `<ol class="m-0 mt-2 list-none p-0">${items
         .map(
           (x, i) =>
-            `<li><button class="lv flex w-full cursor-pointer items-start gap-2.5 rounded-md border-0 bg-transparent px-1 py-1.5 text-left hover:bg-deep aria-[current=true]:bg-deep" type="button" data-id="${ids[i]}"><span class="mt-0.5 flex-none">${PLAY}</span><span><span class="block font-bold">${esc(x.t)}</span><span class="block text-[13px] text-dim">${ytSub(x)}</span></span></button></li>`,
+            `<li class="flex items-center gap-1.5"><button class="lv flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-1 py-1.5 text-left hover:bg-deep aria-[current=true]:bg-deep" type="button" data-id="${ids[i]}" aria-label="Escuchar ${esc(x.t)}, de ${esc(x.ch)}">${coverHTML(x, "size-12")}<span class="min-w-0"><span class="block truncate font-bold">${esc(x.t)}</span><span class="block truncate text-[13px] text-dim">${ytSub(x)}</span></span></button><button class="lvp min-h-9 flex-none cursor-pointer rounded-md border border-edge bg-deep px-2.5 font-mono text-[12px] font-semibold hover:border-neon" type="button" data-id="${ids[i]}" aria-label="Escuchar 30 segundos de ${esc(x.t)}">30 s</button></li>`,
         )
         .join("")}</ol>` +
       `<button class="linkbtn mt-1" type="button" id="undoQ">Cerrar</button>`;
     box.querySelectorAll(".lv").forEach((el) => (el.onclick = () => playQueue(ids, el.dataset.id)));
+    box.querySelectorAll(".lvp").forEach((el) => (el.onclick = () => playPreview(el.dataset.id)));
+    box
+      .querySelectorAll(".ytCovers button")
+      .forEach((el) => (el.onclick = () => askYouTube().then((ok) => ok && showCovers())));
     $("undoQ").onclick = () => (box.hidden = true);
     markList();
   });
@@ -2109,7 +2153,7 @@ function ytAuto(raw) {
     let h = "";
     items.slice(0, 6).forEach((x, i) => {
       sugItems.push({ k: "lv", id: ids[i], ids });
-      h += optHTML(dotHTML("#ff3b3b"), hl(x.t, norm(raw)), ytSub(x));
+      h += optHTML(coverHTML(x, "mx-[3px] size-8"), hl(x.t, norm(raw)), ytSub(x));
     });
     if (items.length > 6) {
       sugItems.push({ k: "yt" });
