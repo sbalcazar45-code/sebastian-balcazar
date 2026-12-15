@@ -105,6 +105,8 @@ Para activarla:
 2. En Supabase → Authentication → URL Configuration, agregar `SITE_URL/artistas.html` a las direcciones de regreso permitidas (Redirect URLs).
 3. Secretos del Worker: `GM_ADMIN_EMAILS` (correos de quienes revisan, separados por coma) y, para cobrar, `POLAR_ARTIST_PRODUCT_ID` (producto «Membresía de artista» en Polar). El webhook de Polar es el mismo: separa las suscripciones por producto.
 4. Mientras `GM_BILLING_ENABLED` no sea `true`, la membresía de artista es gratis (beta) y cualquier artista puede enviar su perfil.
+5. Correos: el correo de Supabase de serie manda muy pocos por hora y suele caer en spam. Para la beta abierta conviene un SMTP propio (Supabase → Authentication → Emails → SMTP Settings), por ejemplo con Resend o Brevo.
+6. Comprobar: `SITE_URL/api/estado` responde sí o no a cada paso (Supabase configurado, tablas creadas, revisores, clave de YouTube, cobro) y `listo: true` cuando el panel puede funcionar. Nunca muestra claves, correos ni cantidades. La Redirect URL y el SMTP no se pueden ver desde el servidor: se prueban entrando a `artistas.html` con un correo.
 
 
 ### Sesión del panel
