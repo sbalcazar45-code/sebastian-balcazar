@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { COLS, FORMAT_VERSION, MAX_GENRES, checkVersion, decodeArtists, decodeGenre } from "../src/lib/format.js";
-import { splitWorld } from "../scripts/lib/split.mjs";
+import { splitWorld, groupArtists } from "../scripts/lib/split.mjs";
 import { validateWorld, applyBlocklist } from "../scripts/lib/world.mjs";
 
 const world = () => ({
@@ -94,6 +94,26 @@ test("artistas: nombre, géneros como bits y género principal", () => {
     a.find((x) => x.name === "Ricardo Villalobos"),
     { name: "Ricardo Villalobos", bits: 0b10, main: 1 },
   );
+});
+
+test("artistas: la forma agrupada y la anterior dan lo mismo; un salto de línea no parte un nombre", () => {
+  const rows = [
+    ["Zeta", 0b01, 0],
+    ["Alfa", 0b01, 0],
+    ["Raro\nNombre", 0b11, 1],
+  ];
+  const g = { v: FORMAT_VERSION, g: groupArtists(rows) };
+  assert.deepEqual(g.g[0], [0, 0b01, "Alfa\nZeta"]);
+  const sort = (l) => l.sort((a, b) => (a.name < b.name ? -1 : 1));
+  assert.deepEqual(sort(decodeArtists(g)), [
+    { name: "Alfa", bits: 0b01, main: 0 },
+    { name: "Raro Nombre", bits: 0b11, main: 1 },
+    { name: "Zeta", bits: 0b01, main: 0 },
+  ]);
+  assert.deepEqual(sort(decodeArtists({ v: FORMAT_VERSION, a: rows.slice(0, 2) })), [
+    { name: "Alfa", bits: 0b01, main: 0 },
+    { name: "Zeta", bits: 0b01, main: 0 },
+  ]);
 });
 
 test("todo archivo escrito lleva la versión del formato, y la app rechaza otras versiones", () => {

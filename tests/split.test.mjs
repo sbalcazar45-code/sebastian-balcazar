@@ -1,7 +1,7 @@
 // Pruebas de la partición de la biblioteca por género.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COLS, FORMAT_VERSION } from "../src/lib/format.js";
+import { COLS, FORMAT_VERSION, decodeArtists } from "../src/lib/format.js";
 import { splitWorld } from "../scripts/lib/split.mjs";
 
 const world = () => ({
@@ -77,11 +77,10 @@ test("el índice trae países y conteos; la lista de artistas, sus géneros", ()
   assert.deepEqual(index.countries, world().countries);
   assert.equal(index.built, world().built);
   assert.equal(index.songs, undefined, "el índice no lleva fichas");
-  // [nombre, géneros en bits, género con más fichas]
-  assert.deepEqual(artists.a, [
-    ["Los Tres", 0b01, 0],
-    ["Los Bunkers", 0b01, 0],
-    ["Ricardo Villalobos", 0b10, 1],
+  // [género con más fichas, géneros en bits, nombres en orden alfabético]
+  assert.deepEqual(artists.g, [
+    [0, 0b01, "Los Bunkers\nLos Tres"],
+    [1, 0b10, "Ricardo Villalobos"],
   ]);
 });
 
@@ -103,8 +102,8 @@ test("el género principal de un artista es donde tiene más fichas", () => {
     ["PLwwwwwwwwwwww", "Remixes 2", 0, 2011, 0, 1, 1, "Q7"],
   );
   w.songs.push(["ddddddddddd", "Otro remix", 0, 2012, 0, 1, 1, "Q8"]);
-  const t = splitWorld(w).artists.a.find((a) => a[0] === "Los Tres");
-  assert.deepEqual(t, ["Los Tres", 0b11, 1]);
+  const t = decodeArtists(splitWorld(w).artists).find((a) => a.name === "Los Tres");
+  assert.deepEqual(t, { name: "Los Tres", bits: 0b11, main: 1 });
 });
 
 test("un género grande se parte en varias partes, con las fichas de Wikidata primero", () => {

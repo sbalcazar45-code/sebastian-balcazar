@@ -7,7 +7,7 @@
 //   world.json    { v, built, source, fam, countries, places, artists, subs, subRoot?, songs, albums, chans }
 //   index.json    { v, built, source, fam, countries, counts }
 //   g/<n>.json    { v, built, gen, places, artists, subs, subRoot?, songs, albums, chans }
-//   artists.json  { v, built, a }
+//   artists.json  { v, built, g }  (los nombres agrupados por género principal y bits)
 
 // Subir este número cuando cambie el orden o el significado de alguna columna.
 // 2: qid puede venir vacío ("") en canciones y canales que vienen de MusicBrainz.
@@ -25,7 +25,7 @@ export const COLS = {
   genrePlace: { global: 0, name: 1, country: 2, lat: 3, lon: 4 },
   // países (index.json y world.json): [nombre en español, código ISO alfa-3, código numérico]
   country: { name: 0, a3: 1, num: 2 },
-  // artistas (artists.json): [nombre, géneros como bits, género con más fichas]
+  // artistas en la forma anterior de artists.json (a): [nombre, géneros como bits, género con más fichas]
   artist: { name: 0, bits: 1, main: 2 },
 };
 
@@ -91,9 +91,17 @@ export function decodeGenre(w, countries) {
   };
 }
 
-// Lee artists.json: [{ name, bits, main }].
+// Lee artists.json: [{ name, bits, main }]. El archivo agrupa los nombres por (género principal,
+// bits): g: [[main, bits, "nombre\nnombre…"]]. También lee la forma anterior (a: una fila por
+// artista), por si el navegador todavía tiene guardado un archivo viejo.
 export function decodeArtists(j) {
   checkVersion(j, "artistas");
+  if (Array.isArray(j.g)) {
+    const out = [];
+    for (const [main, bits, names] of j.g)
+      for (const name of String(names).split("\n")) if (name) out.push({ name, bits, main });
+    return out;
+  }
   const A = COLS.artist;
   return j.a.map((x) => ({ name: x[A.name], bits: x[A.bits], main: x[A.main] }));
 }
