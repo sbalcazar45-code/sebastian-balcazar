@@ -9,7 +9,7 @@ window.YT = { PlayerState: { ENDED: 0, PLAYING: 1, PAUSED: 2, CUED: 5 }, Player:
 window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
 
 // Respuestas por defecto de la API; cada prueba puede cambiar `musica`.
-export async function mockApi(page, { musica } = {}) {
+export async function mockApi(page, { musica, artistas = [] } = {}) {
   const calls = { musica: 0 };
   await page.route("**/api/**", (route) => {
     const url = new URL(route.request().url());
@@ -19,7 +19,7 @@ export async function mockApi(page, { musica } = {}) {
       return route.fulfill({ json: { items: [] } });
     }
     if (url.pathname === "/api/config") return route.fulfill({ json: { billing: false } });
-    if (url.pathname === "/api/artistas") return route.fulfill({ json: { artists: [] } });
+    if (url.pathname === "/api/artistas") return route.fulfill({ json: { artists: artistas } });
     return route.fulfill({ json: {} });
   });
   // nada de YouTube ni de teselas externas: las pruebas no salen a internet. El reproductor de

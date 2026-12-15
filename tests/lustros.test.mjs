@@ -1,7 +1,7 @@
 // Pruebas de las épocas de 5 años del mapa (src/lib/lustros.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lustroOf, lustros, pickLustro, stepLustro, keyOf, lustroTxt, SF } from "../src/lib/lustros.js";
+import { lustroOf, lustros, lustroItems, pickLustro, stepLustro, keyOf, lustroTxt, SF } from "../src/lib/lustros.js";
 
 const it = (year, c = "Chile") => ({ year, c });
 
@@ -67,4 +67,17 @@ test("stepLustro salta los bloques vacíos", () => {
   assert.equal(keyOf(b[stepLustro(b, 4, -1)]), "1970");
   assert.equal(stepLustro(b, 0, -1), -1);
   assert.equal(keyOf(b[stepLustro(b, 4, 1)]), SF);
+});
+
+test("los temas de artistas de GLOBMUSIC (★) no arman ni llenan lustros", () => {
+  const data = [
+    { gen: 0, year: 1990 },
+    { gen: 0, year: 2024, ind: "mi-banda" },
+    { gen: 1, year: 1970 },
+  ];
+  const items = lustroItems(data, 0);
+  assert.deepEqual(items, [{ gen: 0, year: 1990 }]);
+  const b = lustros(items);
+  assert.equal(b.length, 1, "2024 no crea un lustro vacío de otros temas");
+  assert.equal(lustroItems(data, -1).length, 2);
 });

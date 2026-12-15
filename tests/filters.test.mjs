@@ -70,3 +70,11 @@ test("orden relevante: curados primero y luego un país por turno", () => {
   // (c, sin año) empatan y quedan en el orden de su tema más antiguo
   assert.equal(ids(orderItems(items(), "rel", countryOf)), "e" + "bfc" + "d" + "a");
 });
+
+test("un tema de artista de GLOBMUSIC (★) coincide en cualquier lustro, pero respeta el país", () => {
+  const d = { year: 2024, c: "Chile", ind: "mi-banda" };
+  assert.equal(baseMatch(d, { ...all, y0: 1960, y1: 1964 }, countryOf), true);
+  assert.equal(baseMatch(d, { ...all, nd: true }, countryOf), true);
+  assert.equal(baseMatch(d, { ...all, country: "Perú" }, countryOf), false);
+  assert.equal(baseMatch({ ...d, ind: undefined }, { ...all, y0: 1960, y1: 1964 }, countryOf), false);
+});

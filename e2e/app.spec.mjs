@@ -214,3 +214,26 @@ test("orden: más antiguos primero cambia la lista y se recuerda; Limpiar filtro
   await expect(page.locator("#country")).toHaveValue("");
   expect(errs).toEqual([]);
 });
+
+test("artistas de GLOBMUSIC: su tema ★ aparece en cualquier lustro, también en uno de los 70", async ({ page }) => {
+  const errs = pageErrors(page);
+  const artistas = [
+    {
+      s: "banda-prueba",
+      n: "Banda de Prueba",
+      g: 1,
+      c: "Valparaíso",
+      p: "Chile",
+      lat: -33.05,
+      lng: -71.62,
+      t: [{ t: "Canción de hoy", y: "aaaaaaaaaaa", yr: 2025 }],
+    },
+  ];
+  await mockApi(page, { artistas });
+  await openGenre(page, "rock", "&l=1975");
+  await expect(page.locator("#yrOut")).toContainText("1975");
+  await expect(page.locator("#list")).toContainText("Canción de hoy");
+  await page.locator("#luNext").click();
+  await expect(page.locator("#list")).toContainText("Canción de hoy");
+  expect(errs).toEqual([]);
+});

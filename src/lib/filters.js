@@ -9,8 +9,10 @@ export const Y0 = 1900,
 // años y país (el género y el subgénero se filtran aparte, con el árbol de subgéneros).
 // El mapa muestra un lustro a la vez (src/lib/lustros.js): st.nd elige los temas sin año; si no,
 // un tema sin año solo aparece con el rango de años completo.
+// Los temas de artistas de GLOBMUSIC (d.ind, pin ★) están en todos los lustros: son música de hoy y
+// el lustro no debe esconderlos.
 export const baseMatch = (d, st, countryOf) =>
-  (st.nd ? !d.year : d.year ? d.year >= st.y0 && d.year <= st.y1 : st.y0 === Y0 && st.y1 === Y1) &&
+  (d.ind || (st.nd ? !d.year : d.year ? d.year >= st.y0 && d.year <= st.y1 : st.y0 === Y0 && st.y1 === Y1)) &&
   (!st.country || countryOf(d) === st.country);
 
 // si hay algún filtro activo además del género y el lustro, que siempre están

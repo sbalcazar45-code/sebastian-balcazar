@@ -4,7 +4,7 @@ import { CITIES } from "./data/places.js";
 import { GEN } from "./data/genres.js";
 import { CURATED } from "./data/curated.js";
 import { Y0, Y1, baseMatch as matchYearsCountry, isFiltered, whyText, orderItems } from "./lib/filters.js";
-import { lustros, pickLustro, stepLustro, keyOf, lustroTxt, SF } from "./lib/lustros.js";
+import { lustros, lustroItems, pickLustro, stepLustro, keyOf, lustroTxt, SF } from "./lib/lustros.js";
 import { store, esc, normA, fmtN } from "./lib/util.js";
 import { gmapsUrl } from "./lib/maps.js";
 import { okArtist, upcoming } from "./lib/artists.js";
@@ -179,7 +179,7 @@ let luItems = { key: "", a: [] },
   luCache = { key: "", b: [] };
 const luBlocks = () => {
   const ik = state.gen + ":" + dataVer;
-  if (luItems.key !== ik) luItems = { key: ik, a: state.gen < 0 ? DATA : DATA.filter((d) => d.gen === state.gen) };
+  if (luItems.key !== ik) luItems = { key: ik, a: lustroItems(DATA, state.gen) };
   const key = ik + ":" + state.sub + ":" + state.country;
   if (luCache.key !== key)
     luCache = {

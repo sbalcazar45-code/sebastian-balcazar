@@ -21,6 +21,11 @@ export const keyOf = (b) => (b.nd ? SF : String(b.y0));
  * los conteos sí siguen los filtros. Los bloques del medio sin temas se incluyen (n = 0) para
  * que la línea de tiempo sea continua.
  */
+// Los temas con los que se arman los lustros de un género (gen < 0: todo el catálogo). Los de artistas
+// de GLOBMUSIC (d.ind) quedan fuera: se ven en todos los lustros y no deben hacer que uno vacío
+// parezca tener temas.
+export const lustroItems = (data, gen) => data.filter((d) => !d.ind && (gen < 0 || d.gen === gen));
+
 export function lustros(items, keep = () => true) {
   let lo = Infinity,
     hi = -Infinity,
