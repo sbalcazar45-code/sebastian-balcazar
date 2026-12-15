@@ -8,6 +8,7 @@ import { hifiLinks } from "../lib/hifi.js";
 import { esc, fmtN, store, ytId } from "../lib/util.js";
 import { previewWindow } from "../lib/youtubeMusicService.js";
 
+import { OFFLINE_MSG, isOffline, notify } from "./offline.js";
 const $ = (id) => document.getElementById(id);
 
 export function setupPlayer(app) {
@@ -51,7 +52,12 @@ export function setupPlayer(app) {
       };
       const sc = document.createElement("script");
       sc.src = "https://www.youtube.com/iframe_api";
-      sc.onerror = () => showErr("No se pudo cargar el reproductor de YouTube. Revisa tu conexión.");
+      sc.onerror = () => {
+        // se puede volver a intentar cuando vuelva la conexión
+        ytReadyP = null;
+        sc.remove();
+        showErr("No se pudo cargar el reproductor de YouTube. Revisa tu conexión.");
+      };
       document.head.appendChild(sc);
     }));
   // No se carga al abrir: el script de YouTube se descarga recién con el primer play (playAt),
@@ -123,6 +129,11 @@ export function setupPlayer(app) {
     return ytAsk;
   }
   function playAt(i, fly) {
+    // sin conexión YouTube no puede sonar: se dice claro en vez de quedarse esperando
+    if (isOffline()) {
+      notify(OFFLINE_MSG);
+      return;
+    }
     if (!store.get(YT_OK, 0)) {
       askYouTube().then((ok) => ok && playAt(i, fly));
       return;

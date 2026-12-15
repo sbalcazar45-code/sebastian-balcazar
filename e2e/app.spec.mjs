@@ -252,3 +252,35 @@ test("«Soy artista»: en la pantalla de inicio y, en pantallas anchas, en la ca
   await page.setViewportSize({ width: 1000, height: 800 });
   await expect(page.locator("#soyArtista")).toBeHidden();
 });
+
+test.describe("sin conexión", () => {
+  test.use({ serviceWorkers: "allow" });
+  test("la app y el último género vuelven a abrir sin internet, y play avisa que hace falta conexión", async ({
+    page,
+    context,
+  }) => {
+    const errs = pageErrors(page);
+    await mockApi(page);
+    await openGenre(page);
+    // espera a que el service worker controle la página y haya guardado el género
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const c = await globalThis.caches.open("gm-data-v1");
+          return (await c.keys()).some((r) => /\/data\/g\/\d+\.json$/.test(new URL(r.url).pathname));
+        }),
+      )
+      .toBe(true);
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator("#list button[data-id]").first().waitFor();
+    await expect(page.locator("#loadTxt")).toContainText("Sin conexión");
+    await page.locator("#list button[data-id][aria-label]").first().click();
+    await expect(page.locator("#loadTxt")).toContainText("para escuchar hace falta internet");
+    await expect(page.locator("#ytok")).toBeHidden();
+    await context.setOffline(false);
+    await expect(page.locator("#loadTxt")).toContainText("Volvió la conexión");
+    expect(errs).toEqual([]);
+  });
+});

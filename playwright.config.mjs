@@ -16,6 +16,9 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4173",
     trace: "off",
     locale: "es-CL",
+    // el service worker (public/sw.js) haría que algunas peticiones no pasen por page.route:
+    // se bloquea en todas las pruebas menos la de modo sin conexión, que lo activa
+    serviceWorkers: "block",
   },
   projects: [
     { name: "escritorio", use: { ...devices["Desktop Chrome"] } },

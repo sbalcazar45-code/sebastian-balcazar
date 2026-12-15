@@ -21,6 +21,7 @@ import { setupTours } from "./app/tours.js";
 import { setupGlobe } from "./app/globe.js";
 import { setupCard } from "./app/card.js";
 import { setupPlayer } from "./app/player.js";
+import { setupOffline } from "./app/offline.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
 import { setupNews } from "./ui/news.js";
@@ -584,6 +585,7 @@ const { applyQ, hideSug, showSug, showCovers, typoOk, refreshVocab } = setupSear
 /* GLOBMUSIC Plus y lista de espera (src/ui/member.js) */
 setupMember($);
 setupTheme($("themeBtn"));
+setupOffline();
 setupNews($, {
   search: (t) => {
     $("q").value = t;

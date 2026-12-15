@@ -6,6 +6,7 @@ import { rank } from "../lib/rank.js";
 import { isNotMusic } from "../lib/subgenres.js";
 import { fmtN, norm, normA } from "../lib/util.js";
 
+import { notify } from "./offline.js";
 const $ = (id) => document.getElementById(id);
 
 export function setupLibrary(app) {
@@ -28,13 +29,8 @@ export function setupLibrary(app) {
       if (!r.ok) throw new Error(r.status);
       return r.json();
     });
-  let pillT = 0;
-  const pill = (txt, ms) => {
-    clearTimeout(pillT);
-    $("loadTxt").textContent = txt;
-    $("loadPill").hidden = false;
-    if (ms) pillT = setTimeout(() => ($("loadPill").hidden = true), ms);
-  };
+  // avisos arriba del globo (src/app/offline.js: sin conexión, ese aviso tiene prioridad)
+  const pill = notify;
   const indexP = getJSON("data/index.json")
     .then((ix) => {
       app.INDEX = checkVersion(ix, "índice");
