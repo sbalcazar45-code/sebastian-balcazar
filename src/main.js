@@ -1,11 +1,11 @@
 // GLOBMUSIC: la app (globo, filtros, lista, ficha, reproductor, búsqueda y panel de sonidos).
 import * as d3 from "d3";
 import { CITIES } from "./data/places.js";
-import { GEN, DESC } from "./data/genres.js";
+import { GEN } from "./data/genres.js";
 import { CURATED } from "./data/curated.js";
 import { Y0, Y1, baseMatch as matchYearsCountry, isFiltered, whyText, orderItems } from "./lib/filters.js";
 import { lustros, pickLustro, stepLustro, keyOf, lustroTxt, SF } from "./lib/lustros.js";
-import { OK_HOSTS, store, esc, normA, fmtN } from "./lib/util.js";
+import { store, esc, normA, fmtN } from "./lib/util.js";
 import { gmapsUrl } from "./lib/maps.js";
 import { okArtist, upcoming } from "./lib/artists.js";
 
@@ -13,6 +13,9 @@ import { setupSounds } from "./ui/sounds.js";
 import { registerView, closeAll, setupDialogs, setupEscape } from "./ui/views.js";
 import { app, share } from "./app/ctx.js";
 import { setupSearch } from "./app/search-ui.js";
+import { setupFilters } from "./app/filters-ui.js";
+import { setupSuggest } from "./app/suggest.js";
+import { setupStart } from "./app/start.js";
 import { setupLibrary } from "./app/library.js";
 import { setupTours } from "./app/tours.js";
 import { setupGlobe } from "./app/globe.js";
@@ -21,7 +24,7 @@ import { setupPlayer } from "./app/player.js";
 import { setupMember } from "./ui/member.js";
 import { setupTheme } from "./ui/theme.js";
 import { setupNews } from "./ui/news.js";
-import { buildTree, nice, slug } from "./lib/subgenres.js";
+import { buildTree, nice } from "./lib/subgenres.js";
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const links = store.get("gm2-links", {}),
@@ -507,115 +510,37 @@ const openSounds = setupSounds({
   playIcon: PLAY,
 });
 
-/* events */
-const setSub = (s) => {
-  stopAll();
-  state.sub = s;
-  syncUrl();
-  showList();
-  render();
-};
-document.querySelector(".filters").addEventListener("click", (e) => {
-  if (e.target.closest("#changeGen")) return openStart();
-  if (e.target.closest("#allSubs")) {
-    state.allSubs = !state.allSubs;
-    renderChips();
-    $("allSubs").focus();
-    return;
-  }
-  const b = e.target.closest(".subitem");
-  if (!b || b.dataset.s === undefined) return;
-  const s = b.dataset.s,
-    root = rootOfSub(treeOf(state.gen), s);
-  // tocar el elegido lo suelta: una rama hija vuelve a su rama principal, la principal vuelve a todo el género
-  setSub(state.sub !== s ? s : root === s ? "" : root);
+/* Los controles de filtro: subgénero, lustro, lugar, orden, limpiar y soltar el lugar elegido. (src/app/filters-ui.js) */
+share({
+  flyTo: [() => flyTo],
+  globe: [() => globe],
+  luBlocks: [() => luBlocks],
+  luI: [() => luI],
+  openStart: [() => openStart],
+  proj: [() => proj],
+  render: [() => render],
+  renderChips: [() => renderChips],
+  rndSeed: [() => rndSeed, (v) => (rndSeed = v)],
+  rootOfSub: [() => rootOfSub],
+  setLustro: [() => setLustro],
+  showList: [() => showList],
+  state: [() => state],
+  stopAll: [() => stopAll],
+  syncUrl: [() => syncUrl],
+  treeOf: [() => treeOf],
 });
-$("pulse").addEventListener("click", (e) => {
-  const b = e.target.closest(".subitem");
-  if (b && b.dataset.ps !== undefined) setSub(b.dataset.ps);
-});
-$("luR").oninput = (e) => setLustro(+e.target.value);
-$("luPrev").onclick = () => setLustro(stepLustro(luBlocks(), luI, -1));
-$("luNext").onclick = () => setLustro(stepLustro(luBlocks(), luI, 1));
-$("country").onchange = (e) => {
-  stopAll();
-  state.country = e.target.value;
-  state.focus = "";
-  showList();
-  render();
-};
-$("sort").onchange = (e) => {
-  state.sort = e.target.value;
-  rndSeed = Math.random();
-  store.set("gm-sort", state.sort);
-  render();
-};
-$("reset").onclick = () => {
-  stopAll();
-  state.sub = "";
-  syncUrl();
-  state.country = "";
-  state.focus = "";
-  $("country").value = "";
-  showList();
-  render();
-};
-// suelta el lugar elegido (pin o ciudad): lista completa y el globo se aleja de forma suave
-function clearFocus() {
-  if (!state.focus) return;
-  state.focus = "";
-  showList();
-  render();
-  const r = proj.rotate();
-  if (globe.preFocusZoom && globe.preFocusZoom < globe.zoom) flyTo([-r[0], -r[1]], globe.preFocusZoom);
-  globe.preFocusZoom = 0;
-}
-$("clearFocus").onclick = clearFocus;
-const openSuggest = () => {
-  $("smsg").textContent = "";
-  $("suggest").showModal();
-};
-
+const { clearFocus } = setupFilters(app);
 // diálogos: × en todos, Escape y clic fuera cierran (la pantalla de inicio, solo con un género elegido)
 setupDialogs({ canClose: (dlg) => dlg.id !== "start" || state.gen >= 0 });
-$("sform").onsubmit = (e) => {
-  e.preventDefault();
-  const u = $("sUrl").value.trim();
-  let href = "";
-  if (u) {
-    try {
-      const x = new URL(u);
-      if (!OK_HOSTS.test(x.hostname)) throw 0;
-      href = x.href;
-    } catch (z) {
-      $("smsg").textContent = "El enlace debe ser de YouTube, Bandcamp, SoundCloud, Audius o Spotify.";
-      return;
-    }
-  }
-  const n = {
-    id: "u" + Date.now(),
-    art: $("sArt").value.trim(),
-    obra: $("sObra").value.trim(),
-    year: +$("sYear").value,
-    city: $("sCity").value,
-    gen: +$("sGen").value,
-    sub: $("sSub").value,
-    esc: "",
-    url: href,
-  };
-  if (!n.art || !n.obra || !n.year) {
-    $("smsg").textContent = "Completa artista, obra y año.";
-    return;
-  }
-  extra.push(n);
-  store.set("gm2-extra", extra);
-  build();
-  $("sform").reset();
-  fillSubs();
-  $("suggest").close();
-  render();
-  openCard(n.id);
-};
+/* Sugerir un tema: el formulario que suma una canción propia (solo en este navegador). (src/app/suggest.js) */
+share({
+  build: [() => build],
+  extra: [() => extra],
+  fillSubs: [() => fillSubs],
+  openCard: [() => openCard],
+  render: [() => render],
+});
+const { openSuggest } = setupSuggest(app);
 const drawSample = () => {
   $("sample").firstChild.textContent =
     `Toda la música suena dentro de la app con el reproductor oficial de YouTube: canciones, discos completos y canales oficiales de artistas. La música se queda en YouTube; GLOBMUSIC la ordena por lugar, época y estilo y la conecta entre países. No alojamos, no descargamos ni vendemos música.`;
@@ -762,80 +687,17 @@ for (const [k, [get, set]] of Object.entries({
   if (!Object.hasOwn(app, k)) Object.defineProperty(app, k, { get, set, enumerable: true });
 const library = setupLibrary(app);
 const { ensureGenre, findArtist, genOfArt, goGenre, loadArtists, refreshIndexes } = library;
-/* pantalla de inicio: elegir un género. El género y el subgénero quedan en la URL (?g=…&s=…) */
-function syncUrl(push) {
-  const u = new URL(location.href);
-  u.searchParams.delete("g");
-  u.searchParams.delete("s");
-  u.searchParams.delete("l");
-  if (state.gen >= 0) u.searchParams.set("g", slug(GEN[state.gen].n));
-  if (state.gen >= 0 && state.sub) u.searchParams.set("s", state.sub);
-  // el lustro del mapa (?l=1995, o ?l=sf para los temas sin fecha)
-  const l = state.lk || (luI >= 0 ? (state.nd ? SF : String(state.y0)) : "");
-  if (state.gen >= 0 && l) u.searchParams.set("l", l);
-  if (u.href !== location.href) history[push ? "pushState" : "replaceState"](null, "", u);
-}
-const fromUrl = () => {
-  const q = new URLSearchParams(location.search),
-    g = GEN.findIndex((x) => slug(x.n) === q.get("g"));
-  const l = q.get("l") || "";
-  return { g, s: g >= 0 ? (q.get("s") || "").slice(0, 120) : "", l: /^(\d{3,4}|sf)$/.test(l) ? l : "" };
-};
-// tarjeta de cada género en la pantalla de inicio (clases de Tailwind; --c es el color del género)
-const GCARD =
-  "gcard relative flex min-h-24 cursor-pointer flex-col items-start gap-1 overflow-hidden rounded-md border border-edge bg-panel px-3.5 pt-4 pb-3 text-left text-ink transition before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-(--c) hover:border-(--c) hover:bg-raise focus-visible:border-(--c) aria-[current=true]:border-(--c) aria-[current=true]:shadow-[0_0_0_1px_var(--c)] max-[600px]:min-h-[70px] max-[600px]:px-[11px] max-[600px]:pt-3 max-[600px]:pb-2.5";
-function drawStart() {
-  const cnt = GEN.map(() => 0);
-  if (INDEX) INDEX.counts.forEach((c, i) => (cnt[i] = c.songs + c.albums + c.chans));
-  else for (const d of DATA) cnt[d.gen]++;
-  $("startGrid").innerHTML = GEN.map(
-    (g, i) =>
-      `<button class="${GCARD}" type="button" data-g="${i}" style="--c:${g.c}"${state.gen === i ? ' aria-current="true"' : ""}><b class="flex items-center gap-2 text-[17px] font-semibold max-[600px]:text-[15px]"><i class="size-3 flex-none rounded-full bg-(--c)"></i>${esc(g.n)}</b><small class="font-mono text-[13px] text-dim">${fmtN(cnt[i])} ${cnt[i] === 1 ? "tema" : "temas"}</small>${DESC[g.n] ? `<span class="text-[13px] leading-snug text-dim max-[600px]:hidden">${esc(DESC[g.n])}</span>` : ""}</button>`,
-  ).join("");
-  $("startHint").textContent = INDEX
-    ? ""
-    : "Cargando la biblioteca mundial: los números van a crecer en unos segundos.";
-}
-function openStart() {
-  drawStart();
-  $("start").querySelector(".dlg-x").hidden = state.gen < 0;
-  if (!$("start").open) $("start").showModal();
-  const cur = $("startGrid").querySelector('[aria-current="true"]');
-  if (cur) cur.focus();
-}
-// sin género elegido no se puede cerrar: es la entrada a la app
-$("start").addEventListener("cancel", (e) => {
-  if (state.gen < 0) e.preventDefault();
+/* Pantalla de inicio (elegir un género) y el género, subgénero y lustro en la URL. (src/app/start.js) */
+share({
+  DATA: [() => DATA],
+  INDEX: [() => INDEX],
+  luI: [() => luI],
+  render: [() => render],
+  showList: [() => showList],
+  state: [() => state],
+  stopAll: [() => stopAll],
 });
-$("startGrid").addEventListener("click", (e) => {
-  const b = e.target.closest(".gcard");
-  if (!b) return;
-  const g = +b.dataset.g;
-  $("start").close();
-  if (g === state.gen) return;
-  stopAll();
-  state.gen = g;
-  state.sub = "";
-  state.allSubs = false;
-  state.focus = "";
-  $("q").value = "";
-  $("learn").hidden = true;
-  syncUrl(true);
-  showList();
-  render();
-});
-addEventListener("popstate", () => {
-  const { g, s, l } = fromUrl();
-  stopAll();
-  state.gen = g;
-  state.sub = s;
-  state.lk = l;
-  state.focus = "";
-  showList();
-  render();
-  if (g < 0) openStart();
-  else if ($("start").open) $("start").close();
-});
+const { drawStart, fromUrl, openStart, syncUrl } = setupStart(app);
 /* Vistas que se cierran (src/ui/views.js): Escape cierra la de más arriba y el logo, todas. */
 registerView({ name: "sugerencias", order: 90, isOpen: () => !$("sug").hidden, close: hideSug });
 registerView({ name: "calles", order: 80, isOpen: () => street.isOpen(), close: () => street.exit() });

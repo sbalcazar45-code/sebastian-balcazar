@@ -170,3 +170,47 @@ test("recorrer lustros: empieza, cambia la época y Escape lo detiene", async ({
   await expect(btn).toHaveAttribute("aria-pressed", "false");
   expect(errs).toEqual([]);
 });
+
+test("sugerir una ficha: un cruce vacío ofrece sumarla y queda en la lista con su ficha", async ({ page }) => {
+  const errs = pageErrors(page);
+  await mockApi(page);
+  await openGenre(page);
+  // un país sin temas en este lustro deja la lista vacía
+  const opts = await page.locator("#country option").evaluateAll((os) => os.map((o) => o.value).filter(Boolean));
+  for (const v of opts) {
+    await page.locator("#country").selectOption(v);
+    if (await page.locator("#emptySuggest").count()) break;
+  }
+  await page.locator("#emptySuggest").click();
+  await expect(page.locator("#suggest")).toBeVisible();
+  await page.locator("#sArt").fill("Banda de Prueba");
+  await page.locator("#sObra").fill("Tema de Prueba");
+  await page.locator("#sYear").fill("1999");
+  await page.locator("#sOk").check();
+  await page.locator("#sUrl").fill("https://example.com/x");
+  await page.locator("#sform button[type=submit]").click();
+  await expect(page.locator("#smsg")).toContainText("YouTube");
+  await page.locator("#sUrl").fill("");
+  await page.locator("#sform button[type=submit]").click();
+  await expect(page.locator("#suggest")).toBeHidden();
+  await expect(page.locator("#card")).toContainText("Tema de Prueba");
+  expect(errs).toEqual([]);
+});
+
+test("orden: más antiguos primero cambia la lista y se recuerda; Limpiar filtros quita el lugar", async ({ page }) => {
+  const errs = pageErrors(page);
+  await mockApi(page);
+  await openGenre(page);
+  const firstId = () => page.locator("#list button[data-id]").first().getAttribute("data-id");
+  await page.locator("#sort").selectOption("old");
+  const oldFirst = await firstId();
+  await page.locator("#sort").selectOption("new");
+  await expect.poll(firstId).not.toBe(oldFirst);
+  await page.locator("#sort").selectOption("rnd");
+  expect(await page.evaluate(() => localStorage.getItem("gm-sort"))).toContain("rnd");
+  const c = await page.locator("#country option").nth(1).getAttribute("value");
+  await page.locator("#country").selectOption(c);
+  await page.locator("#reset").click();
+  await expect(page.locator("#country")).toHaveValue("");
+  expect(errs).toEqual([]);
+});
