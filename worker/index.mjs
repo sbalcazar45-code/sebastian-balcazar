@@ -8,7 +8,7 @@ import * as artistasAdmin from "../api/artistas-admin.mjs";
 import * as buscar from "../api/buscar.mjs";
 import * as checkout from "../api/checkout.mjs";
 import * as config from "../api/config.mjs";
-import * as estado from "../api/estado.mjs";
+import * as estado from "../lib/estado.mjs";
 import * as ficha from "../api/ficha.mjs";
 import * as login from "../api/login.mjs";
 import * as musica from "../api/musica.mjs";

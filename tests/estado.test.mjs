@@ -1,7 +1,7 @@
 // /api/estado: dice sí o no a cada paso de la activación del panel de artistas, sin datos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GET } from "../api/estado.mjs";
+import { GET } from "../lib/estado.mjs";
 
 const KEYS = [
   "SUPABASE_URL",
