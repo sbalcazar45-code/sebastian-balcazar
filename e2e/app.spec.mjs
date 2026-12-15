@@ -102,3 +102,17 @@ test("la app funciona en el celular @celular", async ({ page }) => {
   await expect(page.locator("#yrOut")).toHaveText(/\d{4}.\d{4}/);
   expect(errs).toEqual([]);
 });
+
+test("sugerencias: al escribir aparecen artistas y elegir uno abre su ficha", async ({ page }) => {
+  const errs = pageErrors(page);
+  await mockApi(page);
+  await openGenre(page);
+  await page.locator("#q").click();
+  await page.locator("#q").pressSequentially("soda ste", { delay: 20 });
+  const opt = page.locator("#sug .opt").filter({ hasText: "Soda Stereo" }).first();
+  await expect(opt).toBeVisible();
+  await opt.click();
+  await expect(page.locator("#card")).toContainText("Soda Stereo");
+  await expect(page.locator("#sug")).toBeHidden();
+  expect(errs).toEqual([]);
+});
