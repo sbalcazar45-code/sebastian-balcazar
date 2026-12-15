@@ -135,3 +135,24 @@ test("reproductor: pide permiso para YouTube la primera vez y después suena el 
   await expect.poll(() => page.evaluate(() => globalThis.__yt.loads.length)).toBeGreaterThan(0);
   expect(errs).toEqual([]);
 });
+
+test("globo: girar, acercar, alejar y ver las calles sin errores", async ({ page }) => {
+  const errs = pageErrors(page);
+  await mockApi(page);
+  await openGenre(page);
+  const box = await page.locator("#cv").boundingBox();
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 120, cy + 40, { steps: 8 });
+  await page.mouse.up();
+  await page.mouse.wheel(0, -400);
+  await page.locator("#zin").click();
+  await page.locator("#zout").click();
+  await page.locator("#zst").click();
+  await expect(page.locator("#zst")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#zst")).toHaveAttribute("aria-pressed", "false");
+  expect(errs).toEqual([]);
+});
