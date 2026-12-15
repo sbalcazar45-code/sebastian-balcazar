@@ -18,7 +18,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write src",
-    "test": "node --test \"tests/*.test.mjs\""
+    "test": "node --test \"tests/*.test.mjs\"",
+    "e2e": "playwright test --trace off"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "5.3.0",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "4.3.5",
     "eslint": "10.16.0",
     "globals": "17.14.0",

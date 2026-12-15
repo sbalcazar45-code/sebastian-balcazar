@@ -9,13 +9,14 @@
 </head>
 <body class="max-[900px]:pb-20 max-[900px]:[&.playing]:pb-[340px] land:pb-0!">
 <header class="relative z-10 flex min-h-[72px] flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-edge bg-void px-[max(3vw,16px)] py-3 min-[901px]:flex-nowrap max-[600px]:grid max-[600px]:min-h-0 max-[600px]:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] max-[600px]:gap-x-2 max-[600px]:px-3 max-[600px]:py-2.5 max-[420px]:gap-x-1.5 max-[360px]:p-2.5 land:h-[60px] land:min-h-0 land:flex-nowrap land:px-4 land:py-2">
-  <p class="m-0 flex items-center gap-2 text-[26px] leading-none font-bold tracking-[0.06em] max-[600px]:text-xl max-[420px]:gap-1.5 max-[420px]:text-lg max-[360px]:text-base land:text-xl"><span class="text-holo">GLOBMUSIC</span> <span class="rounded-md border border-pulse bg-transparent px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold tracking-wider text-pulse uppercase max-[460px]:hidden" title="Versión de prueba">Beta</span></p>
+  <button class="m-0 -mx-1.5 flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-[26px] leading-none font-bold tracking-[0.06em] text-ink transition hover:bg-raise focus-visible:outline-2 focus-visible:outline-neon max-[600px]:text-xl max-[420px]:gap-1.5 max-[420px]:text-lg max-[360px]:text-base land:text-xl" id="home" type="button" aria-label="GLOBMUSIC: volver al inicio" title="Volver al inicio"><span class="text-holo">GLOBMUSIC</span> <span class="rounded-md border border-pulse bg-transparent px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold tracking-wider text-pulse uppercase max-[460px]:hidden" title="Versión de prueba">Beta</span></button>
   <div class="relative max-w-[620px] flex-[1_1_200px] max-[600px]:order-3 max-[600px]:col-span-full max-[600px]:max-w-none" role="search">
     <svg class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-neon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     <input id="q" class="min-h-[46px] w-full rounded-md border border-edge-hi bg-deep py-2.5 pr-[18px] pl-11 text-base text-ink transition placeholder:text-dim focus:border-neon focus:shadow-glow focus:outline-none max-[600px]:min-h-11 land:min-h-[42px]" type="search" autocomplete="off" placeholder="Busca artista, estilo, lugar o época: rock de Concepción años 90" aria-label="Buscar música" role="combobox" aria-expanded="false" aria-controls="sug">
     <div class="absolute inset-x-0 top-[calc(100%+8px)] z-20 max-h-[min(70vh,560px)] overflow-auto rounded-md bg-deep py-2 text-ink shadow-float" id="sug" role="listbox" hidden></div>
   </div>
   <button class="relative grid min-h-11 flex-none cursor-pointer grid-flow-col place-items-center gap-2 rounded-md border border-edge-hi px-3.5 font-semibold whitespace-nowrap text-ink transition hover:border-neon hover:text-neon max-[1100px]:size-11 max-[1100px]:px-0 max-[420px]:size-10" id="openNews" type="button" aria-label="Novedades de la música: lanzamientos, noticias y eventos"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5zm13 4h3v8a2 2 0 0 1-2 2h-1M7 9h7M7 12h7M7 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="max-[1100px]:hidden">Novedades</span><i class="absolute top-1.5 right-1.5 size-2 rounded-full bg-neon" id="newsDot" hidden></i></button>
+  <a class="hidden min-h-11 items-center rounded-md border border-edge px-3.5 py-[9px] font-semibold whitespace-nowrap text-ink no-underline transition hover:border-neon min-[1280px]:inline-flex" id="soyArtista" href="artistas.html" title="Pon tu música en el mapa con la membresía de artista">Soy artista</a>
   <button class="min-h-11 cursor-pointer rounded-md bg-neon px-4 py-[9px] font-semibold whitespace-nowrap text-void transition hover:brightness-110 max-[600px]:px-3 max-[600px]:py-2 max-[420px]:px-2.5 max-[420px]:text-sm max-[360px]:px-[9px] max-[360px]:text-[13px]" id="openSounds" type="button" aria-label="Sonidos para crear">Sonidos<span class="max-[1100px]:hidden"> para crear</span></button>
   <button class="min-h-11 cursor-pointer rounded-md border border-pulse bg-transparent px-4 py-[9px] font-semibold whitespace-nowrap text-pulse transition hover:bg-raise hover:shadow-glow-pulse max-[600px]:px-3 max-[600px]:py-2 max-[420px]:px-2.5 max-[420px]:text-sm max-[360px]:px-[9px] max-[360px]:text-[13px]" id="openMember" type="button" aria-label="GLOBMUSIC Plus"><span class="max-[1100px]:hidden">GLOBMUSIC </span>Plus</button>
   <button class="grid size-11 flex-none cursor-pointer place-items-center rounded-md border border-edge-hi text-ink transition hover:border-neon hover:text-neon max-[420px]:size-10" id="themeBtn" type="button" aria-label="Cambiar entre modo claro y oscuro"></button>
@@ -59,11 +60,14 @@
     <div class="filters border-b border-edge bg-panel px-5 pt-[18px] pb-3">
       <div class="mb-3 flex items-center justify-between gap-2.5 empty:hidden" id="genbar"></div>
       <div id="subs"></div>
-      <p class="mt-0 mb-2 flex items-center justify-between gap-2 text-sm font-bold"><span>Años <output class="font-mono font-semibold tracking-tight text-neon-ink" id="yrOut"></output></span><button class="min-h-8 cursor-pointer rounded-md border border-edge bg-deep px-3 text-[13px] font-semibold hover:shadow-glow aria-pressed:border-neon aria-pressed:bg-neon aria-pressed:text-void" type="button" id="playYears" aria-pressed="false">Recorrer décadas</button></p>
-      <div class="relative mb-3 h-9">
-        <div class="absolute top-4 right-[11px] left-[11px] h-1 rounded-sm bg-edge"><i class="absolute inset-y-0 rounded-sm bg-neon" id="trk"></i></div>
-        <input class="dual-range" type="range" id="y0" min="1900" max="2026" step="1" value="1900" aria-label="Desde el año">
-        <input class="dual-range" type="range" id="y1" min="1900" max="2026" step="1" value="2026" aria-label="Hasta el año">
+      <div class="lustro mb-3" role="group" aria-labelledby="luLbl">
+        <p class="mt-0 mb-2 flex items-center justify-between gap-2 text-sm font-bold"><span id="luLbl">Época <output class="font-mono font-semibold tracking-tight text-neon-ink" id="yrOut"></output> <small class="font-mono font-normal text-dim" id="luN"></small></span><button class="min-h-8 cursor-pointer rounded-md border border-edge bg-deep px-3 text-[13px] font-semibold hover:shadow-glow aria-pressed:border-neon aria-pressed:bg-neon aria-pressed:text-void" type="button" id="playYears" aria-pressed="false">Recorrer lustros</button></p>
+        <div class="lu-row">
+          <button class="lu-step" type="button" id="luPrev" aria-label="Lustro anterior">&lsaquo;</button>
+          <div class="lu-track"><div class="lu-bars" id="luBars" aria-hidden="true"></div><input class="lu-range" type="range" id="luR" min="0" max="0" step="1" value="0" aria-label="Lustro"></div>
+          <button class="lu-step" type="button" id="luNext" aria-label="Lustro siguiente">&rsaquo;</button>
+        </div>
+        <p class="lu-ends" aria-hidden="true"><span id="luA"></span><span id="luB"></span></p>
       </div>
       <div class="grid grid-cols-2 gap-2.5 max-[520px]:grid-cols-1">
         <label><span class="lbl">Lugar</span><select id="country"></select></label>
@@ -87,7 +91,7 @@
 
 <dialog id="ytok" aria-labelledby="ytokTitle">
   <h3 id="ytokTitle">Antes de escuchar</h3>
-  <p>La música suena con el reproductor oficial de YouTube. Al activarlo, Google (YouTube) recibe tu dirección IP y datos de reproducción, y puede guardar información en tu dispositivo, bajo su <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y los <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos de YouTube</a>. Algunos datos pueden viajar a Estados Unidos.</p>
+  <p>La música suena con el reproductor oficial de YouTube, y las carátulas de las búsquedas también vienen de YouTube. Al activarlo, Google (YouTube) recibe tu dirección IP y datos de reproducción, y puede guardar información en tu dispositivo, bajo su <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y los <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos de YouTube</a>. Algunos datos pueden viajar a Estados Unidos.</p>
   <p>Recordaremos tu decisión en este navegador. Puedes retirarla cuando quieras desde la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
   <div class="acts"><button class="btn" type="button" id="ytokYes">Activar YouTube y escuchar</button><button class="btn btn-ghost" type="button" id="ytokNo">Ahora no</button></div>
 </dialog>
@@ -97,6 +101,7 @@
     <p class="relative m-0 mb-4 flex items-center gap-2 text-[22px] leading-none font-bold tracking-[0.06em]"><span class="text-holo">GLOBMUSIC</span> <span class="rounded-md border border-pulse bg-transparent px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold tracking-wider text-pulse uppercase">Beta</span></p>
     <h2 class="relative m-0 mb-1.5 text-[clamp(26px,4vw,40px)] leading-tight font-bold tracking-tight" id="startTitle">¿Qué quieres <span class="text-holo">escuchar</span>?</h2>
     <p class="relative m-0 mb-5 max-w-[62ch] text-base text-dim">Elige un género. El globo te muestra toda su música, ubicada donde nació cada artista. Después puedes afinar por subgénero, época y lugar.</p>
+    <p class="relative -mt-3 mb-4 text-[13.5px] text-dim" id="startArtist">¿Haces música? <a class="font-semibold text-neon-ink" href="artistas.html">Soy artista: pon tu música en el mapa</a></p>
     <div class="relative grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2.5 max-[600px]:grid-cols-2 max-[600px]:gap-2" id="startGrid"></div>
     <p class="relative mt-3 mb-1.5 text-[13.5px] text-dim" id="startHint" role="status"></p>
   </div>

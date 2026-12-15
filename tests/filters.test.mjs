@@ -16,8 +16,15 @@ test("baseMatch filtra por años y país", () => {
   assert.equal(baseMatch(d, { ...all, country: "Perú" }, countryOf), false);
 });
 
-test("los años anteriores a 1900 cuentan como 1900", () => {
-  assert.equal(baseMatch({ year: 1850, c: "X" }, { ...all, y1: 1910 }, countryOf), true);
+test("los años se comparan tal cual, también antes de 1900", () => {
+  assert.equal(baseMatch({ year: 1850, c: "X" }, { ...all, y0: 1850, y1: 1854 }, countryOf), true);
+  assert.equal(baseMatch({ year: 1850, c: "X" }, { ...all, y0: 1900, y1: 1904 }, countryOf), false);
+});
+
+test("el bloque sin fecha muestra solo los temas sin año", () => {
+  const nd = { ...all, y0: 0, y1: 0, nd: true };
+  assert.equal(baseMatch({ c: "X" }, nd, countryOf), true);
+  assert.equal(baseMatch({ year: 1990, c: "X" }, nd, countryOf), false);
 });
 
 test("un tema sin año solo aparece con el rango de años completo", () => {
@@ -29,9 +36,9 @@ test("un tema sin año solo aparece con el rango de años completo", () => {
 test("isFiltered y whyText", () => {
   assert.equal(isFiltered(all), false);
   assert.equal(isFiltered({ ...all, country: "Chile" }), true);
-  assert.equal(isFiltered({ ...all, y1: 2000 }), true);
+  assert.equal(isFiltered({ ...all, y0: 1995, y1: 1999 }), false); // el lustro siempre está: no cuenta
   assert.equal(isFiltered({ ...all, sub: "Techno" }), true);
-  assert.equal(whyText({}, { ...all, y0: 1980, y1: 1989, country: "Chile" }), "Coincide: 1980 a 1989, Chile");
+  assert.equal(whyText({}, { ...all, y0: 1980, y1: 1984, country: "Chile" }), "Coincide: Chile");
 });
 
 const items = () => [
@@ -62,4 +69,12 @@ test("orden relevante: curados primero y luego un país por turno", () => {
   // curados: e. Resto: Chile (b, d, a) va primero por tener más temas; Japón (f, 1975) y Perú
   // (c, sin año) empatan y quedan en el orden de su tema más antiguo
   assert.equal(ids(orderItems(items(), "rel", countryOf)), "e" + "bfc" + "d" + "a");
+});
+
+test("un tema de artista de GLOBMUSIC (★) coincide en cualquier lustro, pero respeta el país", () => {
+  const d = { year: 2024, c: "Chile", ind: "mi-banda" };
+  assert.equal(baseMatch(d, { ...all, y0: 1960, y1: 1964 }, countryOf), true);
+  assert.equal(baseMatch(d, { ...all, nd: true }, countryOf), true);
+  assert.equal(baseMatch(d, { ...all, country: "Perú" }, countryOf), false);
+  assert.equal(baseMatch({ ...d, ind: undefined }, { ...all, y0: 1960, y1: 1964 }, countryOf), false);
 });

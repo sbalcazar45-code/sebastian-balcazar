@@ -6,7 +6,9 @@
 //            (cada lugar guarda su índice global, para que su clave sea la misma en todos los géneros)
 //            y parts: cuántas partes tiene el género en total
 //   extra[]  las demás partes de cada género (g/<n>-<i>.json): la app las descarga después, de a una
-//   artists  { v, built, a: [[nombre, géneros como bits, género con más fichas]] }: para buscar artistas de otros géneros
+//   artists  { v, built, g: [[género con más fichas, géneros como bits, "nombre\nnombre…"]] }: para buscar
+//            artistas de otros géneros. Agrupados por (género, bits) y en orden alfabético dentro de
+//            cada grupo, el archivo pesa casi la mitad y comprime mejor que una fila por artista.
 //
 // Cada parte lleva hasta `partSize` fichas. Las de Wikidata van primero (tienen ficha completa y
 // están revisadas), después las que solo vienen de MusicBrainz.
@@ -128,7 +130,21 @@ export function splitWorld(w, partSize = PART_SIZE) {
   const artists = {
     v: FORMAT_VERSION,
     built: w.built,
-    a: [...artGenres].map(([i, bits]) => [w.artists[i], bits, main(i)]),
+    g: groupArtists([...artGenres].map(([i, bits]) => [w.artists[i], bits, main(i)])),
   };
   return { index, genres, extra, artists };
+}
+
+// [[nombre, bits, principal]] → [[principal, bits, "nombre\nnombre…"]], grupos y nombres en orden fijo
+// (un salto de línea dentro de un nombre se vuelve espacio: es el separador)
+export function groupArtists(rows) {
+  const by = new Map();
+  for (const [name, bits, main] of rows) {
+    const k = main + "." + bits;
+    if (!by.has(k)) by.set(k, [main, bits, []]);
+    by.get(k)[2].push(String(name).replace(/[\r\n]+/g, " "));
+  }
+  return [...by.values()]
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .map(([main, bits, names]) => [main, bits, names.sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)).join("\n")]);
 }

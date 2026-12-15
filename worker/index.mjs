@@ -10,10 +10,15 @@ import * as checkout from "../api/checkout.mjs";
 import * as config from "../api/config.mjs";
 import * as ficha from "../api/ficha.mjs";
 import * as login from "../api/login.mjs";
+import * as musica from "../api/musica.mjs";
 import * as polarWebhook from "../api/polar-webhook.mjs";
 import * as refresh from "../api/refresh.mjs";
 import * as waitlist from "../api/waitlist.mjs";
-import { normQ } from "../lib/youtube.mjs";
+import { buildQuery } from "../lib/youtube-music.mjs";
+import { COST, limitedResponse, readLimits } from "../lib/quota.mjs";
+
+// el Durable Object del cupo de YouTube (wrangler.jsonc) se exporta desde el módulo principal
+export { QuotaCounter } from "./quota.mjs";
 
 const ROUTES = {
   artista,
@@ -24,6 +29,7 @@ const ROUTES = {
   config,
   ficha,
   login,
+  musica,
   "polar-webhook": polarWebhook,
   refresh,
   waitlist,
@@ -72,7 +78,7 @@ export default {
         }),
       );
     loadEnv(env);
-    const res = await respond(m[1], method, handler, request, url, ctx);
+    const res = await respond(m[1], method, handler, request, url, ctx, env);
     return secure(head ? new Response(null, res) : res);
   },
 };
@@ -85,28 +91,63 @@ const allowed = (route) => {
 
 // Respuestas que se guardan en la caché, cada una según su Cache-Control: la ficha (una semana), la
 // lista pública de artistas (5 minutos), la
-// búsqueda en YouTube (un día), los fallos de Wikidata o YouTube (60 s, para no consultarlos en cada
+// búsqueda en YouTube y en YouTube Music (un día), los fallos de Wikidata o YouTube (60 s, para no consultarlos en cada
 // visita mientras están caídos) y el cupo diario de YouTube agotado (10 min).
 const CACHEABLE = (res) =>
   res.ok || res.status === 502 || (res.status === 503 && /s-maxage/.test(res.headers.get("cache-control") || ""));
 // clave de la caché: la búsqueda normalizada, así «Bad Bunny» y «bad  bunny» gastan una sola consulta
 const cacheKey = (name, url) => {
-  if (name !== "buscar") return url.toString();
-  const u = new URL(url.pathname, url.origin);
-  u.searchParams.set("q", normQ(url.searchParams.get("q")));
-  return u.toString();
+  if (name === "musica") {
+    const p = url.searchParams,
+      q = buildQuery({ q: p.get("q"), artist: p.get("artist"), genre: p.get("genre"), max: p.get("n") });
+    return new URL(url.pathname + "?" + (q ? q.key : ""), url.origin).toString();
+  }
+  return url.toString();
 };
 
-async function respond(name, method, handler, request, url, ctx) {
+// Antes de una búsqueda nueva en YouTube (no guardada en la caché) se reserva su cupo en el
+// contador (lib/quota.mjs): por conexión y por día. Devuelve la respuesta de rechazo, o null para
+// seguir. Sin contador (pruebas locales, Vercel), sin clave o con una búsqueda inválida (que la
+// función rechaza sin llamar a YouTube) no se cuenta nada. Si el contador falla, la búsqueda sigue:
+// el cupo propio de YouTube es el último freno.
+async function guard(name, request, url, env) {
+  if (!env.QUOTA || !process.env.YOUTUBE_API_KEY) return null;
+  const p = url.searchParams;
+  if (!buildQuery({ q: p.get("q"), artist: p.get("artist"), genre: p.get("genre"), max: p.get("n") })) return null;
+  try {
+    const stub = env.QUOTA.get(env.QUOTA.idFromName("youtube"));
+    const r = await stub.fetch("https://quota/spend", {
+      method: "POST",
+      body: JSON.stringify({
+        ip: request.headers.get("cf-connecting-ip") || "",
+        units: COST[name],
+        ...readLimits(env),
+      }),
+    });
+    const d = await r.json();
+    return d && d.ok === false ? limitedResponse(d) : null;
+  } catch (e) {
+    console.error("cupo", e);
+    return null;
+  }
+}
+
+async function respond(name, method, handler, request, url, ctx, env = {}) {
   try {
     // La ficha completa y la búsqueda en YouTube se guardan en la caché de Cloudflare según su
     // Cache-Control: Wikidata y YouTube reciben una consulta por ficha o búsqueda y centro de datos,
     // no una por visita.
-    if ((name === "ficha" || name === "buscar" || name === "artistas") && method === "GET") {
+    if ((name === "ficha" || name === "musica" || name === "artistas") && method === "GET") {
       const cache = caches.default;
       const key = new Request(cacheKey(name, url), { method: "GET" });
       const hit = await cache.match(key);
       if (hit) return hit;
+      const block = COST[name] ? await guard(name, request, url, env) : null;
+      if (block) {
+        // el cupo del día agotado se guarda 10 minutos para esa búsqueda; el límite por conexión, nunca
+        if (CACHEABLE(block)) ctx.waitUntil(cache.put(key, block.clone()));
+        return block;
+      }
       const res = await handler(request);
       if (CACHEABLE(res)) ctx.waitUntil(cache.put(key, res.clone()));
       return res;

@@ -2,14 +2,14 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
-  { ignores: ["dist/", "node_modules/", "public/", ".wrangler/"] },
+  { ignores: ["dist/", "node_modules/", "public/", ".wrangler/", "test-results/", "playwright-report/"] },
   js.configs.recommended,
   {
     files: ["src/**/*.js"],
     languageOptions: { globals: { ...globals.browser, YT: "readonly" } },
   },
   {
-    files: ["api/**", "lib/**", "scripts/**", "tests/**", "*.config.js"],
+    files: ["api/**", "lib/**", "scripts/**", "tests/**", "e2e/**", "*.config.js", "*.config.mjs"],
     languageOptions: { globals: { ...globals.node } },
   },
   {
