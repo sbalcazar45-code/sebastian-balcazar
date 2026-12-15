@@ -237,3 +237,18 @@ test("artistas de GLOBMUSIC: su tema ★ aparece en cualquier lustro, también e
   await expect(page.locator("#list")).toContainText("Canción de hoy");
   expect(errs).toEqual([]);
 });
+
+test("«Soy artista»: en la pantalla de inicio y, en pantallas anchas, en la cabecera", async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const start = page.locator("#startArtist a");
+  await expect(start).toBeVisible();
+  await expect(start).toHaveAttribute("href", "artistas.html");
+  // el foco de la pantalla de inicio va a un género, no al enlace
+  await expect(page.locator("#startGrid .gcard").first()).toBeFocused();
+  await page.locator("#startGrid .gcard").nth(1).click();
+  await expect(page.locator("#soyArtista")).toBeVisible();
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(page.locator("#soyArtista")).toBeHidden();
+});
