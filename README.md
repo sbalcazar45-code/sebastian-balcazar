@@ -127,6 +127,7 @@ npm run build:data     la arma desde Wikidata (unos 25 minutos; normalmente no h
                        géneros de Discogs si existe data-src/dg.json: bash scripts/dg-fetch.sh (baja 640 MB) o DG_FILE=<archivo>
 npm run lint           revisa el código
 npm test               corre las pruebas
+npm run e2e            pruebas de navegador (Playwright) sobre dist/: antes, npm run build:prod
 npm run build          arma dist/
 ```
 

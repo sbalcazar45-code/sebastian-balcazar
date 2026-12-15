@@ -2727,7 +2727,9 @@ function loadArtists() {
     artsP = getJSON("data/artists.json")
       .then((j) => {
         ARTS = decodeArtists(j).map((a) => [a.name, norm(a.name), a.bits, a.main]);
-        if (document.activeElement === $("q") && $("q").value) showSug();
+        // si las sugerencias están abiertas, se actualizan con los artistas de toda la biblioteca
+        // (si ya se buscó con Enter, no se vuelven a abrir)
+        if (document.activeElement === $("q") && $("q").value && !$("sug").hidden) showSug();
       })
       .catch(() => (artsP = null));
   return artsP;
