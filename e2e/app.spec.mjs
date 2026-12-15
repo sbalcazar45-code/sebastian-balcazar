@@ -156,3 +156,17 @@ test("globo: girar, acercar, alejar y ver las calles sin errores", async ({ page
   await expect(page.locator("#zst")).toHaveAttribute("aria-pressed", "false");
   expect(errs).toEqual([]);
 });
+
+test("recorrer lustros: empieza, cambia la época y Escape lo detiene", async ({ page }) => {
+  const errs = pageErrors(page);
+  await mockApi(page);
+  await openGenre(page);
+  const btn = page.locator("#playYears");
+  const before = await page.locator("#yrOut").textContent();
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.locator("#yrOut").textContent()).not.toBe(before);
+  await page.keyboard.press("Escape");
+  await expect(btn).toHaveAttribute("aria-pressed", "false");
+  expect(errs).toEqual([]);
+});

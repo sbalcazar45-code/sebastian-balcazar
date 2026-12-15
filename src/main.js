@@ -14,6 +14,7 @@ import { setupSounds } from "./ui/sounds.js";
 import { registerView, closeAll, setupDialogs, setupEscape } from "./ui/views.js";
 import { app, share } from "./app/ctx.js";
 import { setupSearch } from "./app/search-ui.js";
+import { setupTours } from "./app/tours.js";
 import { setupGlobe } from "./app/globe.js";
 import { setupCard } from "./app/card.js";
 import { setupPlayer } from "./app/player.js";
@@ -390,7 +391,7 @@ const render = () => {
 };
 
 /* El globo: proyección, Tierra, cielo, etiquetas, pines, conexiones, zoom, calles y vuelo a un lugar. (src/app/globe.js) */
-for (const [k, [get, set]] of Object.entries({
+share({
   INDCITY: [() => INDCITY],
   RM: [() => RM],
   byId: [() => byId],
@@ -403,8 +404,7 @@ for (const [k, [get, set]] of Object.entries({
   state: [() => state],
   stopTour: [() => stopTour],
   stopYears: [() => stopYears],
-}))
-  if (!Object.hasOwn(app, k)) Object.defineProperty(app, k, { get, set, enumerable: true });
+});
 // auto, connTo, lastShown, nowCity, nowId, preFocusZoom y zoom cambian: se leen siempre desde globe
 const globe = setupGlobe(app);
 const { flyTo, paintPins, pickCity, proj, setData, size, stopAll, street, sunTick } = globe;
@@ -482,71 +482,21 @@ share({
   zoom: [() => globe.zoom],
 });
 const { closeCard, openCard, showList } = setupCard(app);
-/* living modes */
-let tourT = 0,
-  tourList = [],
-  tourI = 0,
-  yearsT = 0;
-function stopTour() {
-  clearInterval(tourT);
-  tourT = 0;
-  $("tourPill").hidden = true;
-}
-const stepTour = () => {
-  if (tourI >= tourList.length) {
-    stopTour();
-    return;
-  }
-  const d = tourList[tourI++];
-  $("tourTxt").textContent = `Viaje guiado ${tourI} de ${tourList.length}: ${CITIES[d.city][0]}, ${yearTxt(d)}`;
-  openCard(d.id, true);
-};
-if ($("startTour"))
-  $("startTour").onclick = () => {
-    stopYears();
-    globe.auto = false;
-    tourList = DATA.filter(match)
-      .sort((a, b) => a.year - b.year)
-      .slice(0, 20);
-    if (!tourList.length) return;
-    tourI = 0;
-    $("tourPill").hidden = false;
-    stepTour();
-    tourT = setInterval(stepTour, 6000);
-  };
-$("stopTour").onclick = stopTour;
-function stopYears() {
-  clearInterval(yearsT);
-  yearsT = 0;
-  $("playYears").setAttribute("aria-pressed", "false");
-  $("playYears").textContent = "Recorrer lustros";
-}
-// recorre los lustros con temas del más antiguo al más nuevo y vuelve al que estaba elegido
-$("playYears").onclick = () => {
-  if (yearsT) {
-    stopYears();
-    return;
-  }
-  stopTour();
-  const b = luBlocks(),
-    back = luI,
-    seq = b.map((x, i) => [x, i]).filter(([x]) => x.n > 0 && !x.nd);
-  if (seq.length < 2) return;
-  let k = 0;
-  $("playYears").setAttribute("aria-pressed", "true");
-  $("playYears").textContent = "Detener";
-  const tick = () => {
-    if (k >= seq.length) {
-      stopYears();
-      setLustro(back);
-      return;
-    }
-    setLustro(seq[k++][1], true);
-  };
-  tick();
-  yearsT = setInterval(tick, RM ? 2200 : 1400);
-};
-
+/* Modos vivos: el recorrido por temas (tour) y el paseo por los lustros (años). (src/app/tours.js) */
+for (const [k, [get, set]] of Object.entries({
+  DATA: [() => DATA],
+  RM: [() => RM],
+  globe: [() => globe],
+  luBlocks: [() => luBlocks],
+  luI: [() => luI],
+  match: [() => match],
+  openCard: [() => openCard],
+  setLustro: [() => setLustro],
+  yearTxt: [() => yearTxt],
+}))
+  if (!Object.hasOwn(app, k)) Object.defineProperty(app, k, { get, set, enumerable: true });
+const tours = setupTours(app);
+const { stopTour, stopYears } = tours;
 /* panel de sonidos (src/ui/sounds.js) */
 const openSounds = setupSounds({
   $,
@@ -1060,8 +1010,8 @@ registerView({
   isOpen: () => !$("learn").hidden,
   close: () => ($("learn").hidden = true),
 });
-registerView({ name: "viaje guiado", order: 40, isOpen: () => !!tourT, close: stopTour });
-registerView({ name: "recorrido de lustros", order: 35, isOpen: () => !!yearsT, close: stopYears });
+registerView({ name: "viaje guiado", order: 40, isOpen: () => !!tours.tourT, close: stopTour });
+registerView({ name: "recorrido de lustros", order: 35, isOpen: () => !!tours.yearsT, close: stopYears });
 registerView({ name: "lugar", order: 20, isOpen: () => !!state.focus, close: clearFocus });
 setupEscape();
 
