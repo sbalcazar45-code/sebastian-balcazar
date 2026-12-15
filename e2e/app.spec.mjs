@@ -116,3 +116,22 @@ test("sugerencias: al escribir aparecen artistas y elegir uno abre su ficha", as
   await expect(page.locator("#sug")).toBeHidden();
   expect(errs).toEqual([]);
 });
+
+test("reproductor: pide permiso para YouTube la primera vez y después suena el tema elegido", async ({ page }) => {
+  const errs = pageErrors(page);
+  await mockApi(page);
+  await openGenre(page);
+  const first = page.locator("#list button[data-id][aria-label]").first();
+  await first.click();
+  // primera vez: el permiso para cargar YouTube
+  const ok = page.locator("#ytok");
+  await expect(ok).toBeVisible();
+  await page.locator("#ytokYes").click();
+  await expect
+    .poll(() => page.evaluate(() => globalThis.__yt && globalThis.__yt.opts && globalThis.__yt.opts.videoId))
+    .toBeTruthy();
+  // otro tema de la lista se carga en el mismo reproductor
+  await page.locator("#list button[data-id][aria-label]").nth(1).click();
+  await expect.poll(() => page.evaluate(() => globalThis.__yt.loads.length)).toBeGreaterThan(0);
+  expect(errs).toEqual([]);
+});
