@@ -25,7 +25,7 @@
     "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@fontsource-variable/space-grotesk": "5.3.0",
     "d3": "7.9.2",
-    "maplibre-gl": "6.22.0",
+    "maplibre-gl": "6.23.1",
     "topojson-client": "3.1.0"
   },
   "devDependencies": {
